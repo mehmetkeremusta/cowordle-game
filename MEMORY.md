@@ -5,9 +5,10 @@
 ---
 
 ## 📌 Proje Özeti ve Mevcut Durum
-* **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus)
+* **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
+* **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **Faz 1 (Monorepo & Canlı WebSocket Altyapısı) Tamamlandı!** — Kod tabanı GitHub üzerinden `mehmetkeremusta` ile paylaşıma ve **Faz 2**'ye hazır.
+* **Mevcut Durum:** 🟢 **Faz 1 Tamamlandı & GitHub'a Push Edildi!** — **Faz 2 (Anti-Cheat Sözlük Motoru)** aşamasına hazır.
 
 ---
 
@@ -36,7 +37,7 @@
 - [x] **3. Durak: Yol Günlüğü & Hafıza (`MEMORY.md`)** — Alınan tüm kararlar gerekçeleriyle arşivlendi ve yol haritası çıkarıldı.
 - [x] **4. Durak: Geliştirme Manifestosu & Teknik Doküman (`AGENTS.md` & `TRD.md`)** — Karpathy anayasası, WebSocket protokolü, Web Audio FX ve veri modelleri mühürlendi.
 - [x] **5. Durak: MVP Yol Haritası (`ROADMAP.md`)** — 7 fazlı teknik yapılabilirlik ve aşamalı teslimat planı çıkarıldı.
-- [x] **6. Durak: Proje İskeleti ve Teknoloji Kurulumu (Faz 1)** — Server (Express+Socket.io), Client (React+Vite+TS), çift yönlü WebSocket ping-pong & latency ölçümü doğrulandı.
+- [x] **6. Durak: Proje İskeleti ve Teknoloji Kurulumu (Faz 1)** — Monorepo kuruldu, canlı WebSocket ping-pong test edildi ve GitHub reposuna push edildi.
 - [ ] **7. Durak: Sözlük Motoru, Lobi ve Canlı Oyun Senkronizasyonu (Faz 2-5)** — Anti-cheat sözlük motoru, 8 kişilik odalar, 5 tur x 90s döngüsü ve canlı mini matrisler.
 - [ ] **8. Durak: Onboarding, Günün Kelimesi, Testler & Yayına Hazırlık (Faz 6-7)** — JTBD karşılama sayfası, ses efektleri, mobil uyum ve production build doğrulaması.
 
@@ -53,9 +54,9 @@
 * **2026-08-06 23:43** — Ses efektleri (Web Audio), 6 haneli oda kodları (`WDL-842`) ve Port (3001/5173) yapılandırması onaylandı.
 * **2026-08-06 23:46** — 7 fazlı [ROADMAP.md](ROADMAP.md) oluşturuldu.
 * **2026-08-06 23:59** — **Faz 1 Başarıyla Tamamlandı:** Monorepo (`server/` + `client/`) kuruldu, Express & Socket.io (Port 3001) ve Vite React TS (Port 5173) eşzamanlı ayağa kaldırıldı. Canlı WebSocket ping-pong (<10ms) ve sıfır hatalı production derlemesi (`npm run build`) test edildi.
+* **2026-08-07 00:08** — Tüm proje [github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle) reposuna başarıyla push edildi.
 
 ---
 
 ## ⏩ Sıradaki Adım (Next Step for Continuity)
-* **GitHub Paylaşımı:** Reponun Kerem (`mehmetkeremusta`) ve Aurelia ile paylaşılması.
 * **Faz 2:** TR/EN 5 harfli kelime havuzları, $O(1)$ `Set` mimarisi ve iki geçişli (two-pass) anti-cheat renk doğrulama motorunun yazılması.
