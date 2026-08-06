@@ -1,0 +1,28 @@
+import { io, Socket } from 'socket.io-client';
+
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
+
+export const socket: Socket = io(SOCKET_URL, {
+  autoConnect: true,
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000,
+  timeout: 20000,
+  transports: ['websocket', 'polling']
+});
+
+export const measureLatency = (): Promise<number> => {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    socket.emit('ping_check', start, () => {
+      const latency = Date.now() - start;
+      resolve(latency);
+    });
+
+    // Fallback in case callback is not acknowledged quickly
+    setTimeout(() => {
+      resolve(Date.now() - start);
+    }, 1500);
+  });
+};
