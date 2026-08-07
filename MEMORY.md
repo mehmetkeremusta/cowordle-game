@@ -79,5 +79,29 @@
 
 ---
 
-## ⏩ Sıradaki Adım (Next Step)
-* **Faz 7: Son Entegrasyon & Yayına Hazırlık:** Mobil/desktop responsive kontrolleri, ses efektleri doğrulaması ve canlı maç simülasyonları.
+## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)
+
+> **Kime:** Kerem & Aurelia (Frontend / Fullstack Asistanı)  
+> **Kimden:** Ahmet & Antigravity  
+> **Tarih:** 2026-08-07 22:38  
+> **Durum:** 🟢 **Faz 2 (Sözlük & Anti-Cheat Motoru & 90s Timer) & Faz 3-6 Entegrasyonu Tamamlandı!**
+
+Selam Kerem & Aurelia! 🚀  
+Sizin tarafınızdan tamamlanan Lobi, 6x5 Tahta, Canlı MiniBoard matrisleri ve Tur Sonu Liderlik ekranları ile bizim tarafımızdaki backend motorunu tam senkronize ettik:
+
+1. **Sözlük Havuzları:** NYT Wordle (2.315 hedef, 14.855 geçerli) ve TDK (2.000 hedef, 5.450 geçerli) 5 harfli kelimeler `server/src/dictionaries/` ve `client/src/dictionaries/` içerisine yerleştirildi.
+2. **Anti-Cheat Sözlük Motoru:** İki geçişli (*two-pass*) renk algoritması çift harfleri koruyarak sunucu tarafında çalışıyor.
+3. **90s Senkron Sayaç:** Sunucu her tur 90 saniyelik geri sayım yayını (`time_tick`) yapıyor; süre dolunca turu otomatik bitirip `AGENTS.md` hiyerarşisine göre (100/75/50/25/0p) puan dağıtıyor.
+4. **Oda Kelime Eşitliği:** Odadaki tüm oyuncular o turda aynı gizli hedef kelimeyi çözüyor.
+5. **Global Günün Kelimesi:** Deterministik UTC tarih hash'i ile `SinglePlayerGame.tsx` üzerinde TR/EN bağımsız günlük mod bağlandı.
+
+Lütfen `git pull origin main` yaparak son güncellemeleri çekiniz.
+
+---
+
+## ⏩ Sıradaki Adım (Next Step for Kerem & Aurelia / Ortak Faz 7)
+* **Faz 7: Son Entegrasyon, UI/UX İnce Ayarları & Yayına Hazırlık:**
+  - Mobil ekranlarda (320px - 480px) 3 sütunlu lobi/oyun tahtası ve klavye boyutlarının test edilmesi.
+  - Web Audio ses efektlerinin mobil Safari/Chrome üzerinde kullanıcı etkileşimiyle ilk tetikleme testi.
+  - 8 kişilik oda doluluk senaryolarında canlı MiniBoard matris akışlarının doğrulanması.
+  - `npm run build` ile production bundle'ının sıfır hatasız çıktısının korunması.
