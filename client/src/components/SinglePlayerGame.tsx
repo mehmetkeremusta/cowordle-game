@@ -10,7 +10,7 @@ interface SinglePlayerGameProps {
 
 export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobby }) => {
   const [language, setLanguage] = useState<'TR' | 'EN'>('TR');
-  const { gameState, invalidRow, errorMessage, evaluateGuess, onKeyPress, resetGame, MAX_GUESSES, WORD_LENGTH } = useWordle({ language });
+  const { gameState, invalidRow, evaluateGuess, onKeyPress, resetGame, MAX_GUESSES, WORD_LENGTH } = useWordle({ language });
 
   // Global key listener
   useEffect(() => {

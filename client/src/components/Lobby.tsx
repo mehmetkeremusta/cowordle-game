@@ -241,25 +241,21 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                 type="button"
                 onClick={() => setRoundDuration(dur)}
                 style={{
-                  padding: '10px 8px',
+                  padding: '12px 8px',
                   borderRadius: '10px',
                   border: isSelected ? '2px solid var(--color-accent)' : '1px solid var(--border-color)',
                   backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.15)' : 'var(--bg-primary)',
                   color: isSelected ? 'var(--color-accent)' : 'var(--text-primary)',
                   fontWeight: isSelected ? 'bold' : 'normal',
                   cursor: 'pointer',
-                  fontSize: '0.95rem',
+                  fontSize: '1rem',
                   display: 'flex',
-                  flexDirection: 'column',
+                  justifyContent: 'center',
                   alignItems: 'center',
-                  gap: '2px',
                   transition: 'all 0.2s ease'
                 }}
               >
                 <span>{dur} {t.seconds}</span>
-                <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>
-                  {dur === 90 ? (language === 'TR' ? 'Klasik' : 'Classic') : dur === 120 ? (language === 'TR' ? 'Rahat' : 'Relaxed') : (language === 'TR' ? 'Uzun' : 'Long')}
-                </span>
               </button>
             );
           })}

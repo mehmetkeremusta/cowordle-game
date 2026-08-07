@@ -25,7 +25,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [guessesColors, setGuessesColors] = useState<TileColor[][]>([]);
   const [currentGuess, setCurrentGuess] = useState('');
   const [invalidRow, setInvalidRow] = useState<number | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [revealedWord, setRevealedWord] = useState<string>('');
   const [awardedPlayers, setAwardedPlayers] = useState<Set<string>>(new Set());
@@ -68,7 +67,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       setGuessesColors([]);
       setCurrentGuess('');
       setInvalidRow(null);
-      setErrorMessage(null);
       setRevealedWord('');
       setAwardedPlayers(new Set());
     };
@@ -110,10 +108,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       if (currentGuess.length !== WORD_LENGTH) {
         playShakeSound();
         setInvalidRow(guesses.length);
-        setErrorMessage('5 harfli bir kelime giriniz.');
         setTimeout(() => {
           setInvalidRow(null);
-          setErrorMessage(null);
         }, 1000);
         return;
       }
@@ -131,10 +127,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         if (!res || !res.success) {
           playShakeSound();
           setInvalidRow(guesses.length);
-          setErrorMessage(res?.error || 'Sözlükte bulunamadı.');
           setTimeout(() => {
             setInvalidRow(null);
-            setErrorMessage(null);
           }, 1200);
           return;
         }
