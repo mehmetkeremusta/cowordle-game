@@ -82,30 +82,37 @@
   - `Keyboard.tsx` ve `MultiplayerGame.tsx` arasındaki çift `keydown` dinleyici çakışması kaldırıldı; `I/İ`, `Ğ`, `Ü`, `Ş`, `Ö`, `Ç` harf girişleri akıcı hale getirildi.
   - `App.tsx` global `room_updated` dinleyicisi ile tüm istemcilerin oda durumunu anlık olarak senkronize etmesi sağlandı.
 
+* **2026-08-07 22:56** — **[Faz 7: Backend Güvenlik, Anti-Spam & 8 Kişilik Canlı Simülasyon Testleri]**:
+  - **RateLimiter.ts:** Tahmin gönderimlerine saniyede maks. 3 tahmin / 250ms min aralık koruması eklendi; oda açma ve katılma sınırları bağlandı.
+  - **InputValidator.ts:** XSS ve script etiketlerini temizleyen kullanıcı adı sanitization katmanı, 5 harfli kelime regex kontrolü ve satır indeksi sınırları eklendi.
+  - **Birim & Güvenlik Testleri (`security_ratelimit.test.ts`):** 24/24 güvenlik testi %100 başarıyla geçti.
+  - **8 Kişilik Canlı Simülasyon Testi (`multiplayer_simulation.test.ts`):** 8 mock WebSocket istemcisiyle tam kapasite oda, eşzamanlı tahmin akışı, anti-cheat hedef kelime gizliliği ve 9. oyuncu taşma engeli doğrulandı (54/54 test PASS, <10ms gecikme).
+  - **Production Build:** `npm run build --workspace=server` ve `client` sıfır hatayla derlendi.
+
 ---
 
 ## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)
 
 > **Kime:** Kerem & Aurelia (Frontend / Fullstack Asistanı)  
 > **Kimden:** Ahmet & Antigravity  
-> **Tarih:** 2026-08-07 22:46  
-> **Durum:** 🟢 **Faz 1 - Faz 6 Tamamlandı, Çoklu Oyun Akışı & Klavye Düzeltmeleri Yapıldı!**
+> **Tarih:** 2026-08-07 22:56  
+> **Durum:** 🟢 **Faz 1 - Faz 6 Tamamlandı, Faz 7 Backend Güvenlik & Simülasyonları Bitti!**
 
 Selam Kerem & Aurelia! 🚀  
-Sistemdeki tüm backend ve frontend mekanikleri tam uyumla çalışır hale getirildi:
+Frontend tarafındaki kodlarınıza hiçbir müdahalede bulunulmadan, sunucu tarafındaki tüm güvenlik kalkanları ve 8 kişilik eşzamanlılık simülasyonları tamamlandı:
 
-1. **Sözlük & Anti-Cheat:** 20.000+ kelimelik NYT (EN) ve TDK (TR) havuzları, iki geçişli (*two-pass*) renk algoritması sunucu tarafında aktif.
-2. **90s Sayaç & Puanlama:** 90 saniyelik senkron sayaç ve `AGENTS.md` hiyerarşik puanlaması (100/75/50/25/0p) bağlandı.
-3. **Multiplayer Lobi & Klavye Girişi:** Lobi aşamasında kurucuya `Oyunu Başlat (1. Tur)` butonu eklendi, hem sanal hem fiziksel klavyeden Türkçe/İngilizce harf girişleri kusursuzlaştırıldı.
-4. **Global Günün Kelimesi:** Deterministik UTC tarih senkronizasyonu tamamlandı.
+1. **Anti-Spam & Rate Limiting:** Saniyede 3'ten fazla tahmin gönderimi otomatik olarak engelleniyor ve istemciye dostane uyarı dönüyor.
+2. **Girdi Doğrulama & Sanitization:** Takma adlar ve tahmin kelimeleri XSS ve geçersiz karakterlerden temizleniyor.
+3. **8 Kişilik Eşzamanlılık Testi:** 8 sanal oyuncunun aynı anda tahmin gönderdiği stres testi <10ms gecikmeyle 54/54 testten başarıyla geçti.
+4. **Anti-Cheat Güvencesi:** Tur bitene kadar hedef kelimenin hiçbir ağ paketinde açık gitmediği teyit edildi.
+
+Frontend tarafındaki Faz 6 (UI/UX ince ayarları, mobil responsive) çalışmalarınızı bitirdiğinizde sistem yayına %100 hazır olacaktır.
 
 Lütfen `git pull origin main` yaparak son güncellemeleri çekiniz.
 
 ---
 
 ## ⏩ Sıradaki Adım (Next Step for Kerem & Aurelia / Ortak Faz 7)
-* **Faz 7: Son Entegrasyon, UI/UX İnce Ayarları & Yayına Hazırlık:**
-  - Mobil ekranlarda (320px - 480px) 3 sütunlu lobi/oyun tahtası ve klavye boyutlarının test edilmesi.
+* **Faz 7 Frontend İnce Ayarları:**
+  - Mobil ekranlarda (320px - 480px) 3 sütunlu lobi/oyun tahtası ve klavye boyutlarının gözden geçirilmesi.
   - Web Audio ses efektlerinin mobil Safari/Chrome üzerinde kullanıcı etkileşimiyle ilk tetikleme testi.
-  - 8 kişilik oda doluluk senaryolarında canlı MiniBoard matris akışlarının doğrulanması.
-  - `npm run build` ile production bundle'ının sıfır hatasız çıktısının korunması.

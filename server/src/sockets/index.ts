@@ -1,11 +1,14 @@
 import { Server, Socket } from 'socket.io';
 import { RoomManager } from './RoomManager';
 import { DictionaryEngine } from '../engines/DictionaryEngine';
+import { RateLimiter } from '../security/RateLimiter';
+import { InputValidator } from '../security/InputValidator';
 
 export const setupSockets = (io: Server) => {
   const roomManager = new RoomManager();
   roomManager.setIO(io);
   const dictionaryEngine = DictionaryEngine.getInstance();
+  const rateLimiter = RateLimiter.getInstance();
 
   io.on('connection', (socket: Socket) => {
     console.log(`[Socket.io] 🟢 Client connected: ${socket.id}`);
@@ -16,9 +19,26 @@ export const setupSockets = (io: Server) => {
       if (typeof callback === 'function') callback(rooms);
     });
 
-    // Lobby: Create room
+    // Lobby: Create room (Protected with RateLimiter & InputValidator)
     socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR' }, callback?: (response: any) => void) => {
-      const { room, player } = roomManager.createRoom(data.nickname, socket.id, data.isPublic, data.language);
+      // 1. Rate Limit Koruması
+      const limitCheck = rateLimiter.checkLimit(socket.id, 'create_room');
+      if (!limitCheck.allowed) {
+        if (typeof callback === 'function') callback({ success: false, error: limitCheck.error });
+        return;
+      }
+
+      // 2. Input Doğrulama & Sanitization
+      const nickValidation = InputValidator.validateNickname(data?.nickname);
+      if (!nickValidation.isValid) {
+        if (typeof callback === 'function') callback({ success: false, error: nickValidation.error });
+        return;
+      }
+
+      const language = data?.language === 'EN' ? 'EN' : 'TR';
+      const isPublic = Boolean(data?.isPublic);
+
+      const { room, player } = roomManager.createRoom(nickValidation.sanitized, socket.id, isPublic, language);
       socket.join(room.id);
       
       if (typeof callback === 'function') {
@@ -27,11 +47,31 @@ export const setupSockets = (io: Server) => {
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
 
-    // Lobby: Join room
+    // Lobby: Join room (Protected with RateLimiter & InputValidator)
     socket.on('join_room', (data: { roomId: string; nickname: string }, callback?: (response: any) => void) => {
-      const { room, player, error } = roomManager.joinRoom(data.roomId, data.nickname, socket.id);
+      // 1. Rate Limit Koruması
+      const limitCheck = rateLimiter.checkLimit(socket.id, 'join_room');
+      if (!limitCheck.allowed) {
+        if (typeof callback === 'function') callback({ success: false, error: limitCheck.error });
+        return;
+      }
+
+      // 2. Input Doğrulama
+      const roomValidation = InputValidator.validateRoomId(data?.roomId);
+      if (!roomValidation.isValid) {
+        if (typeof callback === 'function') callback({ success: false, error: roomValidation.error });
+        return;
+      }
+
+      const nickValidation = InputValidator.validateNickname(data?.nickname);
+      if (!nickValidation.isValid) {
+        if (typeof callback === 'function') callback({ success: false, error: nickValidation.error });
+        return;
+      }
+
+      const { room, player, error } = roomManager.joinRoom(roomValidation.roomId, nickValidation.sanitized, socket.id);
       if (error || !room || !player) {
-        if (typeof callback === 'function') callback({ success: false, error });
+        if (typeof callback === 'function') callback({ success: false, error: error || 'Odaya katılınamadı.' });
         return;
       }
 
@@ -46,16 +86,20 @@ export const setupSockets = (io: Server) => {
 
     // Room: Leave
     socket.on('leave_room', (roomId: string) => {
-      socket.leave(roomId);
-      const room = roomManager.leaveRoom(roomId, socket.id);
+      const roomValidation = InputValidator.validateRoomId(roomId);
+      const cleanRoomId = roomValidation.isValid ? roomValidation.roomId : roomId;
+
+      socket.leave(cleanRoomId);
+      const room = roomManager.leaveRoom(cleanRoomId, socket.id);
       if (room) {
-        io.to(roomId).emit('room_updated', roomManager.serializeRoom(room));
+        io.to(cleanRoomId).emit('room_updated', roomManager.serializeRoom(room));
       }
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
 
     // Room: Change Color
     socket.on('change_color', (data: { roomId: string; color: string }) => {
+      if (!data || typeof data.color !== 'string') return;
       const room = roomManager.changeColor(data.roomId, socket.id, data.color);
       if (room) {
         io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
@@ -64,21 +108,59 @@ export const setupSockets = (io: Server) => {
 
     // Room: Start Game / Next Round (Host only)
     socket.on('start_game', (roomId: string, callback?: (response: any) => void) => {
-      const result = roomManager.startRound(roomId, socket.id);
+      const roomValidation = InputValidator.validateRoomId(roomId);
+      if (!roomValidation.isValid) {
+        if (typeof callback === 'function') callback({ success: false, error: roomValidation.error });
+        return;
+      }
+
+      const result = roomManager.startRound(roomValidation.roomId, socket.id);
       if (result.error || !result.room) {
         if (typeof callback === 'function') callback({ success: false, error: result.error });
         return;
       }
 
       if (typeof callback === 'function') callback({ success: true });
-      io.to(roomId).emit('room_updated', roomManager.serializeRoom(result.room));
-      io.to(roomId).emit('game_started');
+      io.to(roomValidation.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+      io.to(roomValidation.roomId).emit('game_started');
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
 
-    // Room: Submit Guess (Anti-Cheat Server Validated)
+    // Room: Submit Guess (Anti-Cheat Server Validated & Rate-Limited)
     socket.on('submit_guess', (data: { roomId: string; guessWord: string; rowIndex: number }, callback?: (response: any) => void) => {
-      const result = roomManager.processGuess(data.roomId, socket.id, data.guessWord, data.rowIndex);
+      // 1. Rate Limit Koruması (Spam engelleme)
+      const limitCheck = rateLimiter.checkLimit(socket.id, 'guess');
+      if (!limitCheck.allowed) {
+        if (typeof callback === 'function') {
+          callback({ success: false, error: limitCheck.error });
+        }
+        return;
+      }
+
+      // 2. Input Doğrulama
+      const roomValidation = InputValidator.validateRoomId(data?.roomId);
+      if (!roomValidation.isValid) {
+        if (typeof callback === 'function') callback({ success: false, error: roomValidation.error });
+        return;
+      }
+
+      const rowValidation = InputValidator.validateRowIndex(data?.rowIndex);
+      if (!rowValidation.isValid) {
+        if (typeof callback === 'function') callback({ success: false, error: rowValidation.error });
+        return;
+      }
+
+      // Oda diline göre kelime format doğrulaması
+      const roomObj = roomManager.getRoom(roomValidation.roomId);
+      const language = roomObj ? roomObj.language : 'TR';
+      const wordValidation = InputValidator.validateGuessWord(data?.guessWord, language);
+      if (!wordValidation.isValid) {
+        if (typeof callback === 'function') callback({ success: false, error: wordValidation.error });
+        return;
+      }
+
+      // 3. Sunucu Doğrulaması (İki Geçişli Anti-Cheat)
+      const result = roomManager.processGuess(roomValidation.roomId, socket.id, wordValidation.normalized, rowValidation.index);
 
       if (!result.success || !result.validation || !result.room) {
         if (typeof callback === 'function') {
@@ -96,13 +178,14 @@ export const setupSockets = (io: Server) => {
         });
       }
 
-      // Rakiplere güncel matris durumunu yayınlar
-      io.to(data.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+      // Rakiplere güncel matris durumunu yayınlar (Harfler gizli, yalnızca renkler)
+      io.to(roomValidation.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
     });
 
     // Single Player / Daily Word
     socket.on('get_daily_word', (data: { language: 'EN' | 'TR' }, callback?: (word: string) => void) => {
-      const dailyWord = dictionaryEngine.getDailyWord(data.language || 'TR');
+      const lang = data?.language === 'EN' ? 'EN' : 'TR';
+      const dailyWord = dictionaryEngine.getDailyWord(lang);
       if (typeof callback === 'function') callback(dailyWord);
     });
 
