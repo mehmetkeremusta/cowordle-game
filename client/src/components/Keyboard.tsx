@@ -73,13 +73,14 @@ export const Keyboard: React.FC<KeyboardProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', marginTop: '16px', width: '100%' }}>
       {keys.map((row, i) => (
-        <div key={i} style={{ display: 'flex', gap: '5px', justifyContent: 'center', width: '100%' }}>
+        <div key={i} className="keyboard-row" style={{ display: 'flex', gap: '5px', justifyContent: 'center', width: '100%' }}>
           {row.map((key) => {
             const isSpecial = key === 'Enter' || key === 'Backspace';
             return (
               <button
                 key={key}
                 type="button"
+                className={`keyboard-key ${isSpecial ? 'special' : ''}`}
                 onClick={(e) => {
                   e.preventDefault();
                   onKeyPress(key);

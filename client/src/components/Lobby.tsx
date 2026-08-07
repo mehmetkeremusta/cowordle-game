@@ -101,8 +101,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
   };
 
   return (
-    <div className="glass-card" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+    <div className="glass-card lobby-container" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
       <button
+        className="lang-toggle"
         onClick={toggleLanguage}
         style={{
           position: 'absolute',

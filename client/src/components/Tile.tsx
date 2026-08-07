@@ -42,6 +42,7 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0 
   return (
     <div
       className={`
+        tile
         ${hasLetter && !isFilled ? 'animate-pop' : ''}
         ${isFlipping ? 'animate-flipIn' : ''}
       `}

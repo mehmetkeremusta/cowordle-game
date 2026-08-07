@@ -198,10 +198,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const isTimeCritical = timeRemaining <= 15;
 
   return (
-    <div style={{ display: 'flex', gap: '32px', width: '100%', maxWidth: '1200px', margin: '0 auto', flexWrap: 'wrap', justifyContent: 'center' }}>
+    <div className="game-layout" style={{ display: 'flex', gap: '32px', width: '100%', maxWidth: '1200px', margin: '0 auto', flexWrap: 'wrap', justifyContent: 'center' }}>
       
       {/* Sol Panel: Liderlik Tablosu */}
-      <div style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px', order: window.innerWidth < 768 ? 3 : 1 }}>
+      <div className="panel-left" style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <Leaderboard 
           players={Object.values(room.players || {})} 
           roomStatus={room.status} 
@@ -211,10 +211,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       </div>
 
       {/* Merkez Panel: Canlı Oyun Tahtası veya Tur Sonuçları */}
-      <div style={{ flex: '1', minWidth: '320px', maxWidth: '520px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', order: window.innerWidth < 768 ? 1 : 2 }}>
+      <div className="panel-center" style={{ flex: '1', minWidth: '320px', maxWidth: '520px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
         
         {/* Üst Bilgi Barı: Oyuncu, Tur & 90s Canlı Zamanlayıcı */}
-        <div style={{ 
+        <div className="game-header" style={{ 
           display: 'flex', 
           justifyContent: 'space-between', 
           width: '100%', 
@@ -345,7 +345,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       </div>
       
       {/* Sağ Panel: Rakiplerin Canlı 6x5 MiniBoard Matrisleri */}
-      <div style={{ flex: '1', minWidth: '220px', maxWidth: window.innerWidth < 768 ? '100%' : '300px', display: 'flex', flexDirection: 'column', gap: '16px', order: window.innerWidth < 768 ? 2 : 3 }}>
+      <div className="panel-right" style={{ flex: '1', minWidth: '220px', maxWidth: window.innerWidth < 768 ? '100%' : '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <h3 style={{ 
           borderBottom: '1px solid var(--border-color)', 
           paddingBottom: '8px', 
