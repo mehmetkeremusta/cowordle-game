@@ -42,7 +42,13 @@ export class InputValidator {
     }
 
     const normalized = language === 'TR'
-      ? trimmed.toLocaleUpperCase('tr-TR')
+      ? trimmed
+          .replace(/[âÂ]/g, 'A')
+          .replace(/[îÎ]/g, 'İ')
+          .replace(/[ûÛ]/g, 'U')
+          .replace(/i/g, 'İ')
+          .replace(/ı/g, 'I')
+          .toLocaleUpperCase('tr-TR')
       : trimmed.toUpperCase();
 
     const regex = language === 'TR'

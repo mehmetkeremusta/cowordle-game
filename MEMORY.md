@@ -92,6 +92,12 @@
   - **Arayüz Dili ve Oyun Kelime Dili Ayrıştırıldı (`b469c7d`):** Lobi ekranına bağımsız "Oyun Kelime Dili (Türkçe / English)" seçici eklendi. Kullanıcı arayüzünü Türkçe kullanırken İngilizce odalara katılabilir hale getirildi.
   - **Tur Sonu Puan & Konfeti Şöleni (`cd0a2dd`):** Tur sonunda puan kazanan oyunculara `canvas-confetti` patlaması, parlayan yeşil sınır gölgesi (`0 0 20px rgba(34, 197, 94, 0.4)`) ve zıplayan `scorePop` animasyonu entegre edildi.
 
+* **2026-08-08 00:21** — **[Özel Türkçe Hedef Kelime Havuzu Entegrasyonu]**:
+  - Türkçe için seçilecek kelimelerin havuzu, kullanıcının ilettiği 1.138 adet temiz, popüler ve doğrulanmış 5 harfli Türkçe kelime kümesiyle güncellendi (`target_words_tr.json`).
+  - Hem sunucu (`server/src/dictionaries/`) hem istemci (`client/src/dictionaries/`) senkronize edildi.
+  - Şapkalı harf (`Â/Î/Û`) normalizasyonu `DictionaryEngine.ts` ve `InputValidator.ts` motorlarına entegre edildi.
+  - Tüm geçerli kelimeler (`valid_words_tr.json` - 5.455 kelime) ile tam uyum sağlandı.
+
 ---
 
 ## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)

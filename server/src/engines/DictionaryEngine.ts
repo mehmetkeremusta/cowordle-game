@@ -37,6 +37,9 @@ export class DictionaryEngine {
     const trimmed = word.trim();
     if (language === 'TR') {
       return trimmed
+        .replace(/[âÂ]/g, 'A')
+        .replace(/[îÎ]/g, 'İ')
+        .replace(/[ûÛ]/g, 'U')
         .replace(/i/g, 'İ')
         .replace(/ı/g, 'I')
         .replace(/ğ/g, 'Ğ')
