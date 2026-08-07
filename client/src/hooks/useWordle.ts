@@ -1,14 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { GameState, TileColor } from '../types';
 import { playPopSound, playShakeSound, playWinSound, playFlipSound } from '../services/audio';
-
-// Geçici statik kelime havuzu
-const VALID_WORDS = ['RADYO', 'SEHPA', 'KALEM', 'KİTAP', 'SİLGİ', 'DEFTER', 'BİLGİ', 'ZAMAN', 'YOLCU', 'HAYAT'];
-// Normalize function for TR chars
-const normalizeWord = (word: string) => word.toLocaleUpperCase('tr-TR');
-const NORMALIZED_WORDS = VALID_WORDS.map(normalizeWord);
-
-const DAILY_WORD = 'KALEM'; // Placeholder for the daily word
+import { getDailyWord, getDailyDateKey, isValidWord, evaluateGuess, normalizeWord } from '../services/dictionary';
 
 const MAX_GUESSES = 6;
 const WORD_LENGTH = 5;
@@ -16,18 +9,24 @@ const WORD_LENGTH = 5;
 interface UseWordleConfig {
   storageKey?: string | null; // null means no persistence
   targetWord?: string;
+  language?: 'EN' | 'TR';
 }
 
 export const useWordle = (config?: UseWordleConfig) => {
-  const storageKey = config?.storageKey !== undefined ? config.storageKey : 'wordle_daily_state';
-  const solutionWord = config?.targetWord || DAILY_WORD;
+  const language = config?.language || 'TR';
+  const todayKey = getDailyDateKey(language);
+  const storageKey = config?.storageKey !== undefined ? config.storageKey : todayKey;
+  const solutionWord = config?.targetWord || getDailyWord(language);
 
   const [gameState, setGameState] = useState<GameState>(() => {
     if (storageKey) {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
         try {
-          return JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          if (parsed.solution === solutionWord) {
+            return parsed;
+          }
         } catch (e) {
           // ignore
         }
@@ -43,6 +42,7 @@ export const useWordle = (config?: UseWordleConfig) => {
   });
 
   const [invalidRow, setInvalidRow] = useState<number | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (storageKey) {
@@ -50,31 +50,11 @@ export const useWordle = (config?: UseWordleConfig) => {
     }
   }, [gameState, storageKey]);
 
-  const evaluateGuess = (guess: string, solution: string): TileColor[] => {
-    const result: TileColor[] = Array(WORD_LENGTH).fill('absent');
-    const solutionChars = solution.split('');
-    const guessChars = guess.split('');
+  const evaluateGuessFn = useCallback((guess: string, solution: string): TileColor[] => {
+    return evaluateGuess(guess, solution, language);
+  }, [language]);
 
-    // First pass: find correct letters
-    guessChars.forEach((char, i) => {
-      if (char === solutionChars[i]) {
-        result[i] = 'correct';
-        solutionChars[i] = null as any;
-      }
-    });
-
-    // Second pass: find present letters
-    guessChars.forEach((char, i) => {
-      if (result[i] !== 'correct' && solutionChars.includes(char)) {
-        result[i] = 'present';
-        solutionChars[solutionChars.indexOf(char)] = null as any;
-      }
-    });
-
-    return result;
-  };
-
-  const onKeyPress = (key: string) => {
+  const onKeyPress = useCallback((key: string) => {
     if (gameState.isGameOver) return;
 
     if (key === 'Enter') {
@@ -82,19 +62,27 @@ export const useWordle = (config?: UseWordleConfig) => {
         // Not enough letters
         playShakeSound();
         setInvalidRow(gameState.guesses.length);
-        setTimeout(() => setInvalidRow(null), 400);
+        setErrorMessage('5 harfli bir kelime giriniz.');
+        setTimeout(() => {
+          setInvalidRow(null);
+          setErrorMessage(null);
+        }, 800);
         return;
       }
 
-      if (!NORMALIZED_WORDS.includes(gameState.currentGuess)) {
+      if (!isValidWord(gameState.currentGuess, language)) {
         // Invalid word
         playShakeSound();
         setInvalidRow(gameState.guesses.length);
-        setTimeout(() => setInvalidRow(null), 400);
+        setErrorMessage('Kelime sözlükte bulunamadı.');
+        setTimeout(() => {
+          setInvalidRow(null);
+          setErrorMessage(null);
+        }, 1000);
         return;
       }
 
-      const isWon = gameState.currentGuess === gameState.solution;
+      const isWon = normalizeWord(gameState.currentGuess, language) === normalizeWord(gameState.solution, language);
       const isLost = gameState.guesses.length + 1 === MAX_GUESSES && !isWon;
 
       // Play flip sound once per tile sequentially
@@ -119,8 +107,13 @@ export const useWordle = (config?: UseWordleConfig) => {
         currentGuess: prev.currentGuess.slice(0, -1),
       }));
     } else {
-      const char = key.toLocaleUpperCase('tr-TR');
-      if (/^[A-ZÇĞIİÖŞÜ]$/.test(char)) {
+      const char = language === 'TR'
+        ? key.toLocaleUpperCase('tr-TR')
+        : key.toUpperCase();
+
+      const regex = language === 'TR' ? /^[A-ZÇĞIİÖŞÜ]$/ : /^[A-Z]$/;
+
+      if (regex.test(char)) {
         if (gameState.currentGuess.length < WORD_LENGTH) {
           playPopSound();
           setGameState((prev) => ({
@@ -130,17 +123,15 @@ export const useWordle = (config?: UseWordleConfig) => {
         }
       }
     }
-  };
+  }, [gameState, language]);
 
   const resetGame = () => {
-    // Test amaçlı rastgele yeni kelime seçip sıfırlıyoruz (Sadece tek oyunculu mod testleri için)
-    const randomWord = NORMALIZED_WORDS[Math.floor(Math.random() * NORMALIZED_WORDS.length)];
     const newState = {
       guesses: [],
       currentGuess: '',
       isGameOver: false,
       isGameWon: false,
-      solution: config?.targetWord || randomWord, // Use provided targetWord if exists
+      solution: solutionWord,
     };
     setGameState(newState);
     if (storageKey) {
@@ -151,7 +142,8 @@ export const useWordle = (config?: UseWordleConfig) => {
   return {
     gameState,
     invalidRow,
-    evaluateGuess,
+    errorMessage,
+    evaluateGuess: evaluateGuessFn,
     onKeyPress,
     resetGame,
     MAX_GUESSES,

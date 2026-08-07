@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { socket, measureLatency } from './services/socket';
-import { Wifi, WifiOff, Zap, Volume2, VolumeX, ArrowLeft } from 'lucide-react';
-import { useWordle } from './hooks/useWordle';
-import { Board } from './components/Board';
-import { Keyboard } from './components/Keyboard';
+import { Wifi, WifiOff, Zap, Volume2, VolumeX } from 'lucide-react';
 import { Lobby } from './components/Lobby';
 import { RoomLobby } from './components/RoomLobby';
 import { MultiplayerGame } from './components/MultiplayerGame';
+import { SinglePlayerGame } from './components/SinglePlayerGame';
 import { toggleMute, getMuted } from './services/audio';
 
 type ViewMode = 'LOBBY' | 'ROOM_LOBBY' | 'GAME_SINGLE' | 'GAME_MULTI';
@@ -19,8 +17,6 @@ export const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('LOBBY');
   const [currentRoom, setCurrentRoom] = useState<any>(null);
   const [currentPlayer, setCurrentPlayer] = useState<any>(null);
-
-  const { gameState, invalidRow, evaluateGuess, onKeyPress, resetGame, MAX_GUESSES, WORD_LENGTH } = useWordle();
 
   useEffect(() => {
     const onConnect = () => {
@@ -94,7 +90,7 @@ export const App: React.FC = () => {
         flexWrap: 'wrap',
         gap: '16px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={() => setViewMode('LOBBY')}>
           <div style={{
             width: '42px',
             height: '42px',
@@ -115,7 +111,7 @@ export const App: React.FC = () => {
               Co<span style={{ color: 'var(--color-accent)' }}>Wordle</span>
             </h1>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Faz 4: Lobi Motoru
+              Canlı Çok Oyunculu & Günün Kelimesi
             </p>
           </div>
         </div>
@@ -162,47 +158,7 @@ export const App: React.FC = () => {
         )}
 
         {viewMode === 'GAME_SINGLE' && (
-          <div style={{ maxWidth: '600px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <div>
-              <button className="btn btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px' }} onClick={() => setViewMode('LOBBY')}>
-                <ArrowLeft size={16} /> Lobiye Dön
-              </button>
-            </div>
-            
-            <Board
-              guesses={gameState.guesses}
-              currentGuess={gameState.currentGuess}
-              solution={gameState.solution}
-              invalidRow={invalidRow}
-              evaluateGuess={evaluateGuess}
-              maxGuesses={MAX_GUESSES}
-              wordLength={WORD_LENGTH}
-            />
-
-            <Keyboard
-              onKeyPress={onKeyPress}
-              guesses={gameState.guesses}
-              solution={gameState.solution}
-              evaluateGuess={evaluateGuess}
-            />
-
-            {gameState.isGameOver && (
-              <div className="glass-card" style={{ padding: '24px', textAlign: 'center', marginTop: '16px' }}>
-                <h2 style={{ fontSize: '1.5rem', marginBottom: '8px', color: gameState.isGameWon ? 'var(--color-correct)' : 'var(--color-present)' }}>
-                  {gameState.isGameWon ? 'Tebrikler!' : 'Oyun Bitti!'}
-                </h2>
-                <p style={{ fontSize: '1.1rem' }}>
-                  Günün kelimesi: <strong style={{ color: 'var(--text-primary)' }}>{gameState.solution}</strong>
-                </p>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginTop: '8px', marginBottom: '16px' }}>
-                  (Not: Bu istatistik cihazınıza kaydedilmiştir)
-                </p>
-                <button className="btn btn-primary" onClick={resetGame}>
-                  Yeniden Oyna (Test)
-                </button>
-              </div>
-            )}
-          </div>
+          <SinglePlayerGame onBackToLobby={() => setViewMode('LOBBY')} />
         )}
 
         {viewMode === 'GAME_MULTI' && (
