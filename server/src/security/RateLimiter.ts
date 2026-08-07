@@ -8,8 +8,8 @@ export class RateLimiter {
   private static instance: RateLimiter;
   private limits: Record<string, RateLimitConfig> = {
     guess: { maxRequests: 3, windowMs: 1000, minIntervalMs: 250 },
-    create_room: { maxRequests: 10, windowMs: 60000, minIntervalMs: 500 },
-    join_room: { maxRequests: 20, windowMs: 60000, minIntervalMs: 300 },
+    create_room: { maxRequests: 5, windowMs: 60000, minIntervalMs: 500 },
+    join_room: { maxRequests: 10, windowMs: 60000, minIntervalMs: 300 },
   };
 
   // Map of `${action}:${key}` to timestamp array
