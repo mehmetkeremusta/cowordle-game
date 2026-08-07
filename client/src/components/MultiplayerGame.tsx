@@ -290,21 +290,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           </div>
         )}
 
-        {/* Hata Bildirimi Toast */}
-        {errorMessage && (
-          <div style={{
-            backgroundColor: 'rgba(239, 68, 68, 0.9)',
-            color: '#fff',
-            padding: '8px 16px',
-            borderRadius: '8px',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            animation: 'fadeIn 0.2s ease-out'
-          }}>
-            {errorMessage}
-          </div>
-        )}
-
         {/* Oyun Sonu / Tur Sonu veya Aktif Tahta */}
         {room.status === 'ROUND_END' || room.status === 'GAME_OVER' ? (
           <div style={{ width: '100%' }}>

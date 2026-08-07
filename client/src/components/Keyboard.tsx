@@ -52,18 +52,21 @@ export const Keyboard: React.FC<KeyboardProps> = ({
 
   const getKeyStyle = (key: string) => {
     const color = keyColors[key];
-    let bgColor = 'var(--bg-tile-empty)';
+    // Unused keys (lighter grey to stand out)
+    let bgColor = '#475569'; 
 
     if (color === 'correct') {
       bgColor = 'var(--color-correct)';
     } else if (color === 'present') {
       bgColor = 'var(--color-present)';
     } else if (color === 'absent') {
-      bgColor = 'var(--color-absent)';
+      // Absent keys (darker grey, but still a key shape)
+      bgColor = '#1E293B'; 
     }
 
     return {
       backgroundColor: bgColor,
+      opacity: color === 'absent' ? 0.6 : 1,
     };
   };
 
