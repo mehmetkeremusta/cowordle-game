@@ -83,11 +83,14 @@
   - `App.tsx` global `room_updated` dinleyicisi ile tüm istemcilerin oda durumunu anlık olarak senkronize etmesi sağlandı.
 
 * **2026-08-07 23:15** — **[Özelleştirilebilir Tur Süresi (90s / 120s / 150s)]**:
-  - Oda kurucusunun sabit 90 saniye yerine **90s (Klasik)**, **120s (Rahat)** veya **150s (Uzun)** seçeneklerinden birini seçebilmesi sağlandı.
+  - Oda kurucusunun sabit 90 saniye yerine **90s**, **120s** veya **150s** seçeneklerinden birini seçebilmesi sağlandı.
   - `Lobby.tsx` arayüzüne modern cam efektli hap butonlar eklendi; açık oda listesinde ve oda bekleme lobisinde seçilen süre rozet olarak gösterildi.
   - `RoomManager.ts`, `server/src/sockets/index.ts` ve WebSocket modelleri seçilen süreye göre dinamik sayaç başlatacak şekilde güncellendi.
   - `multiplayer_simulation.test.ts` testleri 120s ve 150s oda kurma doğrulamalarıyla güncellendi.
-  - Kerem'in Faz 6 ses ve kontrast güncellemeleri başarıyla pull/rebase edilerek birleştirildi.
+
+* **2026-08-07 23:39** — **[Kerem & Aurelia Son Yenilikleri (Dil Ayrıştırma & Konfeti Puan Animasyonu)]**:
+  - **Arayüz Dili ve Oyun Kelime Dili Ayrıştırıldı (`b469c7d`):** Lobi ekranına bağımsız "Oyun Kelime Dili (Türkçe / English)" seçici eklendi. Kullanıcı arayüzünü Türkçe kullanırken İngilizce odalara katılabilir hale getirildi.
+  - **Tur Sonu Puan & Konfeti Şöleni (`cd0a2dd`):** Tur sonunda puan kazanan oyunculara `canvas-confetti` patlaması, parlayan yeşil sınır gölgesi (`0 0 20px rgba(34, 197, 94, 0.4)`) ve zıplayan `scorePop` animasyonu entegre edildi.
 
 ---
 
