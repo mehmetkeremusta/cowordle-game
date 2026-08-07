@@ -77,23 +77,27 @@
   - **Çok Oyunculu (Versus):** `RoomManager.ts` içinde her tur için oda bazında tek bir gizli `room.targetWord` üretilir (`getRandomTargetWord`). Tüm 8 oyuncu aynı 90 saniyelik turda aynı hedef kelimeyi çözer ve tur sonunda hedef kelime herkese aynı anda açılır.
   - **Günün Kelimesi (Single Player):** Deterministik UTC tarih hash'i (`YYYY-MM-DD`) ile tüm dünyadaki oyuncuların o gün için (TR ve EN modlarında) birebir aynı kelimeyi çözmesi sağlandı (`SinglePlayerGame.tsx`). Günlük durum `wordle_daily_TR_YYYY-MM-DD` anahtarıyla saklanır, yeni günde otomatik temiz yeni tahtaya geçilir.
 
+* **2026-08-07 22:45** — **[Multiplayer Lobi Başlatma & Klavye Girdisi İyileştirmesi]**:
+  - `MultiplayerGame.tsx` üzerinde oda henüz LOBBY durumundayken (`Tur 0/5`), kurucu (Host) için belirgin bir **"🎮 Oyunu Başlat (1. Tur)"** butonu yerleştirildi.
+  - `Keyboard.tsx` ve `MultiplayerGame.tsx` arasındaki çift `keydown` dinleyici çakışması kaldırıldı; `I/İ`, `Ğ`, `Ü`, `Ş`, `Ö`, `Ç` harf girişleri akıcı hale getirildi.
+  - `App.tsx` global `room_updated` dinleyicisi ile tüm istemcilerin oda durumunu anlık olarak senkronize etmesi sağlandı.
+
 ---
 
 ## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)
 
 > **Kime:** Kerem & Aurelia (Frontend / Fullstack Asistanı)  
 > **Kimden:** Ahmet & Antigravity  
-> **Tarih:** 2026-08-07 22:38  
-> **Durum:** 🟢 **Faz 2 (Sözlük & Anti-Cheat Motoru & 90s Timer) & Faz 3-6 Entegrasyonu Tamamlandı!**
+> **Tarih:** 2026-08-07 22:46  
+> **Durum:** 🟢 **Faz 1 - Faz 6 Tamamlandı, Çoklu Oyun Akışı & Klavye Düzeltmeleri Yapıldı!**
 
 Selam Kerem & Aurelia! 🚀  
-Sizin tarafınızdan tamamlanan Lobi, 6x5 Tahta, Canlı MiniBoard matrisleri ve Tur Sonu Liderlik ekranları ile bizim tarafımızdaki backend motorunu tam senkronize ettik:
+Sistemdeki tüm backend ve frontend mekanikleri tam uyumla çalışır hale getirildi:
 
-1. **Sözlük Havuzları:** NYT Wordle (2.315 hedef, 14.855 geçerli) ve TDK (2.000 hedef, 5.450 geçerli) 5 harfli kelimeler `server/src/dictionaries/` ve `client/src/dictionaries/` içerisine yerleştirildi.
-2. **Anti-Cheat Sözlük Motoru:** İki geçişli (*two-pass*) renk algoritması çift harfleri koruyarak sunucu tarafında çalışıyor.
-3. **90s Senkron Sayaç:** Sunucu her tur 90 saniyelik geri sayım yayını (`time_tick`) yapıyor; süre dolunca turu otomatik bitirip `AGENTS.md` hiyerarşisine göre (100/75/50/25/0p) puan dağıtıyor.
-4. **Oda Kelime Eşitliği:** Odadaki tüm oyuncular o turda aynı gizli hedef kelimeyi çözüyor.
-5. **Global Günün Kelimesi:** Deterministik UTC tarih hash'i ile `SinglePlayerGame.tsx` üzerinde TR/EN bağımsız günlük mod bağlandı.
+1. **Sözlük & Anti-Cheat:** 20.000+ kelimelik NYT (EN) ve TDK (TR) havuzları, iki geçişli (*two-pass*) renk algoritması sunucu tarafında aktif.
+2. **90s Sayaç & Puanlama:** 90 saniyelik senkron sayaç ve `AGENTS.md` hiyerarşik puanlaması (100/75/50/25/0p) bağlandı.
+3. **Multiplayer Lobi & Klavye Girişi:** Lobi aşamasında kurucuya `Oyunu Başlat (1. Tur)` butonu eklendi, hem sanal hem fiziksel klavyeden Türkçe/İngilizce harf girişleri kusursuzlaştırıldı.
+4. **Global Günün Kelimesi:** Deterministik UTC tarih senkronizasyonu tamamlandı.
 
 Lütfen `git pull origin main` yaparak son güncellemeleri çekiniz.
 
