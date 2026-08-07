@@ -39,6 +39,8 @@ export const translations = {
     failed: 'Bilemedi',
     nextRound: 'Sonraki Tur',
     waitingHost: 'Kurucunun yeni turu başlatması bekleniyor...',
+    roundDuration: 'Tur Süresi',
+    seconds: 'sn'
   },
   EN: {
     lobbyTitle: 'CoWordle Lobby',
@@ -78,5 +80,7 @@ export const translations = {
     failed: 'Failed',
     nextRound: 'Next Round',
     waitingHost: 'Waiting for host to start next round...',
+    roundDuration: 'Round Duration',
+    seconds: 's'
   }
 };

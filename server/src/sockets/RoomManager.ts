@@ -32,10 +32,11 @@ export class RoomManager {
     return id;
   }
 
-  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR'): { room: Room, player: Player } {
+  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90): { room: Room, player: Player } {
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
+    const validDuration = [90, 120, 150].includes(roundDuration) ? roundDuration : 90;
 
     const host: Player = {
       id: socketId,
@@ -58,8 +59,9 @@ export class RoomManager {
       status: 'LOBBY',
       currentRound: 0,
       targetWord: '',
+      roundDuration: validDuration,
       roundStartTime: 0,
-      timeRemaining: 90,
+      timeRemaining: validDuration,
       players: new Map([[socketId, host]]),
       availableColors,
       lastActivity: Date.now(),
@@ -147,7 +149,8 @@ export class RoomManager {
         publicRooms.push({
           id: room.id,
           playersCount: room.players.size,
-          language: room.language
+          language: room.language,
+          roundDuration: room.roundDuration || 90
         });
       }
     }
@@ -205,7 +208,7 @@ export class RoomManager {
     room.currentRound += 1;
     room.targetWord = this.dictionaryEngine.getRandomTargetWord(room.language);
     room.roundStartTime = Date.now();
-    room.timeRemaining = 90;
+    room.timeRemaining = room.roundDuration || 90;
     room.lastActivity = Date.now();
 
     console.log(`[RoomManager] 🎮 Round ${room.currentRound} started for room ${roomId}. Secret Target: [HIDDEN]`);
@@ -410,6 +413,7 @@ export class RoomManager {
       language: room.language,
       status: room.status,
       currentRound: room.currentRound,
+      roundDuration: room.roundDuration || 90,
       timeRemaining: room.timeRemaining,
       targetWord: revealTargetWord ? room.targetWord : '',
       availableColors: room.availableColors,

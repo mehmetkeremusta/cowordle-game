@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Play, Edit2 } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Play, Edit2, Timer } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
 
@@ -20,6 +20,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
   const [publicRooms, setPublicRooms] = useState<any[]>([]);
   const [isCreating, setIsCreating] = useState(false);
   const [joinCode, setJoinCode] = useState('');
+  const [roundDuration, setRoundDuration] = useState<number>(90);
   const [error, setError] = useState('');
 
   const toggleLanguage = () => {
@@ -52,7 +53,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     localStorage.setItem('wordle_nickname', nickname.trim());
     setIsNickSet(true);
     setIsCreating(true);
-    socket.emit('create_room', { nickname: nickname.trim(), isPublic, language }, (response: any) => {
+    socket.emit('create_room', { nickname: nickname.trim(), isPublic, language, roundDuration }, (response: any) => {
       setIsCreating(false);
       if (response.success) {
         onJoinRoom(response.room, response.player);
@@ -217,6 +218,54 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
         )}
       </div>
 
+      {/* Tur Süresi Seçici (90s / 120s / 150s) */}
+      <div style={{ 
+        marginBottom: '24px', 
+        padding: '16px', 
+        backgroundColor: 'var(--bg-tile-empty)', 
+        borderRadius: '16px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '12px'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '0.95rem', color: 'var(--text-secondary)', fontWeight: 'bold' }}>
+          <Timer size={18} color="var(--color-accent)" />
+          <span>{t.roundDuration}</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+          {[90, 120, 150].map((dur) => {
+            const isSelected = roundDuration === dur;
+            return (
+              <button
+                key={dur}
+                type="button"
+                onClick={() => setRoundDuration(dur)}
+                style={{
+                  padding: '10px 8px',
+                  borderRadius: '10px',
+                  border: isSelected ? '2px solid var(--color-accent)' : '1px solid var(--border-color)',
+                  backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.15)' : 'var(--bg-primary)',
+                  color: isSelected ? 'var(--color-accent)' : 'var(--text-primary)',
+                  fontWeight: isSelected ? 'bold' : 'normal',
+                  cursor: 'pointer',
+                  fontSize: '0.95rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '2px',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <span>{dur} {t.seconds}</span>
+                <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>
+                  {dur === 90 ? (language === 'TR' ? 'Klasik' : 'Classic') : dur === 120 ? (language === 'TR' ? 'Rahat' : 'Relaxed') : (language === 'TR' ? 'Uzun' : 'Long')}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '32px' }}>
         <button 
           className="btn"
@@ -301,7 +350,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                 <div>
                   <strong style={{ fontSize: '1.1rem' }}>{t.roomPrefix} {room.id}</strong>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    {t.players}: {room.playersCount}/8 • {t.language}: {room.language}
+                    {t.players}: {room.playersCount}/8 • {t.language}: {room.language} • {room.roundDuration || 90} {t.seconds}
                   </div>
                 </div>
                 <button 

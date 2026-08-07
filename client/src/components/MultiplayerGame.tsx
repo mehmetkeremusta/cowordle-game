@@ -193,7 +193,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
   const opponents = Object.values(room.players || {}).filter((p: any) => p.id !== player.id);
   const currentPlayer = room.players ? room.players[player.id] : null;
-  const timeRemaining = room.timeRemaining !== undefined ? room.timeRemaining : 90;
+  const roundDuration = room.roundDuration || 90;
+  const timeRemaining = room.timeRemaining !== undefined ? room.timeRemaining : roundDuration;
   const isTimeCritical = timeRemaining <= 15;
 
   return (

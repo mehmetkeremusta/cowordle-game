@@ -51,7 +51,10 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
           <h2 style={{ fontSize: '1.8rem', margin: 0 }}>Oda: {room.id}</h2>
-          <span className="badge badge-info">{room.isPublic ? 'Herkese Açık' : 'Gizli'}</span>
+          <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+            <span className="badge badge-info">{room.isPublic ? 'Herkese Açık' : 'Gizli'}</span>
+            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>⏱️ {room.roundDuration || 90} sn</span>
+          </div>
         </div>
         <button className="btn btn-secondary" onClick={handleLeave} style={{ padding: '8px 12px' }}>
           <LogOut size={18} />

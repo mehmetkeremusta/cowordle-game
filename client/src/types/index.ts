@@ -21,6 +21,7 @@ export interface Room {
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5
   targetWord?: string;      
+  roundDuration?: number;  // 90, 120, 150 saniye
   roundStartTime?: number;
   timeRemaining: number;   
   players: Record<string, Player>;

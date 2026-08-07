@@ -20,7 +20,7 @@ export const setupSockets = (io: Server) => {
     });
 
     // Lobby: Create room (Protected with RateLimiter & InputValidator)
-    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR' }, callback?: (response: any) => void) => {
+    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number }, callback?: (response: any) => void) => {
       // 1. Rate Limit Koruması
       const limitCheck = rateLimiter.checkLimit(socket.id, 'create_room');
       if (!limitCheck.allowed) {
@@ -37,8 +37,9 @@ export const setupSockets = (io: Server) => {
 
       const language = data?.language === 'EN' ? 'EN' : 'TR';
       const isPublic = Boolean(data?.isPublic);
+      const roundDuration = Number(data?.roundDuration) || 90;
 
-      const { room, player } = roomManager.createRoom(nickValidation.sanitized, socket.id, isPublic, language);
+      const { room, player } = roomManager.createRoom(nickValidation.sanitized, socket.id, isPublic, language, roundDuration);
       socket.join(room.id);
       
       if (typeof callback === 'function') {
