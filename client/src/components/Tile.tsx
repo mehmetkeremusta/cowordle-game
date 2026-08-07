@@ -1,0 +1,68 @@
+import React, { useEffect, useState } from 'react';
+import { TileColor } from '../types';
+
+interface TileProps {
+  letter?: string;
+  status?: TileColor;
+  delay?: number;
+}
+
+export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0 }) => {
+  const [isFlipping, setIsFlipping] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState<TileColor>('empty');
+
+  useEffect(() => {
+    if (status !== 'empty' && status !== currentStatus) {
+      setTimeout(() => {
+        setIsFlipping(true);
+        setTimeout(() => {
+          setCurrentStatus(status);
+          setIsFlipping(false);
+        }, 150); // Swap color halfway through the flip
+      }, delay);
+    } else if (status === 'empty') {
+      setCurrentStatus('empty');
+    }
+  }, [status, delay, currentStatus]);
+
+  const hasLetter = !!letter;
+  const isFilled = currentStatus !== 'empty';
+
+  let bgColor = 'transparent';
+  let borderColor = 'var(--border-tile)';
+
+  if (isFilled) {
+    if (currentStatus === 'correct') { bgColor = 'var(--color-correct)'; borderColor = 'var(--color-correct)'; }
+    if (currentStatus === 'present') { bgColor = 'var(--color-present)'; borderColor = 'var(--color-present)'; }
+    if (currentStatus === 'absent') { bgColor = 'var(--color-absent)'; borderColor = 'var(--color-absent)'; }
+  } else if (hasLetter) {
+    borderColor = '#64748B'; // Slightly brighter border when filled
+  }
+
+  return (
+    <div
+      className={`
+        ${hasLetter && !isFilled ? 'animate-pop' : ''}
+        ${isFlipping ? 'animate-flipIn' : ''}
+      `}
+      style={{
+        width: '52px',
+        height: '52px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '1.75rem',
+        fontWeight: 'bold',
+        textTransform: 'uppercase',
+        border: `2px solid ${borderColor}`,
+        backgroundColor: bgColor,
+        borderRadius: 'var(--radius-sm)',
+        color: 'var(--text-primary)',
+        userSelect: 'none',
+        transition: 'background-color 0.1s, border-color 0.1s',
+      }}
+    >
+      {letter}
+    </div>
+  );
+};

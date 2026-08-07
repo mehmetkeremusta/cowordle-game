@@ -1,0 +1,65 @@
+import React from 'react';
+import Avatar from 'boring-avatars';
+import { getAvatarColors } from '../utils/colors';
+import { TileColor } from '../types';
+import { Crown } from 'lucide-react';
+
+interface MiniBoardProps {
+  player: any;
+  isHost?: boolean;
+}
+
+
+
+export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost }) => {
+  return (
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: '8px',
+      padding: '12px',
+      backgroundColor: 'var(--bg-tile-empty)',
+      borderRadius: '12px',
+      borderLeft: `4px solid ${player.color}`,
+      minWidth: '120px'
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <Avatar size={24} name={player.nickname} variant="beam" colors={getAvatarColors(player.color)} />
+        <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: player.color }}>
+          {player.nickname}
+        </span>
+        {isHost && <Crown size={14} color="var(--color-accent)" title="Host" />}
+      </div>
+      
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        {player.matrix.map((row: TileColor[], i: number) => (
+          <div key={i} style={{ display: 'flex', gap: '4px' }}>
+            {row.map((color, j) => {
+              let bgColor = 'var(--bg-primary)';
+              let borderColor = 'var(--border-tile)';
+              
+              if (color === 'correct') { bgColor = 'var(--color-correct)'; borderColor = 'var(--color-correct)'; }
+              else if (color === 'present') { bgColor = 'var(--color-present)'; borderColor = 'var(--color-present)'; }
+              else if (color === 'absent') { bgColor = 'var(--color-absent)'; borderColor = 'var(--color-absent)'; }
+              
+              return (
+                <div
+                  key={j}
+                  style={{
+                    width: '16px',
+                    height: '16px',
+                    backgroundColor: bgColor,
+                    border: `1px solid ${borderColor}`,
+                    borderRadius: '2px',
+                    transition: 'all 0.3s ease'
+                  }}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

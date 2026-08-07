@@ -38,27 +38,10 @@ const io = new Server(server, {
   }
 });
 
-// Socket event handlers
-io.on('connection', (socket: Socket) => {
-  console.log(`[Socket.io] 🟢 Client connected: ${socket.id}`);
+import { setupSockets } from './sockets';
 
-  // Latency / Ping-Pong handler
-  socket.on('ping_check', (clientTimestamp: number, callback?: (serverTimestamp: number) => void) => {
-    const serverTimestamp = Date.now();
-    if (typeof callback === 'function') {
-      callback(serverTimestamp);
-    } else {
-      socket.emit('pong_check', {
-        clientTimestamp,
-        serverTimestamp
-      });
-    }
-  });
-
-  socket.on('disconnect', (reason: string) => {
-    console.log(`[Socket.io] 🔴 Client disconnected: ${socket.id} (Reason: ${reason})`);
-  });
-});
+// Initialize socket handlers
+setupSockets(io);
 
 server.listen(PORT, () => {
   console.log(`🚀 [Server] Wordle backend running on http://localhost:${PORT}`);

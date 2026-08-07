@@ -55,8 +55,18 @@
 * **2026-08-06 23:46** — 7 fazlı [ROADMAP.md](ROADMAP.md) oluşturuldu.
 * **2026-08-06 23:59** — **Faz 1 Başarıyla Tamamlandı:** Monorepo (`server/` + `client/`) kuruldu, Express & Socket.io (Port 3001) ve Vite React TS (Port 5173) eşzamanlı ayağa kaldırıldı. Canlı WebSocket ping-pong (<10ms) ve sıfır hatalı production derlemesi (`npm run build`) test edildi.
 * **2026-08-07 00:08** — Tüm proje [github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle) reposuna başarıyla push edildi.
+* **2026-08-07 11:50** — **[Kerem & Aurelia] Faz 3 (Client Tahtası & Günün Kelimesi)** kodlamasına başlandı.
+* **2026-08-07 11:55** — **[Kerem & Aurelia] Faz 3 Tamamlandı:** 6x5 reaktif ızgara, Türkçe ve Q klavye, animasyonlar (pop, shake, flipIn) ve Web Audio API ile harici dosyasız ses efektleri entegre edildi. Günün kelimesi (mock verisiyle) oynanabilir durumda ve state'i LocalStorage'da tutuluyor.
+* **2026-08-07 13:30** — **[Kerem & Antigravity] Faz 5 ve Faz 6 (Oyun Sonu & Liderlik)** tamamlandı:
+  - Lobi ve 3 renkli beam avatar entegrasyonu yapıldı.
+  - Canlı 3-sütunlu çoklu oyuncu arayüzü kuruldu; rakiplerin tahminleri anlık olarak yan taraflara yansıtıldı.
+  - `RoomManager.ts` üzerinde oyun bitiş kontrolü (`allFinished`) ve puanlama sistemi (60'tan 10'a doğru) kodlandı.
+  - Oyun sonu için şov niteliğinde, sırayla (1 sn arayla) gecikmeli puan ekleyen, pop animasyonlu ve "ding" sesli bir Tur Sonuçları (RoundResults) ekranı eklendi.
+  - Sol panele her tur güncellenen kalıcı bir Liderlik Tablosu (Leaderboard) eklendi.
+  - Kurucuya (Host) tekrar oynatma döngüsü (Next Round) bağlandı.
 
 ---
 
-## ⏩ Sıradaki Adım (Next Step for Continuity)
-* **Faz 2:** TR/EN 5 harfli kelime havuzları, $O(1)$ `Set` mimarisi ve iki geçişli (two-pass) anti-cheat renk doğrulama motorunun yazılması.
+## ⏩ Sıradaki Adım (Next Step for Ahmet & Doctore)
+* **Faz 2 (Sözlük & Doğrulama Motoru):** TR/EN 5 harfli kelime havuzlarının (`Set` ile) sunucuya yüklenmesi ve istemcideki mock verinin kaldırılarak tamamen sunucu taraflı *two-pass* (iki geçişli) anti-cheat kelime doğrulamasının devreye alınması.
+* **Süre (Timer) Mekanizması:** Faz 2'ye paralel olarak, turların 90 saniyede bitmesini sağlayan sunucu taraflı zamanlayıcının eklenmesi ve ekrana yansıtılması.
