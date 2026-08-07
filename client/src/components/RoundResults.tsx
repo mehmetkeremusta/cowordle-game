@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
 import { Play } from 'lucide-react';
+import { translations, Language } from '../utils/translations';
 
 interface RoundResultsProps {
   players: any[];
@@ -9,6 +10,7 @@ interface RoundResultsProps {
   onNextRound: () => void;
   solution: string;
   onPlayerAwarded: (playerId: string) => void;
+  language?: string;
 }
 
 const playDing = () => {
@@ -37,7 +39,8 @@ const playDing = () => {
   }
 };
 
-const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRound, solution, onPlayerAwarded }) => {
+const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRound, solution, onPlayerAwarded, language = 'TR' }) => {
+  const t = translations[language as Language] || translations['TR'];
   const [awardedIndex, setAwardedIndex] = useState(-1);
   const [popIndex, setPopIndex] = useState(-1);
 
@@ -80,9 +83,9 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', width: '100%', animation: 'fadeIn 0.5s ease-out' }}>
       
       <div style={{ textAlign: 'center' }}>
-        <h2 style={{ fontSize: '2rem', margin: '0 0 8px 0', color: 'var(--text-primary)' }}>Tur Sonuçları</h2>
+        <h2 style={{ fontSize: '2rem', margin: '0 0 8px 0', color: 'var(--text-primary)' }}>{t.roundResults}</h2>
         <p style={{ fontSize: '1.25rem', margin: 0, color: 'var(--text-muted)' }}>
-          Hedef Kelime: <strong style={{ color: 'var(--color-correct)', letterSpacing: '2px' }}>{solution}</strong>
+          {t.targetWord} <strong style={{ color: 'var(--color-correct)', letterSpacing: '2px' }}>{solution}</strong>
         </p>
       </div>
 
@@ -112,7 +115,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
                 <div>
                   <div style={{ fontWeight: 'bold', fontSize: '1.1rem', color: player.color }}>{player.nickname}</div>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    {player.hasSolved ? `${player.attemptsCount}. denemede bildi` : 'Bilemedi'}
+                    {player.hasSolved ? `${player.attemptsCount} ${t.solvedIn}` : t.failed}
                   </div>
                 </div>
               </div>
@@ -148,11 +151,11 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
             transition: 'opacity 0.3s ease'
           }}
         >
-          <Play size={24} fill="currentColor" /> Sonraki Tur
+          <Play size={24} fill="currentColor" /> {t.nextRound}
         </button>
       ) : (
         <div style={{ color: 'var(--text-muted)', fontSize: '1.1rem', fontStyle: 'italic', padding: '16px' }}>
-          Kurucunun yeni turu başlatması bekleniyor...
+          {t.waitingHost}
         </div>
       )}
 

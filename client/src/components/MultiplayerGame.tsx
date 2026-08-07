@@ -8,6 +8,7 @@ import RoundResults from './RoundResults';
 import { LogOut, Timer, Flame, Trophy, Play } from 'lucide-react';
 import { playPopSound, playShakeSound, playWinSound, playFlipSound } from '../services/audio';
 import { TileColor } from '../types';
+import { translations, Language } from '../utils/translations';
 
 interface MultiplayerGameProps {
   room: any;
@@ -28,6 +29,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [revealedWord, setRevealedWord] = useState<string>('');
   const [awardedPlayers, setAwardedPlayers] = useState<Set<string>>(new Set());
+  
+  const t = translations[room.language as Language] || translations['TR'];
 
   // Prop güncellenirse state'e yansıt
   useEffect(() => {
@@ -198,7 +201,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         <Leaderboard 
           players={Object.values(room.players || {})} 
           roomStatus={room.status} 
-          awardedPlayers={awardedPlayers} 
+          awardedPlayers={awardedPlayers}
+          language={room.language}
         />
       </div>
 
@@ -227,7 +231,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 </span>
               )}
             </div>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Oda: {room.id} • Tur {room.currentRound}/5</span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{t.roomPrefix} {room.id} ({room.language}) • Tur {room.currentRound}/5</span>
           </div>
 
           {/* 90s Canlı Zamanlayıcı */}
@@ -251,7 +255,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           )}
 
           <button className="btn btn-secondary" onClick={handleLeave} style={{ padding: '8px 12px', fontSize: '0.9rem' }}>
-            <LogOut size={16} /> Ayrıl
+            <LogOut size={16} /> {t.leave}
           </button>
         </div>
 
@@ -325,6 +329,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               onNextRound={() => socket.emit('start_game', room.id)}
               solution={revealedWord || room.targetWord || 'KALEM'}
               onPlayerAwarded={(playerId) => setAwardedPlayers(prev => new Set(prev).add(playerId))}
+              language={room.language}
             />
           </div>
         ) : (
@@ -362,11 +367,11 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           alignItems: 'center',
           gap: '8px'
         }}>
-          <Flame size={20} color="#F43F5E" /> Rakipler ({opponents.length})
+          <Flame size={20} color="#F43F5E" /> {t.opponents} ({opponents.length})
         </h3>
         {opponents.length === 0 ? (
           <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', padding: '16px', textAlign: 'center' }}>
-            Odaya başka oyuncu katıldığında canlı matrisleri burada görünecektir.
+            {t.waitingOpponent}
           </div>
         ) : (
           <div style={{ 

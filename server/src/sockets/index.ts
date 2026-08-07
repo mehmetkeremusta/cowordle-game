@@ -47,6 +47,16 @@ export const setupSockets = (io: Server) => {
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
 
+    // Room: Check Room Info (Before Join)
+    socket.on('check_room', (roomId: string, callback?: (response: any) => void) => {
+      const room = roomManager.getRoom(roomId);
+      if (room) {
+        if (typeof callback === 'function') callback({ exists: true, language: room.language, isFull: room.players.size >= 4, status: room.status });
+      } else {
+        if (typeof callback === 'function') callback({ exists: false });
+      }
+    });
+
     // Lobby: Join room (Protected with RateLimiter & InputValidator)
     socket.on('join_room', (data: { roomId: string; nickname: string }, callback?: (response: any) => void) => {
       // 1. Rate Limit Koruması

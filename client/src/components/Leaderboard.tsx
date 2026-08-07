@@ -1,14 +1,17 @@
 import React from 'react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
+import { translations, Language } from '../utils/translations';
 
 interface LeaderboardProps {
   players: any[];
   roomStatus?: string;
   awardedPlayers?: Set<string>;
+  language?: string;
 }
 
-const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedPlayers = new Set() }) => {
+const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedPlayers = new Set(), language = 'TR' }) => {
+  const t = translations[language as Language] || translations['TR'];
   const getDisplayScore = (p: any) => {
     if (roomStatus === 'ROUND_END' && !awardedPlayers.has(p.id)) {
       return p.score - (p.roundScore || 0);
@@ -22,7 +25,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
   return (
     <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', maxHeight: '600px', overflowY: 'auto' }}>
       <h3 style={{ margin: 0, textAlign: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-        🏆 Skor Tablosu
+        {t.leaderboardTitle}
       </h3>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -78,7 +81,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                   fontWeight: isJustAwarded ? 'bold' : 'normal',
                   transition: 'color 0.3s ease'
                 }}>
-                  {displayScore} Puan
+                  {displayScore} {t.points}
                 </span>
               </div>
               

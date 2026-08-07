@@ -23,7 +23,22 @@ export const translations = {
     errInvalidCode: 'Geçerli bir oda kodu girin.',
     errCreateFailed: 'Oda kurulamadı.',
     errJoinFailed: 'Odaya katılınamadı.',
-    playerPrefix: 'Oyuncu'
+    playerPrefix: 'Oyuncu',
+    langWarning: 'Dikkat! Katılmak istediğin oda farklı bir dilde ({roomLang}). Yine de katılmak istiyor musun?',
+    
+    // Game strings
+    opponents: 'Oyuncular',
+    waitingOpponent: 'Rakip bekleniyor...',
+    roomPrefix: 'Oda:',
+    leave: 'Ayrıl',
+    leaderboardTitle: '🏆 Skor Tablosu',
+    points: 'Puan',
+    roundResults: 'Tur Sonuçları',
+    targetWord: 'Hedef Kelime:',
+    solvedIn: 'denemede bildi',
+    failed: 'Bilemedi',
+    nextRound: 'Sonraki Tur',
+    waitingHost: 'Kurucunun yeni turu başlatması bekleniyor...',
   },
   EN: {
     lobbyTitle: 'CoWordle Lobby',
@@ -47,6 +62,21 @@ export const translations = {
     errInvalidCode: 'Please enter a valid room code.',
     errCreateFailed: 'Failed to create room.',
     errJoinFailed: 'Failed to join room.',
-    playerPrefix: 'Player'
+    playerPrefix: 'Player',
+    langWarning: 'Warning! The room you are joining is in a different language ({roomLang}). Do you still want to join?',
+    
+    // Game strings
+    opponents: 'Opponents',
+    waitingOpponent: 'Waiting for opponent...',
+    roomPrefix: 'Room:',
+    leave: 'Leave',
+    leaderboardTitle: '🏆 Leaderboard',
+    points: 'Points',
+    roundResults: 'Round Results',
+    targetWord: 'Target Word:',
+    solvedIn: 'tries to solve',
+    failed: 'Failed',
+    nextRound: 'Next Round',
+    waitingHost: 'Waiting for host to start next round...',
   }
 };

@@ -72,14 +72,29 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
       return;
     }
     setError('');
-    localStorage.setItem('wordle_nickname', nickname.trim());
-    setIsNickSet(true);
-    socket.emit('join_room', { roomId, nickname: nickname.trim() }, (response: any) => {
-      if (response.success) {
-        onJoinRoom(response.room, response.player);
-      } else {
-        setError(response.error || t.errJoinFailed);
+
+    // Check room first before joining
+    socket.emit('check_room', roomId, (checkRes: any) => {
+      if (!checkRes.exists) {
+        setError(t.errJoinFailed);
+        return;
       }
+      if (checkRes.language && checkRes.language !== language) {
+        const warningMsg = t.langWarning.replace('{roomLang}', checkRes.language);
+        if (!window.confirm(warningMsg)) {
+          return;
+        }
+      }
+
+      localStorage.setItem('wordle_nickname', nickname.trim());
+      setIsNickSet(true);
+      socket.emit('join_room', { roomId, nickname: nickname.trim() }, (response: any) => {
+        if (response.success) {
+          onJoinRoom(response.room, response.player);
+        } else {
+          setError(response.error || t.errJoinFailed);
+        }
+      });
     });
   };
 
@@ -95,20 +110,20 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
           border: '1px solid var(--border-color)',
           color: 'var(--text-primary)',
           borderRadius: '20px',
-          padding: '6px 12px',
+          padding: '8px 16px',
           cursor: 'pointer',
           fontWeight: 'bold',
           display: 'flex',
           alignItems: 'center',
-          gap: '6px',
+          gap: '8px',
           transition: 'all 0.2s',
           fontSize: '0.9rem'
         }}
         onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--color-accent)'}
         onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
       >
-        <Globe size={16} />
-        {language === 'TR' ? '🇹🇷 TR' : '🇬🇧 EN'}
+        <Globe size={18} />
+        {language === 'TR' ? 'Türkçe (TR)' : 'English (EN)'}
       </button>
 
       <h2 style={{ fontSize: '2rem', marginBottom: '8px' }}>{t.lobbyTitle}</h2>
@@ -204,63 +219,69 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '32px' }}>
         <button 
-          className="btn btn-primary"
+          className="btn"
           style={{ 
             padding: '24px 16px', 
             display: 'flex', 
             flexDirection: 'column', 
             alignItems: 'center', 
             gap: '12px',
-            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            color: '#F87171',
+            background: 'var(--bg-secondary)',
+            border: '2px solid var(--color-absent)',
+            color: 'var(--text-primary)',
             borderRadius: '16px',
+            boxShadow: '0 4px 14px rgba(0,0,0,0.1)',
             transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.transform = 'translateY(-4px)';
-            e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.15)';
+            e.currentTarget.style.background = 'var(--color-absent)';
+            e.currentTarget.style.color = '#ffffff';
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+            e.currentTarget.style.background = 'var(--bg-secondary)';
+            e.currentTarget.style.color = 'var(--text-primary)';
           }}
           onClick={() => handleCreateRoom(false)}
           disabled={isCreating}
         >
           <Lock size={32} />
           <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{t.privateRoom}</span>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal' }}>{t.privateRoomDesc}</span>
+          <span style={{ fontSize: '0.85rem', opacity: 0.8, fontWeight: 'normal' }}>{t.privateRoomDesc}</span>
         </button>
         
         <button 
-          className="btn btn-secondary"
+          className="btn"
           style={{ 
             padding: '24px 16px', 
             display: 'flex', 
             flexDirection: 'column', 
             alignItems: 'center', 
             gap: '12px',
-            backgroundColor: 'rgba(16, 185, 129, 0.1)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-            color: '#34D399',
+            background: 'var(--bg-secondary)',
+            border: '2px solid var(--color-correct)',
+            color: 'var(--text-primary)',
             borderRadius: '16px',
+            boxShadow: '0 4px 14px rgba(0,0,0,0.1)',
             transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.transform = 'translateY(-4px)';
-            e.currentTarget.style.backgroundColor = 'rgba(16, 185, 129, 0.15)';
+            e.currentTarget.style.background = 'var(--color-correct)';
+            e.currentTarget.style.color = '#ffffff';
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+            e.currentTarget.style.background = 'var(--bg-secondary)';
+            e.currentTarget.style.color = 'var(--text-primary)';
           }}
           onClick={() => handleCreateRoom(true)}
           disabled={isCreating}
         >
           <Globe size={32} />
           <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{t.publicRoom}</span>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal' }}>{t.publicRoomDesc}</span>
+          <span style={{ fontSize: '0.85rem', opacity: 0.8, fontWeight: 'normal' }}>{t.publicRoomDesc}</span>
         </button>
       </div>
 
@@ -278,7 +299,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
             {publicRooms.map(room => (
               <div key={room.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px' }}>
                 <div>
-                  <strong style={{ fontSize: '1.1rem' }}>Oda: {room.id}</strong>
+                  <strong style={{ fontSize: '1.1rem' }}>{t.roomPrefix} {room.id}</strong>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                     {t.players}: {room.playersCount}/8 • {t.language}: {room.language}
                   </div>
