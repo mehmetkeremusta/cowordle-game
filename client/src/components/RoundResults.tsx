@@ -1,25 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
-import { Play } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
 import confetti from 'canvas-confetti';
 
 interface RoundResultsProps {
   players: any[];
-  isHost: boolean;
-  onNextRound: () => void;
   solution: string;
   onPlayerAwarded: (playerId: string) => void;
-  language?: string;
+  nextRoundTime?: number | null;
 }
 
 import { playDingSound } from '../services/audio';
-const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRound, solution, onPlayerAwarded }) => {
+const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayerAwarded, nextRoundTime }) => {
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations['TR'];
   const [awardedIndex, setAwardedIndex] = useState(-1);
   const [popIndex, setPopIndex] = useState(-1);
+  const [timeLeft, setTimeLeft] = useState<number>(0);
 
   // Kazananları (çözenleri) üste, sonra puana göre sırala
   const sortedPlayers = [...players].sort((a, b) => {
@@ -61,6 +60,15 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
     timeout = setTimeout(() => animateNext(0), 1000); // İlk baştaki bekleme
     return () => clearTimeout(timeout);
   }, []); // Sadece bir kere çalışır
+
+  useEffect(() => {
+    if (!nextRoundTime) return;
+    const interval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((nextRoundTime - Date.now()) / 1000));
+      setTimeLeft(remaining);
+    }, 250);
+    return () => clearInterval(interval);
+  }, [nextRoundTime]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', width: '100%', animation: 'fadeIn 0.5s ease-out' }}>
@@ -122,28 +130,22 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
         })}
       </div>
 
-      {isHost ? (
-        <button 
-          className="btn btn-primary" 
-          onClick={onNextRound}
-          style={{ 
-            padding: '16px 32px', 
-            fontSize: '1.2rem', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '8px',
-            opacity: awardedIndex >= sortedPlayers.length - 1 ? 1 : 0.5,
-            pointerEvents: awardedIndex >= sortedPlayers.length - 1 ? 'auto' : 'none',
-            transition: 'opacity 0.3s ease'
-          }}
-        >
-          <Play size={24} fill="currentColor" /> {t.nextRound}
-        </button>
-      ) : (
-        <div style={{ color: 'var(--text-muted)', fontSize: '1.1rem', fontStyle: 'italic', padding: '16px' }}>
-          {t.waitingHost}
-        </div>
-      )}
+      <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+        {nextRoundTime ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Clock size={20} color="var(--color-accent)" />
+            <span>
+              {t.nextRoundCountdown?.split('{time}')[0]}
+              <span style={{ color: 'var(--color-accent)' }}>{timeLeft}</span>
+              {t.nextRoundCountdown?.split('{time}')[1]}
+            </span>
+          </div>
+        ) : (
+          <div style={{ color: 'var(--text-muted)', fontSize: '1.1rem', fontStyle: 'italic' }}>
+            {t.waitingHost}
+          </div>
+        )}
+      </div>
 
     </div>
   );

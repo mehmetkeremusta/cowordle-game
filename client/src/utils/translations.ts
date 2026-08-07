@@ -40,6 +40,7 @@ export const translations = {
     failed: 'Bilemedi',
     nextRound: 'Sonraki Tur',
     waitingHost: 'Kurucunun yeni turu başlatması bekleniyor...',
+    nextRoundCountdown: 'Yeni tur {time} saniye içinde başlıyor...',
     roundDuration: 'Tur Süresi',
     seconds: 'sn'
   },
@@ -78,10 +79,11 @@ export const translations = {
     points: 'Points',
     roundResults: 'Round Results',
     targetWord: 'Target Word:',
-    solvedIn: 'tries to solve',
+    solvedIn: 'attempts',
     failed: 'Failed',
     nextRound: 'Next Round',
-    waitingHost: 'Waiting for host to start next round...',
+    waitingHost: 'Waiting for the host to start the next round...',
+    nextRoundCountdown: 'Next round starting in {time} seconds...',
     roundDuration: 'Round Duration',
     seconds: 's'
   }

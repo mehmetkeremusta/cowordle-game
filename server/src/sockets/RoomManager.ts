@@ -192,13 +192,15 @@ export class RoomManager {
   /**
    * Turu Başlat (Host tarafından tetiklenir)
    */
-  public startRound(roomId: string, socketId: string): { room: Room | null, error?: string } {
+  public startRound(roomId: string, socketId?: string): { room: Room | null, error?: string } {
     const room = this.rooms.get(roomId);
     if (!room) return { room: null, error: 'Oda bulunamadı.' };
 
-    const player = room.players.get(socketId);
-    if (!player || !player.isHost) {
-      return { room: null, error: 'Yalnızca oda kurucusu oyunu başlatabilir.' };
+    if (socketId) {
+      const player = room.players.get(socketId);
+      if (!player || !player.isHost) {
+        return { room: null, error: 'Yalnızca oda kurucusu oyunu başlatabilir.' };
+      }
     }
 
     this.clearTimer(roomId);
@@ -358,10 +360,26 @@ export class RoomManager {
     if (this.io) {
       this.io.to(roomId).emit('round_ended', {
         targetWord: room.targetWord,
-        room: this.serializeRoom(room)
+        room: this.serializeRoom(room),
+        nextRoundStartTime: room.status === 'ROUND_END' ? Date.now() + 10000 : undefined
       });
       this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
       this.io.emit('public_rooms_updated', this.getPublicRooms());
+    }
+
+    if (room.status === 'ROUND_END') {
+      // 10 saniye sonra otomatik olarak yeni turu başlat
+      setTimeout(() => {
+        const currentRoom = this.rooms.get(roomId);
+        if (currentRoom && currentRoom.status === 'ROUND_END') {
+          const result = this.startRound(roomId);
+          if (!result.error && result.room && this.io) {
+            this.io.to(roomId).emit('room_updated', this.serializeRoom(result.room));
+            this.io.to(roomId).emit('game_started');
+            this.io.emit('public_rooms_updated', this.getPublicRooms());
+          }
+        }
+      }, 10000);
     }
   }
 

@@ -28,6 +28,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [revealedWord, setRevealedWord] = useState<string>('');
   const [awardedPlayers, setAwardedPlayers] = useState<Set<string>>(new Set());
+  const [nextRoundTime, setNextRoundTime] = useState<number | null>(null);
   
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations['TR'];
@@ -58,9 +59,12 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       }
     };
 
-    const onRoundEnded = (data: { targetWord: string; room: any }) => {
+    const onRoundEnded = (data: { targetWord: string; room: any; nextRoundStartTime?: number }) => {
       setRevealedWord(data.targetWord);
       setRoom(data.room);
+      if (data.nextRoundStartTime) {
+        setNextRoundTime(data.nextRoundStartTime);
+      }
     };
 
     const onGameStarted = () => {
@@ -70,6 +74,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       setInvalidRow(null);
       setRevealedWord('');
       setAwardedPlayers(new Set());
+      setNextRoundTime(null);
     };
 
     socket.on('room_updated', onRoomUpdated);
@@ -308,11 +313,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             )}
 
             <RoundResults 
-              players={Object.values(room.players || {})}
-              isHost={currentPlayer?.isHost}
-              onNextRound={() => socket.emit('start_game', room.id)}
+              players={Object.values(room.players)}
               solution={revealedWord || room.targetWord || 'KALEM'}
               onPlayerAwarded={(playerId) => setAwardedPlayers(prev => new Set(prev).add(playerId))}
+              nextRoundTime={nextRoundTime}
             />
           </div>
         ) : (
