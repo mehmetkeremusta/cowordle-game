@@ -409,7 +409,13 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
           <input 
             type="text" 
             value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+            onChange={(e) => {
+              let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+              if (val.length > 3) {
+                val = val.slice(0, 3) + '-' + val.slice(3, 6);
+              }
+              setJoinCode(val);
+            }}
             placeholder={t.joinByCodePlaceholder}
             maxLength={7}
             style={{
