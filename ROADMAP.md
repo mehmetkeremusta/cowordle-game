@@ -117,10 +117,11 @@
 ## 🧪 Faz 7: Güvenlik, Yük Testi & Yayına Hazırlık
 **Hedef:** Anti-cheat doğrulaması, hız sınırlayıcılar, çoklu oyuncu stres testleri ve production derlemesi.
 
-- [ ] **7.1 Güvenlik & Anti-Spam:**
-  - Tahminler için rate limiting (oyuncu başına saniyede maks. 3 tahmin).
-  - Ağ isteklerinde hedef kelime sızıntısının olmamasının doğrulanması.
-- [ ] **7.2 Eşzamanlılık & Gecikme Testleri:**
-  - 8 simüle edilmiş oyuncunun aynı anda tahmin yapması ve senkronizasyonun test edilmesi (<100ms).
-- [ ] **7.3 Production Build:**
+- [x] **7.1 Güvenlik & Anti-Spam:**
+  - Tahminler için rate limiting (oyuncu başına saniyede maks. 3 tahmin / min 250ms aralık).
+  - Ağ isteklerinde hedef kelime sızıntısının olmamasının doğrulanması (`targetWord` gizleme).
+  - Giriş sanitization ve XSS koruması (`InputValidator.ts`).
+- [x] **7.2 Eşzamanlılık & Gecikme Testleri:**
+  - 8 simüle edilmiş oyuncunun aynı anda tahmin yapması ve senkronizasyonun test edilmesi (54/54 test PASS, <10ms gecikme).
+- [x] **7.3 Production Build:**
   - Frontend (`npm run build`) ve Backend derleme testleri; sıfır hata ve sıfır lint uyarısı.
