@@ -3,6 +3,7 @@ import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
 import { Play } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
+import confetti from 'canvas-confetti';
 
 interface RoundResultsProps {
   players: any[];
@@ -38,6 +39,12 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
       
       if (player.roundScore > 0) {
         playDingSound();
+        confetti({
+          particleCount: 60,
+          spread: 70,
+          origin: { y: 0.7 },
+          colors: [player.color || '#4ADE80', '#ffffff', '#FBBF24']
+        });
       }
       
       onPlayerAwarded(player.id);
@@ -77,13 +84,15 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '16px',
+                padding: '12px 20px',
                 backgroundColor: player.hasSolved ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.05)',
                 border: player.hasSolved ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.1)',
+                borderColor: isPopping && player.roundScore > 0 ? 'var(--color-correct)' : (player.hasSolved ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.1)'),
+                boxShadow: isPopping && player.roundScore > 0 ? '0 0 20px rgba(34, 197, 94, 0.4)' : 'none',
                 borderRadius: '12px',
                 opacity: isAwarded ? 1 : 0,
                 transform: isPopping ? 'scale(1.05)' : 'scale(1)',
-                transition: 'opacity 0.3s ease, transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -97,13 +106,14 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ 
-                  fontSize: '1.2rem', 
-                  fontWeight: 'bold', 
-                  color: player.roundScore > 0 ? 'var(--color-correct)' : 'var(--text-muted)',
-                  transform: isPopping && player.roundScore > 0 ? 'scale(1.3)' : 'scale(1)',
-                  transition: 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
-                }}>
+                <span 
+                  className={isPopping && player.roundScore > 0 ? 'score-animate' : ''}
+                  style={{ 
+                    fontSize: '1.2rem', 
+                    fontWeight: 'bold', 
+                    color: player.roundScore > 0 ? 'var(--color-correct)' : 'var(--text-muted)',
+                    display: 'inline-block'
+                  }}>
                   +{player.roundScore}
                 </span>
               </div>
