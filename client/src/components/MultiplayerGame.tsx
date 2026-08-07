@@ -29,7 +29,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [revealedWord, setRevealedWord] = useState<string>('');
   const [awardedPlayers, setAwardedPlayers] = useState<Set<string>>(new Set());
   
-  const t = translations[room.language as Language] || translations['TR'];
+  const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
+  const t = translations[uiLanguage] || translations['TR'];
 
   // Prop güncellenirse state'e yansıt
   useEffect(() => {
@@ -312,7 +313,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               onNextRound={() => socket.emit('start_game', room.id)}
               solution={revealedWord || room.targetWord || 'KALEM'}
               onPlayerAwarded={(playerId) => setAwardedPlayers(prev => new Set(prev).add(playerId))}
-              language={room.language}
             />
           </div>
         ) : (

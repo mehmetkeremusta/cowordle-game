@@ -22,6 +22,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
   const [joinCode, setJoinCode] = useState('');
   const [roundDuration, setRoundDuration] = useState<number>(90);
   const [error, setError] = useState('');
+  const [roomLanguage, setRoomLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
 
   const toggleLanguage = () => {
     const newLang = language === 'TR' ? 'EN' : 'TR';
@@ -53,7 +54,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     localStorage.setItem('wordle_nickname', nickname.trim());
     setIsNickSet(true);
     setIsCreating(true);
-    socket.emit('create_room', { nickname: nickname.trim(), isPublic, language, roundDuration }, (response: any) => {
+    socket.emit('create_room', { nickname: nickname.trim(), isPublic, language: roomLanguage, roundDuration }, (response: any) => {
       setIsCreating(false);
       if (response.success) {
         onJoinRoom(response.room, response.player);
@@ -216,6 +217,43 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
             </p>
           </div>
         )}
+      </div>
+
+      {/* Dil Seçici */}
+      <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+        <p style={{ margin: 0, fontWeight: 'bold', color: 'var(--text-secondary)' }}>{t.gameLanguageText}</p>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button
+            onClick={() => setRoomLanguage('TR')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              border: '2px solid',
+              borderColor: roomLanguage === 'TR' ? 'var(--color-accent)' : 'var(--border-color)',
+              backgroundColor: roomLanguage === 'TR' ? 'rgba(99, 102, 241, 0.2)' : 'transparent',
+              color: 'var(--text-primary)',
+              cursor: 'pointer',
+              fontWeight: 'bold'
+            }}
+          >
+            Türkçe
+          </button>
+          <button
+            onClick={() => setRoomLanguage('EN')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              border: '2px solid',
+              borderColor: roomLanguage === 'EN' ? 'var(--color-accent)' : 'var(--border-color)',
+              backgroundColor: roomLanguage === 'EN' ? 'rgba(99, 102, 241, 0.2)' : 'transparent',
+              color: 'var(--text-primary)',
+              cursor: 'pointer',
+              fontWeight: 'bold'
+            }}
+          >
+            English
+          </button>
+        </div>
       </div>
 
       {/* Tur Süresi Seçici (90s / 120s / 150s) */}

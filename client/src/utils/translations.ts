@@ -25,6 +25,7 @@ export const translations = {
     errJoinFailed: 'Odaya katılınamadı.',
     playerPrefix: 'Oyuncu',
     langWarning: 'Dikkat! Katılmak istediğin oda farklı bir dilde ({roomLang}). Yine de katılmak istiyor musun?',
+    gameLanguageText: 'Oyun Kelime Dili (Hedef Dil):',
     
     // Game strings
     opponents: 'Oyuncular',
@@ -61,11 +62,12 @@ export const translations = {
     joinByCodePlaceholder: 'WDL-XXX',
     playSingle: 'Singleplayer "Daily Word"',
     errNoNick: 'Please enter a nickname.',
-    errInvalidCode: 'Please enter a valid room code.',
+    errInvalidCode: 'Enter a valid room code.',
     errCreateFailed: 'Failed to create room.',
     errJoinFailed: 'Failed to join room.',
     playerPrefix: 'Player',
     langWarning: 'Warning! The room you are joining is in a different language ({roomLang}). Do you still want to join?',
+    gameLanguageText: 'Game Word Language:',
     
     // Game strings
     opponents: 'Opponents',

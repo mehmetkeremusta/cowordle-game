@@ -14,8 +14,9 @@ interface RoundResultsProps {
 }
 
 import { playDingSound } from '../services/audio';
-const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRound, solution, onPlayerAwarded, language = 'TR' }) => {
-  const t = translations[language as Language] || translations['TR'];
+const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRound, solution, onPlayerAwarded }) => {
+  const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
+  const t = translations[uiLanguage] || translations['TR'];
   const [awardedIndex, setAwardedIndex] = useState(-1);
   const [popIndex, setPopIndex] = useState(-1);
 
