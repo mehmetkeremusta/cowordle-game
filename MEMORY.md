@@ -73,7 +73,11 @@
   - **90 Saniyelik Sunucu Sayacı & Anti-Cheat:** `RoomManager.ts` üzerinde her tur için 90 saniyelik senkron sayaç (`time_tick`), gizli hedef kelime seçimi, sunucu taraflı `submit_guess` doğrulama ve AGENTS.md puanlama hiyerarşisi (100/75/50/25/0p) bağlandı.
   - **İstemci Entegrasyonu (`MultiplayerGame.tsx`):** Anti-cheat tahmin gönderme, canlı 90s geri sayım göstergesi ve süre bitimi kontrolleri tamamlandı.
 
+* **2026-08-07 22:34** — **[Günün Kelimesi & Tur Kelimesi Senkronizasyon Güvencesi]**:
+  - **Çok Oyunculu (Versus):** `RoomManager.ts` içinde her tur için oda bazında tek bir gizli `room.targetWord` üretilir (`getRandomTargetWord`). Tüm 8 oyuncu aynı 90 saniyelik turda aynı hedef kelimeyi çözer ve tur sonunda hedef kelime herkese aynı anda açılır.
+  - **Günün Kelimesi (Single Player):** Deterministik UTC tarih hash'i (`YYYY-MM-DD`) ile tüm dünyadaki oyuncuların o gün için (TR ve EN modlarında) birebir aynı kelimeyi çözmesi sağlandı (`SinglePlayerGame.tsx`). Günlük durum `wordle_daily_TR_YYYY-MM-DD` anahtarıyla saklanır, yeni günde otomatik temiz yeni tahtaya geçilir.
+
 ---
 
 ## ⏩ Sıradaki Adım (Next Step)
-* **Faz 7: Son Entegrasyon, Günün Kelimesi Parlatması & Canlı Test:** Tekil mod ve çoklu oyuncu modlarının son kullanıcı testleri, mobil/desktop responsive kontrolleri.
+* **Faz 7: Son Entegrasyon & Yayına Hazırlık:** Mobil/desktop responsive kontrolleri, ses efektleri doğrulaması ve canlı maç simülasyonları.
