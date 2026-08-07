@@ -6,14 +6,26 @@ interface KeyboardProps {
   guesses: string[];
   solution: string;
   evaluateGuess: (guess: string, solution: string) => TileColor[];
+  language?: 'TR' | 'EN';
 }
 
-export const Keyboard: React.FC<KeyboardProps> = ({ onKeyPress, guesses, solution, evaluateGuess }) => {
-  const keys = [
-    ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 'Ğ', 'Ü'],
-    ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ş', 'İ'],
-    ['Enter', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'Ö', 'Ç', 'Backspace'],
-  ];
+export const Keyboard: React.FC<KeyboardProps> = ({ onKeyPress, guesses, solution, evaluateGuess, language = 'TR' }) => {
+  const getKeys = () => {
+    if (language === 'EN') {
+      return [
+        ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+        ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+        ['Enter', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'Backspace'],
+      ];
+    }
+    return [
+      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 'Ğ', 'Ü'],
+      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ş', 'İ'],
+      ['Enter', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'Ö', 'Ç', 'Backspace'],
+    ];
+  };
+
+  const keys = getKeys();
 
   const keyColors: Record<string, TileColor> = {};
 

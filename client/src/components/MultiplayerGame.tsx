@@ -135,6 +135,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 guesses={gameState.guesses}
                 solution={gameState.solution}
                 evaluateGuess={evaluateGuess}
+                language={room.language}
               />
             </div>
           </>
@@ -142,14 +143,23 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       </div>
       
       {/* Sağ Panel: Odanın Rakipleri */}
-      <div style={{ flex: '1', minWidth: '200px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px', order: window.innerWidth < 768 ? 2 : 3 }}>
-        <h3 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>Rakipler ({opponents.length})</h3>
+      <div style={{ flex: '1', minWidth: '200px', maxWidth: window.innerWidth < 768 ? '100%' : '300px', display: 'flex', flexDirection: 'column', gap: '16px', order: window.innerWidth < 768 ? 2 : 3 }}>
+        <h3 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>Oyuncular ({opponents.length})</h3>
         {opponents.length === 0 ? (
           <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Rakip bekleniyor...</div>
         ) : (
-          opponents.map((opp: any) => (
-            <MiniBoard key={opp.id} player={opp} isHost={opp.isHost} />
-          ))
+          <div style={{ 
+            display: 'flex', 
+            flexWrap: window.innerWidth < 768 ? 'nowrap' : 'wrap', 
+            gap: '16px', 
+            justifyContent: window.innerWidth < 768 ? 'flex-start' : 'center',
+            overflowX: window.innerWidth < 768 ? 'auto' : 'visible',
+            paddingBottom: window.innerWidth < 768 ? '8px' : '0'
+          }}>
+            {opponents.map((opp: any) => (
+              <MiniBoard key={opp.id} player={opp} />
+            ))}
+          </div>
         )}
       </div>
 

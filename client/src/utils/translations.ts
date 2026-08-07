@@ -1,0 +1,52 @@
+export type Language = 'TR' | 'EN';
+
+export const translations = {
+  TR: {
+    lobbyTitle: 'CoWordle Lobi',
+    lobbySubtitle: 'Arkadaşlarınla oyna veya Günün Kelimesi\'ni çöz.',
+    nicknamePlaceholder: 'Takma Adın (Nickname)',
+    pressEnter: 'Onaylamak için Enter\'a bas',
+    change: 'DEĞİŞTİR',
+    privateRoom: 'Gizli Oda Kur',
+    privateRoomDesc: 'Arkadaşlarınla oynamak için şifreli bir oda oluştur.',
+    publicRoom: 'Herkese Açık Oda Kur',
+    publicRoomDesc: 'Rastgele rakiplerle oynamak için global oda kur.',
+    publicRoomsTitle: 'Açık Odalar',
+    noPublicRooms: 'Şu an açık oda bulunmuyor. Sen kurabilirsin!',
+    players: 'Oyuncu',
+    language: 'Dil',
+    join: 'Katıl',
+    joinByCode: 'Koda Göre Katıl',
+    joinByCodePlaceholder: 'WDL-XXX',
+    playSingle: 'Tek Oyunculu "Günün Kelimesi"',
+    errNoNick: 'Lütfen bir takma ad girin.',
+    errInvalidCode: 'Geçerli bir oda kodu girin.',
+    errCreateFailed: 'Oda kurulamadı.',
+    errJoinFailed: 'Odaya katılınamadı.',
+    playerPrefix: 'Oyuncu'
+  },
+  EN: {
+    lobbyTitle: 'CoWordle Lobby',
+    lobbySubtitle: 'Play with friends or solve the Daily Word.',
+    nicknamePlaceholder: 'Your Nickname',
+    pressEnter: 'Press Enter to confirm',
+    change: 'CHANGE',
+    privateRoom: 'Private Room',
+    privateRoomDesc: 'Create a private room to play with friends.',
+    publicRoom: 'Public Room',
+    publicRoomDesc: 'Create a public room to play with anyone.',
+    publicRoomsTitle: 'Public Rooms',
+    noPublicRooms: 'No public rooms right now. You can create one!',
+    players: 'Players',
+    language: 'Lang',
+    join: 'Join',
+    joinByCode: 'Join by Code',
+    joinByCodePlaceholder: 'WDL-XXX',
+    playSingle: 'Singleplayer "Daily Word"',
+    errNoNick: 'Please enter a nickname.',
+    errInvalidCode: 'Please enter a valid room code.',
+    errCreateFailed: 'Failed to create room.',
+    errJoinFailed: 'Failed to join room.',
+    playerPrefix: 'Player'
+  }
+};

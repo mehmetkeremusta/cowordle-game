@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { socket } from '../services/socket';
 import { Users, Plus, Globe, Lock, Play, Edit2 } from 'lucide-react';
 import Avatar from 'boring-avatars';
+import { translations, Language } from '../utils/translations';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
@@ -11,12 +12,21 @@ interface LobbyProps {
 }
 
 export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) => {
+  const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
+  const t = translations[language];
+
   const [nickname, setNickname] = useState(() => localStorage.getItem('wordle_nickname') || '');
   const [isNickSet, setIsNickSet] = useState(() => !!localStorage.getItem('wordle_nickname'));
   const [publicRooms, setPublicRooms] = useState<any[]>([]);
   const [isCreating, setIsCreating] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
+
+  const toggleLanguage = () => {
+    const newLang = language === 'TR' ? 'EN' : 'TR';
+    setLanguage(newLang);
+    localStorage.setItem('wordle_language', newLang);
+  };
 
   useEffect(() => {
     socket.emit('get_public_rooms', (rooms: any[]) => {
@@ -35,30 +45,30 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
 
   const handleCreateRoom = (isPublic: boolean) => {
     if (!nickname.trim()) {
-      setError('Lütfen bir takma ad girin.');
+      setError(t.errNoNick);
       return;
     }
     setError('');
     localStorage.setItem('wordle_nickname', nickname.trim());
     setIsNickSet(true);
     setIsCreating(true);
-    socket.emit('create_room', { nickname: nickname.trim(), isPublic, language: 'TR' }, (response: any) => {
+    socket.emit('create_room', { nickname: nickname.trim(), isPublic, language }, (response: any) => {
       setIsCreating(false);
       if (response.success) {
         onJoinRoom(response.room, response.player);
       } else {
-        setError(response.error || 'Oda kurulamadı.');
+        setError(response.error || t.errCreateFailed);
       }
     });
   };
 
   const handleJoinRoom = (roomId: string) => {
     if (!nickname.trim()) {
-      setError('Lütfen bir takma ad girin.');
+      setError(t.errNoNick);
       return;
     }
     if (!roomId.trim()) {
-      setError('Geçerli bir oda kodu girin.');
+      setError(t.errInvalidCode);
       return;
     }
     setError('');
@@ -68,16 +78,42 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
       if (response.success) {
         onJoinRoom(response.room, response.player);
       } else {
-        setError(response.error || 'Odaya katılınamadı.');
+        setError(response.error || t.errJoinFailed);
       }
     });
   };
 
   return (
-    <div className="glass-card" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
-      <h2 style={{ fontSize: '2rem', marginBottom: '8px' }}>CoWordle Lobi</h2>
+    <div className="glass-card" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+      <button
+        onClick={toggleLanguage}
+        style={{
+          position: 'absolute',
+          top: '24px',
+          right: '24px',
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--border-color)',
+          color: 'var(--text-primary)',
+          borderRadius: '20px',
+          padding: '6px 12px',
+          cursor: 'pointer',
+          fontWeight: 'bold',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          transition: 'all 0.2s',
+          fontSize: '0.9rem'
+        }}
+        onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--color-accent)'}
+        onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
+      >
+        <Globe size={16} />
+        {language === 'TR' ? '🇹🇷 TR' : '🇬🇧 EN'}
+      </button>
+
+      <h2 style={{ fontSize: '2rem', marginBottom: '8px' }}>{t.lobbyTitle}</h2>
       <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
-        Arkadaşlarınla oyna veya Günün Kelimesi'ni çöz.
+        {t.lobbySubtitle}
       </p>
 
       {error && (
@@ -98,12 +134,12 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
             margin: '0 auto'
           }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-              <Avatar size={32} name={nickname || 'Oyuncu'} variant="beam" colors={PALETTE} />
+              <Avatar size={32} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
             </div>
             <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{nickname}</span>
             <button 
               onClick={() => setIsNickSet(false)}
-              title="Değiştir"
+              title={t.change}
               style={{ 
                 background: 'none', 
                 border: 'none', 
@@ -122,13 +158,13 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
               onMouseLeave={(e) => e.currentTarget.style.opacity = '0.8'}
             >
               <Edit2 size={16} />
-              DEĞİŞTİR
+              {t.change}
             </button>
           </div>
         ) : (
           <div style={{ textAlign: 'center' }}>
             <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-              <Avatar size={64} name={nickname || 'Oyuncu'} variant="beam" colors={PALETTE} />
+              <Avatar size={64} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
             </div>
             <input 
               type="text" 
@@ -141,7 +177,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                   setError('');
                 }
               }}
-              placeholder="Takma Adın (Nickname)"
+              placeholder={t.nicknamePlaceholder}
               maxLength={15}
               style={{
                 width: '100%',
@@ -160,7 +196,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
               onBlur={(e) => e.target.style.borderColor = 'var(--border-color)'}
             />
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '8px' }}>
-              Onaylamak için Enter'a bas
+              {t.pressEnter}
             </p>
           </div>
         )}
@@ -169,32 +205,73 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '32px' }}>
         <button 
           className="btn btn-primary"
-          style={{ padding: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}
+          style={{ 
+            padding: '24px 16px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            alignItems: 'center', 
+            gap: '12px',
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid rgba(239, 68, 68, 0.3)',
+            color: '#F87171',
+            borderRadius: '16px',
+            transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-4px)';
+            e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.15)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'translateY(0)';
+            e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+          }}
           onClick={() => handleCreateRoom(false)}
           disabled={isCreating}
         >
-          <Lock size={24} />
-          <span>Gizli Oda Kur</span>
+          <Lock size={32} />
+          <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{t.privateRoom}</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal' }}>{t.privateRoomDesc}</span>
         </button>
+        
         <button 
           className="btn btn-secondary"
-          style={{ padding: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}
+          style={{ 
+            padding: '24px 16px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            alignItems: 'center', 
+            gap: '12px',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            border: '1px solid rgba(16, 185, 129, 0.3)',
+            color: '#34D399',
+            borderRadius: '16px',
+            transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-4px)';
+            e.currentTarget.style.backgroundColor = 'rgba(16, 185, 129, 0.15)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'translateY(0)';
+            e.currentTarget.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+          }}
           onClick={() => handleCreateRoom(true)}
           disabled={isCreating}
         >
-          <Globe size={24} />
-          <span>Herkese Açık Oda Kur</span>
+          <Globe size={32} />
+          <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{t.publicRoom}</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal' }}>{t.publicRoomDesc}</span>
         </button>
       </div>
 
       <div style={{ textAlign: 'left', marginBottom: '32px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
           <Users size={20} />
-          <span>Açık Odalar</span>
+          <span>{t.publicRoomsTitle}</span>
         </h3>
         {publicRooms.length === 0 ? (
           <div style={{ padding: '24px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            Şu an açık oda bulunmuyor. Sen kurabilirsin!
+            {t.noPublicRooms}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -203,7 +280,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                 <div>
                   <strong style={{ fontSize: '1.1rem' }}>Oda: {room.id}</strong>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Oyuncu: {room.playersCount}/8 • Dil: {room.language}
+                    {t.players}: {room.playersCount}/8 • {t.language}: {room.language}
                   </div>
                 </div>
                 <button 
@@ -211,7 +288,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                   style={{ padding: '8px 16px', fontSize: '0.9rem' }}
                   onClick={() => handleJoinRoom(room.id)}
                 >
-                  Katıl
+                  {t.join}
                 </button>
               </div>
             ))}
@@ -222,14 +299,14 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
       <div style={{ textAlign: 'left', marginBottom: '32px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
           <Plus size={20} />
-          <span>Koda Göre Katıl</span>
+          <span>{t.joinByCode}</span>
         </h3>
         <div style={{ display: 'flex', gap: '12px' }}>
           <input 
             type="text" 
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-            placeholder="WDL-XXX"
+            placeholder={t.joinByCodePlaceholder}
             maxLength={7}
             style={{
               flex: 1,
@@ -247,7 +324,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
             className="btn btn-primary"
             onClick={() => handleJoinRoom(joinCode)}
           >
-            Katıl
+            {t.join}
           </button>
         </div>
       </div>
@@ -260,7 +337,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
         onClick={onPlaySinglePlayer}
       >
         <Play size={20} />
-        <span>Tek Oyunculu "Günün Kelimesi" Oyna</span>
+        <span>{t.playSingle}</span>
       </button>
     </div>
   );
