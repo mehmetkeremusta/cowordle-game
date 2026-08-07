@@ -13,32 +13,7 @@ interface RoundResultsProps {
   language?: string;
 }
 
-const playDing = () => {
-  try {
-    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContext) return;
-    const audioCtx = new AudioContext();
-    const oscillator = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    
-    oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // A5
-    oscillator.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.1); // A6
-    
-    gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
-    gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.05);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-    
-    oscillator.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-    
-    oscillator.start();
-    oscillator.stop(audioCtx.currentTime + 0.3);
-  } catch (e) {
-    console.error('Audio play failed', e);
-  }
-};
-
+import { playDingSound } from '../services/audio';
 const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRound, solution, onPlayerAwarded, language = 'TR' }) => {
   const t = translations[language as Language] || translations['TR'];
   const [awardedIndex, setAwardedIndex] = useState(-1);
@@ -61,7 +36,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, isHost, onNextRoun
       setPopIndex(index);
       
       if (player.roundScore > 0) {
-        playDing();
+        playDingSound();
       }
       
       onPlayerAwarded(player.id);

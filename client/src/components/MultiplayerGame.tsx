@@ -6,7 +6,7 @@ import { MiniBoard } from './MiniBoard';
 import Leaderboard from './Leaderboard';
 import RoundResults from './RoundResults';
 import { LogOut, Timer, Flame, Trophy, Play } from 'lucide-react';
-import { playPopSound, playShakeSound, playWinSound, playFlipSound } from '../services/audio';
+import { playPopSound, playShakeSound, playWinSound, playFlipSound, playTickSound } from '../services/audio';
 import { TileColor } from '../types';
 import { translations, Language } from '../utils/translations';
 
@@ -53,6 +53,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
     const onTimeTick = (data: { timeRemaining: number }) => {
       setRoom((prev: any) => ({ ...prev, timeRemaining: data.timeRemaining }));
+      if (data.timeRemaining <= 15 && data.timeRemaining > 0) {
+        playTickSound();
+      }
     };
 
     const onRoundEnded = (data: { targetWord: string; room: any }) => {
