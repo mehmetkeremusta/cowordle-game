@@ -5,7 +5,7 @@ import { Keyboard } from './Keyboard';
 import { MiniBoard } from './MiniBoard';
 import Leaderboard from './Leaderboard';
 import RoundResults from './RoundResults';
-import { LogOut, Timer, Flame, Trophy } from 'lucide-react';
+import { LogOut, Timer, Flame, Trophy, Play } from 'lucide-react';
 import { playPopSound, playShakeSound, playWinSound, playFlipSound } from '../services/audio';
 import { TileColor } from '../types';
 
@@ -29,7 +29,17 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [revealedWord, setRevealedWord] = useState<string>('');
   const [awardedPlayers, setAwardedPlayers] = useState<Set<string>>(new Set());
 
-  // Socket event listeners
+  // Prop güncellenirse state'e yansıt
+  useEffect(() => {
+    if (initialRoom) {
+      setRoom(initialRoom);
+      if (initialRoom.targetWord) {
+        setRevealedWord(initialRoom.targetWord);
+      }
+    }
+  }, [initialRoom]);
+
+  // Socket event dinleyicileri
   useEffect(() => {
     const onRoomUpdated = (updatedRoom: any) => {
       setRoom(updatedRoom);
@@ -75,12 +85,16 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     onLeaveRoom();
   };
 
+  const handleStartGame = () => {
+    socket.emit('start_game', room.id);
+  };
+
   // Harf veya Tuş Girişi
   const handleKeyPress = useCallback((key: string) => {
     if (room.status !== 'PLAYING') return;
 
-    const currentPlayer = room.players[player.id];
-    if (currentPlayer?.hasSolved || currentPlayer?.attemptsCount >= MAX_GUESSES) {
+    const currentPl = room.players[player.id];
+    if (currentPl?.hasSolved || currentPl?.attemptsCount >= MAX_GUESSES) {
       return;
     }
 
@@ -152,9 +166,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     }
   }, [room, player.id, currentGuess, guesses.length, isSubmitting]);
 
-  // Global tuş dinleyicisi
+  // Global fiziksel klavye dinleyicisi
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       handleKeyPress(e.key);
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -170,8 +185,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     return Array(WORD_LENGTH).fill('empty');
   };
 
-  const opponents = Object.values(room.players).filter((p: any) => p.id !== player.id);
-  const currentPlayer = room.players[player.id];
+  const opponents = Object.values(room.players || {}).filter((p: any) => p.id !== player.id);
+  const currentPlayer = room.players ? room.players[player.id] : null;
   const timeRemaining = room.timeRemaining !== undefined ? room.timeRemaining : 90;
   const isTimeCritical = timeRemaining <= 15;
 
@@ -181,7 +196,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       {/* Sol Panel: Liderlik Tablosu */}
       <div style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px', order: window.innerWidth < 768 ? 3 : 1 }}>
         <Leaderboard 
-          players={Object.values(room.players)} 
+          players={Object.values(room.players || {})} 
           roomStatus={room.status} 
           awardedPlayers={awardedPlayers} 
         />
@@ -203,8 +218,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h2 style={{ fontSize: '1.25rem', color: currentPlayer?.color, margin: 0, fontWeight: 700 }}>
-                {currentPlayer?.nickname}
+              <h2 style={{ fontSize: '1.25rem', color: currentPlayer?.color || 'var(--text-primary)', margin: 0, fontWeight: 700 }}>
+                {currentPlayer?.nickname || player.nickname}
               </h2>
               {currentPlayer?.isHost && (
                 <span style={{ fontSize: '0.7rem', backgroundColor: 'rgba(245, 158, 11, 0.2)', color: '#F59E0B', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
@@ -240,6 +255,37 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           </button>
         </div>
 
+        {/* Eğer Oyun Lobi durumundaysa Başlat Butonu veya Bekleme Mesajı */}
+        {room.status === 'LOBBY' && (
+          <div style={{
+            width: '100%',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            border: '1px solid rgba(59, 130, 246, 0.3)',
+            borderRadius: '12px',
+            padding: '16px',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            alignItems: 'center'
+          }}>
+            <p style={{ margin: 0, color: 'var(--text-primary)', fontWeight: 600 }}>
+              {currentPlayer?.isHost 
+                ? 'Oyuncular hazır olduğunda 1. Turu başlatabilirsiniz.' 
+                : 'Oda kurucusunun (Host) 1. Turu başlatması bekleniyor...'}
+            </p>
+            {currentPlayer?.isHost && (
+              <button 
+                className="btn btn-primary" 
+                onClick={handleStartGame}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', fontSize: '1rem' }}
+              >
+                <Play size={18} /> Oyunu Başlat (1. Tur)
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Hata Bildirimi Toast */}
         {errorMessage && (
           <div style={{
@@ -274,7 +320,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             )}
 
             <RoundResults 
-              players={Object.values(room.players)}
+              players={Object.values(room.players || {})}
               isHost={currentPlayer?.isHost}
               onNextRound={() => socket.emit('start_game', room.id)}
               solution={revealedWord || room.targetWord || 'KALEM'}
@@ -299,7 +345,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 guesses={guesses}
                 solution={revealedWord || ''}
                 evaluateGuess={evaluateGuessForBoard}
-                language={room.language}
+                language={room.language || 'TR'}
               />
             </div>
           </>

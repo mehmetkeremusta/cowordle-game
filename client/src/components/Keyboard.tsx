@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { TileColor } from '../types';
 
 interface KeyboardProps {
@@ -6,10 +6,16 @@ interface KeyboardProps {
   guesses: string[];
   solution: string;
   evaluateGuess: (guess: string, solution: string) => TileColor[];
-  language?: 'TR' | 'EN';
+  language?: 'EN' | 'TR';
 }
 
-export const Keyboard: React.FC<KeyboardProps> = ({ onKeyPress, guesses, solution, evaluateGuess, language = 'TR' }) => {
+export const Keyboard: React.FC<KeyboardProps> = ({
+  onKeyPress,
+  guesses,
+  solution,
+  evaluateGuess,
+  language = 'TR',
+}) => {
   const getKeys = () => {
     if (language === 'EN') {
       return [
@@ -26,7 +32,6 @@ export const Keyboard: React.FC<KeyboardProps> = ({ onKeyPress, guesses, solutio
   };
 
   const keys = getKeys();
-
   const keyColors: Record<string, TileColor> = {};
 
   // Calculate highest priority color for each guessed letter
@@ -45,57 +50,46 @@ export const Keyboard: React.FC<KeyboardProps> = ({ onKeyPress, guesses, solutio
     });
   });
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      
-      if (e.key === 'Enter') {
-        onKeyPress('Enter');
-      } else if (e.key === 'Backspace') {
-        onKeyPress('Backspace');
-      } else {
-        const char = e.key.toLocaleUpperCase('tr-TR');
-        if (/^[A-ZÇĞİÖŞÜ]$/.test(char)) {
-          onKeyPress(char);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onKeyPress]);
-
   const getKeyStyle = (key: string) => {
     const color = keyColors[key];
     let bgColor = 'var(--bg-tile-empty)';
-    
-    if (color === 'correct') { bgColor = 'var(--color-correct)'; }
-    if (color === 'present') { bgColor = 'var(--color-present)'; }
-    if (color === 'absent') { bgColor = 'var(--color-absent)'; }
-    
+
+    if (color === 'correct') {
+      bgColor = 'var(--color-correct)';
+    } else if (color === 'present') {
+      bgColor = 'var(--color-present)';
+    } else if (color === 'absent') {
+      bgColor = 'var(--color-absent)';
+    }
+
     return {
       backgroundColor: bgColor,
     };
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', marginTop: '32px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', marginTop: '16px', width: '100%' }}>
       {keys.map((row, i) => (
-        <div key={i} style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
+        <div key={i} style={{ display: 'flex', gap: '5px', justifyContent: 'center', width: '100%' }}>
           {row.map((key) => {
             const isSpecial = key === 'Enter' || key === 'Backspace';
             return (
               <button
                 key={key}
-                onClick={() => onKeyPress(key)}
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onKeyPress(key);
+                }}
                 style={{
                   ...getKeyStyle(key),
-                  minWidth: isSpecial ? '65px' : '36px',
-                  height: '58px',
-                  padding: isSpecial ? '0 12px' : '0',
+                  minWidth: isSpecial ? '60px' : '34px',
+                  height: '52px',
+                  padding: isSpecial ? '0 10px' : '0 4px',
                   borderRadius: 'var(--radius-sm)',
-                  borderWidth: '0',
+                  border: 'none',
                   fontWeight: 'bold',
-                  fontSize: isSpecial ? '0.85rem' : '1.1rem',
+                  fontSize: isSpecial ? '0.8rem' : '1.05rem',
                   color: 'var(--text-primary)',
                   cursor: 'pointer',
                   display: 'flex',
@@ -103,7 +97,9 @@ export const Keyboard: React.FC<KeyboardProps> = ({ onKeyPress, guesses, solutio
                   justifyContent: 'center',
                   transition: 'background-color 0.2s, transform 0.1s',
                   userSelect: 'none',
-                  textTransform: isSpecial ? 'uppercase' : 'none'
+                  textTransform: isSpecial ? 'uppercase' : 'none',
+                  flex: isSpecial ? '1.5' : '1',
+                  maxWidth: isSpecial ? '75px' : '44px',
                 }}
                 onPointerDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
                 onPointerUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}

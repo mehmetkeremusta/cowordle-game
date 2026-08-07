@@ -28,8 +28,21 @@ export const App: React.FC = () => {
       setIsConnected(false);
     };
 
+    const onRoomUpdated = (updatedRoom: any) => {
+      setCurrentRoom(updatedRoom);
+      if (updatedRoom.status === 'PLAYING') {
+        setViewMode('GAME_MULTI');
+      }
+    };
+
+    const onGameStarted = () => {
+      setViewMode('GAME_MULTI');
+    };
+
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
+    socket.on('room_updated', onRoomUpdated);
+    socket.on('game_started', onGameStarted);
 
     if (socket.connected) {
       onConnect();
@@ -44,6 +57,8 @@ export const App: React.FC = () => {
     return () => {
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
+      socket.off('room_updated', onRoomUpdated);
+      socket.off('game_started', onGameStarted);
       clearInterval(interval);
     };
   }, []);
