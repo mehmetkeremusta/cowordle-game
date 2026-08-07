@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **Faz 1 Tamamlandı & GitHub'a Push Edildi!** — **Faz 2 (Anti-Cheat Sözlük Motoru)** aşamasına hazır.
+* **Mevcut Durum:** 🟢 **Faz 1 - Faz 6 Tamamlandı & GitHub'a Push Edildi!** — **Faz 7 (Son Entegrasyon & Canlı Testler)** aşamasına hazır.
 
 ---
 
