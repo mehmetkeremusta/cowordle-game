@@ -3,19 +3,20 @@ import { socket } from '../services/socket';
 import { Users, Play, LogOut, Crown, Palette } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
+import { Room, Player } from '../types';
 
 interface RoomLobbyProps {
-  room: any;
-  player: any;
+  room: Room;
+  player: Player;
   onLeaveRoom: () => void;
   onGameStart: () => void;
 }
 
 export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player, onLeaveRoom, onGameStart }) => {
-  const [room, setRoom] = useState(initialRoom);
+  const [room, setRoom] = useState<Room>(initialRoom);
 
   useEffect(() => {
-    const onRoomUpdated = (updatedRoom: any) => {
+    const onRoomUpdated = (updatedRoom: Room) => {
       setRoom(updatedRoom);
     };
 
@@ -41,8 +42,8 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
     onLeaveRoom();
   };
 
-  const players = Object.values(room.players || {});
-  const currentPlayer = players.find((p: any) => p.id === player.id);
+  const players: Player[] = Object.values(room.players || {});
+  const currentPlayer = players.find((p: Player) => p.id === player.id);
   const isHost = currentPlayer?.isHost;
 
   return (
@@ -90,11 +91,15 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
         </h3>
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
-          {players.map((p: any) => {
+          {players.map((p: Player) => {
             return (
               <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', backgroundColor: 'var(--bg-primary)', borderRadius: '8px', borderLeft: `4px solid ${p.color}` }}>
                 <Avatar size={36} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
-                {p.isHost && <Crown size={18} color="var(--color-accent)" title="Oda Kurucusu" />}
+                {p.isHost && (
+                  <span title="Oda Kurucusu" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                    <Crown size={18} color="var(--color-accent)" />
+                  </span>
+                )}
                 <span style={{ fontWeight: p.id === player.id ? 'bold' : 'normal', color: p.color, fontSize: '1.1rem' }}>
                   {p.nickname} {p.id === player.id && '(Sen)'}
                 </span>

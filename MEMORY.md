@@ -38,7 +38,7 @@
 - [x] **4. Durak: Geliştirme Manifestosu & Teknik Doküman (`AGENTS.md` & `TRD.md`)** — Karpathy anayasası, WebSocket protokolü, Web Audio FX ve veri modelleri mühürlendi.
 - [x] **5. Durak: MVP Yol Haritası (`ROADMAP.md`)** — 7 fazlı teknik yapılabilirlik ve aşamalı teslimat planı çıkarıldı.
 - [x] **6. Durak: Proje İskeleti ve Teknoloji Kurulumu (Faz 1)** — Monorepo kuruldu, canlı WebSocket ping-pong test edildi ve GitHub reposuna push edildi.
-- [ ] **7. Durak: Sözlük Motoru, Lobi ve Canlı Oyun Senkronizasyonu (Faz 2-5)** — Anti-cheat sözlük motoru, 8 kişilik odalar, 5 tur x 90s döngüsü ve canlı mini matrisler.
+- [x] **7. Durak: Sözlük Motoru, Lobi ve Canlı Oyun Senkronizasyonu (Faz 2-5)** — Anti-cheat sözlük motoru, 8 kişilik odalar, 5 tur x 90s döngüsü ve canlı mini matrisler tamamlandı.
 - [ ] **8. Durak: Onboarding, Günün Kelimesi, Testler & Yayına Hazırlık (Faz 6-7)** — JTBD karşılama sayfası, ses efektleri, mobil uyum ve production build doğrulaması.
 
 ---
@@ -65,8 +65,15 @@
   - Sol panele her tur güncellenen kalıcı bir Liderlik Tablosu (Leaderboard) eklendi.
   - Kurucuya (Host) tekrar oynatma döngüsü (Next Round) bağlandı.
 
+* **2026-08-07 22:30** — **[Ahmet & Antigravity] Faz 2 (Sözlük & Anti-Cheat Doğrulama Motoru & 90s Zamanlayıcı)** başarıyla tamamlandı:
+  - **Sözlük Veri Setleri:** Orijinal NYT Wordle (2.315 hedef, 14.855 geçerli) ve resmi TDK / Türkçe NLP (2.000 hedef, 5.450 geçerli) 5 harfli kelime havuzları `server/src/dictionaries/` altına yüklendi.
+  - **DictionaryEngine.ts:** Sunucu açılışında $O(1)$ sürede bellek içi (`Set`) arama, `toLocaleUpperCase('tr-TR')` ile Türkçe `I/İ`, `Ğ`, `Ü`, `Ş`, `Ö`, `Ç` uyumu ve deterministik `getDailyWord` sağlandı.
+  - **WordleValidator.ts:** İki geçişli (*two-pass*) çift harf korumalı renk algoritması kodlandı (`correct` 🟩, `present` 🟨, `absent` ⬛).
+  - **Birim Testleri (`validator.test.ts`):** 15 farklı uç durum (çift harf, Türkçe karakterler, geçersiz kelime reddi) %100 başarıyla geçti.
+  - **90 Saniyelik Sunucu Sayacı & Anti-Cheat:** `RoomManager.ts` üzerinde her tur için 90 saniyelik senkron sayaç (`time_tick`), gizli hedef kelime seçimi, sunucu taraflı `submit_guess` doğrulama ve AGENTS.md puanlama hiyerarşisi (100/75/50/25/0p) bağlandı.
+  - **İstemci Entegrasyonu (`MultiplayerGame.tsx`):** Anti-cheat tahmin gönderme, canlı 90s geri sayım göstergesi ve süre bitimi kontrolleri tamamlandı.
+
 ---
 
-## ⏩ Sıradaki Adım (Next Step for Ahmet & Doctore)
-* **Faz 2 (Sözlük & Doğrulama Motoru):** TR/EN 5 harfli kelime havuzlarının (`Set` ile) sunucuya yüklenmesi ve istemcideki mock verinin kaldırılarak tamamen sunucu taraflı *two-pass* (iki geçişli) anti-cheat kelime doğrulamasının devreye alınması.
-* **Süre (Timer) Mekanizması:** Faz 2'ye paralel olarak, turların 90 saniyede bitmesini sağlayan sunucu taraflı zamanlayıcının eklenmesi ve ekrana yansıtılması.
+## ⏩ Sıradaki Adım (Next Step)
+* **Faz 7: Son Entegrasyon, Günün Kelimesi Parlatması & Canlı Test:** Tekil mod ve çoklu oyuncu modlarının son kullanıcı testleri, mobil/desktop responsive kontrolleri.

@@ -1,15 +1,13 @@
 import React from 'react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
-import { TileColor } from '../types';
+import { TileColor, Player } from '../types';
 import { Crown } from 'lucide-react';
 
 interface MiniBoardProps {
-  player: any;
+  player: Player;
   isHost?: boolean;
 }
-
-
 
 export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost }) => {
   return (
@@ -29,7 +27,11 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost }) => {
         <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: player.color }}>
           {player.nickname}
         </span>
-        {isHost && <Crown size={14} color="var(--color-accent)" title="Host" />}
+        {isHost && (
+          <span title="Host" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <Crown size={14} color="var(--color-accent)" />
+          </span>
+        )}
       </div>
       
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>

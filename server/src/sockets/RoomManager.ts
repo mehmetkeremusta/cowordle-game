@@ -1,14 +1,27 @@
 import { Room, Player, TileColor } from '../models/types';
 import { v4 as uuidv4 } from 'uuid';
+import { DictionaryEngine } from '../engines/DictionaryEngine';
+import { WordleValidator, ValidationResult } from '../engines/WordleValidator';
+import { Server } from 'socket.io';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
 export class RoomManager {
   private rooms: Map<string, Room> = new Map();
+  private timers: Map<string, NodeJS.Timeout> = new Map();
+  private dictionaryEngine: DictionaryEngine;
+  private validator: WordleValidator;
+  private io?: Server;
 
   constructor() {
+    this.dictionaryEngine = DictionaryEngine.getInstance();
+    this.validator = new WordleValidator();
     // 60 saniyede bir GC çalıştır (zombi odaları temizle)
     setInterval(() => this.gc(), 60000);
+  }
+
+  public setIO(io: Server) {
+    this.io = io;
   }
 
   private generateRoomId(): string {
@@ -35,7 +48,7 @@ export class RoomManager {
       finishTimestamp: null,
       isHost: true,
       color,
-      matrix: Array(6).fill(Array(5).fill('empty')),
+      matrix: Array.from({ length: 6 }, () => Array(5).fill('empty')),
     };
 
     const room: Room = {
@@ -69,7 +82,7 @@ export class RoomManager {
       }
     }
 
-    const color = room.availableColors.splice(Math.floor(Math.random() * room.availableColors.length), 1)[0];
+    const color = room.availableColors.splice(Math.floor(Math.random() * room.availableColors.length), 1)[0] || PALETTE[0];
 
     const player: Player = {
       id: socketId,
@@ -82,7 +95,7 @@ export class RoomManager {
       finishTimestamp: null,
       isHost: false,
       color,
-      matrix: Array(6).fill(Array(5).fill('empty')),
+      matrix: Array.from({ length: 6 }, () => Array(5).fill('empty')),
     };
 
     room.players.set(socketId, player);
@@ -99,12 +112,13 @@ export class RoomManager {
       }
       room.players.delete(socketId);
       room.lastActivity = Date.now();
-      
+
       if (room.players.size === 0) {
+        this.clearTimer(roomId);
         this.rooms.delete(roomId);
         return null;
       }
-      
+
       // Host çıktıysa rastgele birine devret
       let hasHost = false;
       for (const p of room.players.values()) {
@@ -116,6 +130,11 @@ export class RoomManager {
       if (!hasHost) {
         const newHost = room.players.values().next().value;
         if (newHost) newHost.isHost = true;
+      }
+
+      // Eğer oyundaki tüm oyuncular bitirdiyse turu kontrol et
+      if (room.status === 'PLAYING') {
+        this.checkAllPlayersFinished(roomId);
       }
     }
     return room || null;
@@ -167,70 +186,204 @@ export class RoomManager {
     return null;
   }
 
-  public updateActivity(roomId: string) {
+  /**
+   * Turu Başlat (Host tarafından tetiklenir)
+   */
+  public startRound(roomId: string, socketId: string): { room: Room | null, error?: string } {
     const room = this.rooms.get(roomId);
-    if (room) room.lastActivity = Date.now();
+    if (!room) return { room: null, error: 'Oda bulunamadı.' };
+
+    const player = room.players.get(socketId);
+    if (!player || !player.isHost) {
+      return { room: null, error: 'Yalnızca oda kurucusu oyunu başlatabilir.' };
+    }
+
+    this.clearTimer(roomId);
+
+    // Yeni tur ayarları
+    room.status = 'PLAYING';
+    room.currentRound += 1;
+    room.targetWord = this.dictionaryEngine.getRandomTargetWord(room.language);
+    room.roundStartTime = Date.now();
+    room.timeRemaining = 90;
+    room.lastActivity = Date.now();
+
+    console.log(`[RoomManager] 🎮 Round ${room.currentRound} started for room ${roomId}. Secret Target: [HIDDEN]`);
+
+    // Oyuncu tur durumlarını sıfırla
+    for (const p of room.players.values()) {
+      p.hasSolved = false;
+      p.finishTimestamp = null;
+      p.attemptsCount = 0;
+      p.roundScore = 0;
+      p.matrix = Array.from({ length: 6 }, () => Array(5).fill('empty'));
+    }
+
+    // 90 saniyelik senkron sayaç başlat
+    const timer = setInterval(() => {
+      const currentRoom = this.rooms.get(roomId);
+      if (!currentRoom || currentRoom.status !== 'PLAYING') {
+        this.clearTimer(roomId);
+        return;
+      }
+
+      currentRoom.timeRemaining -= 1;
+
+      if (currentRoom.timeRemaining <= 0) {
+        console.log(`[RoomManager] ⏰ Time up for room ${roomId}`);
+        this.endRound(roomId);
+      } else if (this.io) {
+        this.io.to(roomId).emit('time_tick', { timeRemaining: currentRoom.timeRemaining });
+      }
+    }, 1000);
+
+    this.timers.set(roomId, timer);
+    return { room };
   }
 
-  public updatePlayerMatrix(roomId: string, socketId: string, rowIndex: number, colors: TileColor[]): Room | null {
+  /**
+   * Tahmin Gönderme & Anti-Cheat Doğrulama
+   */
+  public processGuess(roomId: string, socketId: string, guessWord: string, rowIndex: number): {
+    success: boolean;
+    validation?: ValidationResult;
+    room?: Room;
+    error?: string;
+  } {
     const room = this.rooms.get(roomId);
-    if (!room) return null;
+    if (!room) return { success: false, error: 'Oda bulunamadı.' };
+    if (room.status !== 'PLAYING') return { success: false, error: 'Oyun şu an aktif değil.' };
+
     const player = room.players.get(socketId);
-    if (!player) return null;
+    if (!player) return { success: false, error: 'Oyuncu bulunamadı.' };
+    if (player.finishTimestamp !== null) return { success: false, error: 'Bu tur için tahmin hakkınız tamamlandı.' };
 
-    if (rowIndex >= 0 && rowIndex < 6) {
-      player.matrix[rowIndex] = colors;
-      player.attemptsCount = rowIndex + 1;
-      room.lastActivity = Date.now();
-
-      // Check if solved
-      const isSolved = colors.every(c => c === 'correct');
-      if (isSolved) {
-        player.hasSolved = true;
-        player.finishTimestamp = Date.now();
-        // Base points based on attempts (60, 50, 40, 30, 20, 10)
-        player.roundScore = (6 - rowIndex) * 10;
-      } else if (rowIndex === 5) { // Failed (used 6 attempts)
-        player.hasSolved = false;
-        player.finishTimestamp = Date.now();
-        player.roundScore = 0;
-      }
-
-      // Check if all players have finished
-      if (room.status === 'PLAYING') {
-        let allFinished = true;
-        for (const p of room.players.values()) {
-          if (!p.finishTimestamp) {
-            allFinished = false;
-            break;
-          }
-        }
-        
-        if (allFinished) {
-          room.status = 'ROUND_END';
-          for (const p of room.players.values()) {
-            p.score += p.roundScore;
-          }
-        }
-      }
-
-      return room;
+    // Anti-Cheat: Sunucu tarafında iki geçişli renk doğrulaması
+    const validation = this.validator.evaluateGuess(room.targetWord, guessWord, room.language);
+    if (!validation.isValidWord) {
+      return { success: false, error: validation.errorMessage || 'Geçersiz kelime.' };
     }
-    return null;
+
+    // Matrisi ve deneme sayısını güncelle
+    player.matrix[rowIndex] = validation.colors;
+    player.attemptsCount = rowIndex + 1;
+    room.lastActivity = Date.now();
+
+    if (validation.isSolved) {
+      player.hasSolved = true;
+      player.finishTimestamp = Date.now();
+    } else if (rowIndex === 5) {
+      // 6. hak doldu ve bilinemedi
+      player.hasSolved = false;
+      player.finishTimestamp = Date.now();
+    }
+
+    // Tüm oyuncuların bitirip bitirmediğini kontrol et
+    this.checkAllPlayersFinished(roomId);
+
+    return {
+      success: true,
+      validation,
+      room
+    };
+  }
+
+  /**
+   * Tüm oyuncular tamamladı mı kontrolü
+   */
+  private checkAllPlayersFinished(roomId: string) {
+    const room = this.rooms.get(roomId);
+    if (!room || room.status !== 'PLAYING') return;
+
+    let allFinished = true;
+    for (const p of room.players.values()) {
+      if (p.finishTimestamp === null) {
+        allFinished = false;
+        break;
+      }
+    }
+
+    if (allFinished) {
+      console.log(`[RoomManager] 🏁 All players finished in room ${roomId}. Ending round.`);
+      this.endRound(roomId);
+    }
+  }
+
+  /**
+   * Turu Sonlandır ve AGENTS.md Puanlama Hiyerarşisini Uygula
+   */
+  public endRound(roomId: string) {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+
+    this.clearTimer(roomId);
+
+    // AGENTS.md Puanlama Algoritması:
+    // 1. Kriter: Daha az denemede doğru tahmin eden (attemptsCount)
+    // 2. Kriter: Deneme sayısı eşitse daha erken tamamlayan (finishTimestamp)
+    // Tur Puan Dağılımı: 1.: 100p, 2.: 75p, 3.: 50p, 4.+: 25p, bilemeyen: 0p
+    const solvedPlayers = Array.from(room.players.values())
+      .filter(p => p.hasSolved)
+      .sort((a, b) => {
+        if (a.attemptsCount !== b.attemptsCount) {
+          return a.attemptsCount - b.attemptsCount;
+        }
+        return (a.finishTimestamp || 0) - (b.finishTimestamp || 0);
+      });
+
+    const pointsTable = [100, 75, 50, 25];
+
+    solvedPlayers.forEach((player, rank) => {
+      const awardedPoints = rank < pointsTable.length ? pointsTable[rank] : 25;
+      player.roundScore = awardedPoints;
+      player.score += awardedPoints;
+    });
+
+    // Bilemeyen oyuncular
+    for (const p of room.players.values()) {
+      if (!p.hasSolved) {
+        p.roundScore = 0;
+      }
+    }
+
+    // 5 tur tamamlandıysa GAME_OVER, aksi halde ROUND_END
+    room.status = room.currentRound >= 5 ? 'GAME_OVER' : 'ROUND_END';
+    room.lastActivity = Date.now();
+
+    console.log(`[RoomManager] 🏆 Round ${room.currentRound} ended. Revealed solution: ${room.targetWord}`);
+
+    if (this.io) {
+      this.io.to(roomId).emit('round_ended', {
+        targetWord: room.targetWord,
+        room: this.serializeRoom(room)
+      });
+      this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+      this.io.emit('public_rooms_updated', this.getPublicRooms());
+    }
+  }
+
+  private clearTimer(roomId: string) {
+    const timer = this.timers.get(roomId);
+    if (timer) {
+      clearInterval(timer);
+      this.timers.delete(roomId);
+    }
   }
 
   private gc() {
     const now = Date.now();
     for (const [id, room] of this.rooms.entries()) {
-      // 10 dakika işlem görmeyen odaları temizle
       if (now - room.lastActivity > 10 * 60 * 1000) {
         console.log(`[GC] Zombi oda temizlendi: ${id}`);
+        this.clearTimer(id);
         this.rooms.delete(id);
       }
     }
   }
 
-  // Socket'e gönderilirken Map objesini düz JSON'a çevir ve private sessionToken'i gizle
+  /**
+   * Socket'e gönderilirken private sessionToken ve canlı tur sırasında targetWord gizlenir
+   */
   public serializeRoom(room: Room) {
     const serializedPlayers: any = {};
     for (const [key, val] of room.players.entries()) {
@@ -247,6 +400,10 @@ export class RoomManager {
         matrix: val.matrix
       };
     }
+
+    // Anti-Cheat: Hedef kelime sadece tur veya maç bittiğinde ifşa edilir
+    const revealTargetWord = room.status === 'ROUND_END' || room.status === 'GAME_OVER';
+
     return {
       id: room.id,
       isPublic: room.isPublic,
@@ -254,6 +411,7 @@ export class RoomManager {
       status: room.status,
       currentRound: room.currentRound,
       timeRemaining: room.timeRemaining,
+      targetWord: revealTargetWord ? room.targetWord : '',
       availableColors: room.availableColors,
       players: serializedPlayers
     };

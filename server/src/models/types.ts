@@ -18,7 +18,7 @@ export interface Room {
   id: string;              // 6 haneli oda kodu (örn: WDL-842)
   isPublic: boolean;
   language: 'EN' | 'TR';
-  status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END';
+  status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5
   targetWord: string;      
   roundStartTime: number;

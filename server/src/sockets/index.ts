@@ -1,8 +1,11 @@
 import { Server, Socket } from 'socket.io';
 import { RoomManager } from './RoomManager';
+import { DictionaryEngine } from '../engines/DictionaryEngine';
 
 export const setupSockets = (io: Server) => {
   const roomManager = new RoomManager();
+  roomManager.setIO(io);
+  const dictionaryEngine = DictionaryEngine.getInstance();
 
   io.on('connection', (socket: Socket) => {
     console.log(`[Socket.io] 🟢 Client connected: ${socket.id}`);
@@ -59,37 +62,48 @@ export const setupSockets = (io: Server) => {
       }
     });
 
-    // Room: Start Game (Host only)
-    socket.on('start_game', (roomId: string) => {
-      const room = roomManager.getRoom(roomId);
-      if (room) {
-        const player = room.players.get(socket.id);
-        if (player && player.isHost) {
-          room.status = 'PLAYING';
-          room.roundStartTime = Date.now();
-          room.currentRound += 1;
-          
-          for (const p of room.players.values()) {
-            p.hasSolved = false;
-            p.finishTimestamp = null;
-            p.attemptsCount = 0;
-            p.roundScore = 0;
-            p.matrix = Array(6).fill(Array(5).fill('empty'));
-          }
-
-          io.to(roomId).emit('room_updated', roomManager.serializeRoom(room));
-          io.to(roomId).emit('game_started');
-          io.emit('public_rooms_updated', roomManager.getPublicRooms());
-        }
+    // Room: Start Game / Next Round (Host only)
+    socket.on('start_game', (roomId: string, callback?: (response: any) => void) => {
+      const result = roomManager.startRound(roomId, socket.id);
+      if (result.error || !result.room) {
+        if (typeof callback === 'function') callback({ success: false, error: result.error });
+        return;
       }
+
+      if (typeof callback === 'function') callback({ success: true });
+      io.to(roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+      io.to(roomId).emit('game_started');
+      io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
 
-    // Room: Submit Guess (Phase 5 - Temporary Frontend Driven)
-    socket.on('submit_guess', (data: { roomId: string; rowIndex: number; colors: any[] }) => {
-      const room = roomManager.updatePlayerMatrix(data.roomId, socket.id, data.rowIndex, data.colors);
-      if (room) {
-        io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
+    // Room: Submit Guess (Anti-Cheat Server Validated)
+    socket.on('submit_guess', (data: { roomId: string; guessWord: string; rowIndex: number }, callback?: (response: any) => void) => {
+      const result = roomManager.processGuess(data.roomId, socket.id, data.guessWord, data.rowIndex);
+
+      if (!result.success || !result.validation || !result.room) {
+        if (typeof callback === 'function') {
+          callback({ success: false, error: result.error || 'Geçersiz tahmin.' });
+        }
+        return;
       }
+
+      // Oyuncunun kendi tahmin sonucunu döner
+      if (typeof callback === 'function') {
+        callback({
+          success: true,
+          colors: result.validation.colors,
+          isSolved: result.validation.isSolved
+        });
+      }
+
+      // Rakiplere güncel matris durumunu yayınlar
+      io.to(data.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+    });
+
+    // Single Player / Daily Word
+    socket.on('get_daily_word', (data: { language: 'EN' | 'TR' }, callback?: (word: string) => void) => {
+      const dailyWord = dictionaryEngine.getDailyWord(data.language || 'TR');
+      if (typeof callback === 'function') callback(dailyWord);
     });
 
     // Disconnect
