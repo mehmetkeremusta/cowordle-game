@@ -214,7 +214,7 @@ h1, h2, h3, h4 {
   
   .keyboard-key {
     height: 44px !important;
-    min-width: 26px !important;
+    min-width: 0 !important;
     font-size: 0.9rem !important;
     padding: 0 2px !important;
     border-radius: 4px !important;
@@ -222,7 +222,12 @@ h1, h2, h3, h4 {
 
   .keyboard-key.special {
     font-size: 0.7rem !important;
-    min-width: 44px !important;
+    min-width: 0 !important;
+    flex: 1.5 !important;
+  }
+  
+  .app-container {
+    padding: 12px 8px !important;
   }
   
   h1 {
