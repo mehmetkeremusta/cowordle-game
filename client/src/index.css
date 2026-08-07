@@ -197,6 +197,10 @@ h1, h2, h3, h4 {
 }
 
 /* Responsive Layout */
+.lobby-container {
+  padding: 32px;
+}
+
 @media (max-width: 600px) {
   .tile {
     width: 44px !important;
@@ -260,17 +264,17 @@ h1, h2, h3, h4 {
     flex-direction: column !important;
   }
   .panel-left {
-    order: 3 !important;
-    max-width: 100% !important;
-    width: 100% !important;
-  }
-  .panel-center {
     order: 1 !important;
     max-width: 100% !important;
     width: 100% !important;
   }
-  .panel-right {
+  .panel-center {
     order: 2 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  .panel-right {
+    order: 3 !important;
     max-width: 100% !important;
     width: 100% !important;
   }
