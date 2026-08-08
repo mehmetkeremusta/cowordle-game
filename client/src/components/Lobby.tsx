@@ -180,42 +180,67 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
             </button>
           </div>
         ) : (
-          <div style={{ textAlign: 'center' }}>
+          <div style={{ textAlign: 'center', backgroundColor: 'var(--bg-secondary)', padding: '24px', borderRadius: '16px', border: '1px solid var(--border-color)', maxWidth: '400px', margin: '0 auto' }}>
+            <h3 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--text-primary)' }}>Oyuna Başlamak İçin Takma Adını Gir 👇</h3>
             <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
               <Avatar size={64} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
             </div>
-            <input 
-              type="text" 
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && nickname.trim()) {
-                  localStorage.setItem('wordle_nickname', nickname.trim());
-                  setIsNickSet(true);
-                  setError('');
-                }
-              }}
-              placeholder={t.nicknamePlaceholder}
-              maxLength={15}
-              style={{
-                width: '100%',
-                maxWidth: '300px',
-                padding: '16px',
-                borderRadius: '12px',
-                border: '2px solid var(--border-color)',
-                backgroundColor: 'var(--bg-primary)',
-                color: 'var(--text-primary)',
-                fontSize: '1.2rem',
-                outline: 'none',
-                textAlign: 'center',
-                transition: 'border-color 0.2s',
-              }}
-              onFocus={(e) => e.target.style.borderColor = 'var(--color-accent)'}
-              onBlur={(e) => e.target.style.borderColor = 'var(--border-color)'}
-            />
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '8px' }}>
-              {t.pressEnter}
-            </p>
+            
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+              <input 
+                type="text" 
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && nickname.trim()) {
+                    localStorage.setItem('wordle_nickname', nickname.trim());
+                    setIsNickSet(true);
+                    setError('');
+                  }
+                }}
+                placeholder={t.nicknamePlaceholder}
+                maxLength={15}
+                style={{
+                  flex: 1,
+                  padding: '12px 16px',
+                  borderRadius: '12px',
+                  border: '2px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-primary)',
+                  color: 'var(--text-primary)',
+                  fontSize: '1.1rem',
+                  outline: 'none',
+                  textAlign: 'center',
+                  fontWeight: 'bold',
+                  transition: 'border-color 0.2s'
+                }}
+                onFocus={(e) => e.currentTarget.style.borderColor = 'var(--color-accent)'}
+                onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
+              />
+              <button 
+                onClick={() => {
+                  if (nickname.trim()) {
+                    localStorage.setItem('wordle_nickname', nickname.trim());
+                    setIsNickSet(true);
+                    setError('');
+                  }
+                }}
+                style={{
+                  padding: '12px 20px',
+                  backgroundColor: 'var(--color-correct)',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '12px',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                  fontSize: '1rem',
+                  transition: 'opacity 0.2s'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
+                onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+              >
+                Kaydet
+              </button>
+            </div>
           </div>
         )}
       </div>

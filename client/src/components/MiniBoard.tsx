@@ -21,8 +21,10 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction }
       backgroundColor: 'var(--bg-tile-empty)',
       borderRadius: '12px',
       borderLeft: `4px solid ${player.color}`,
-      minWidth: '120px',
-      position: 'relative'
+      width: '120px',
+      flexShrink: 0,
+      position: 'relative',
+      overflow: 'visible'
     }}>
       {/* Floating Reaction */}
       {reaction && (
@@ -38,9 +40,17 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction }
           {reaction.emoji}
         </div>
       )}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '0 4px' }}>
         <Avatar size={24} name={player.nickname} variant="beam" colors={getAvatarColors(player.color)} />
-        <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: player.color }}>
+        <span style={{ 
+          fontSize: '0.9rem', 
+          fontWeight: 'bold', 
+          color: player.color,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          flex: 1
+        }} title={player.nickname}>
           {player.nickname}
         </span>
         {isHost && (
