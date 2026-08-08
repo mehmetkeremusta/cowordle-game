@@ -11,7 +11,7 @@ interface RoomSettingsModalProps {
 export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, onClose, isPublic, onCreate, isCreating }) => {
   const [language, setLanguage] = useState<'TR' | 'EN'>(() => (localStorage.getItem('wordle_language') as 'TR'|'EN') || 'TR');
   const [roundDuration, setRoundDuration] = useState<number>(90);
-  const [maxGuesses, setMaxGuesses] = useState<number>(8);
+  const [maxGuesses, setMaxGuesses] = useState<number>(5);
 
   if (!isOpen) return null;
 
