@@ -6,6 +6,7 @@ import { RoomLobby } from './components/RoomLobby';
 import { MultiplayerGame } from './components/MultiplayerGame';
 import { SinglePlayerGame } from './components/SinglePlayerGame';
 import { toggleMute, getMuted } from './services/audio';
+import { translations, Language } from './utils/translations';
 
 type ViewMode = 'LOBBY' | 'ROOM_LOBBY' | 'GAME_SINGLE' | 'GAME_MULTI';
 
@@ -17,6 +18,10 @@ export const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('LOBBY');
   const [currentRoom, setCurrentRoom] = useState<any>(null);
   const [currentPlayer, setCurrentPlayer] = useState<any>(null);
+
+  const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
+  const effectiveLang = (currentRoom?.language || uiLanguage) as Language;
+  const t = translations[effectiveLang] || translations['TR'];
 
   useEffect(() => {
     const onConnect = () => {
@@ -94,18 +99,18 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '24px 16px' }}>
-      {/* Header */}
-      <header style={{
-        maxWidth: '1000px',
-        width: '100%',
-        margin: '0 auto 16px auto',
+      {/* Header Bar */}
+      <header className="app-header" style={{
         display: 'flex',
-        alignItems: 'center',
         justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingBottom: '16px',
+        borderBottom: '1px solid var(--border-color)',
+        marginBottom: '8px',
         flexWrap: 'wrap',
         gap: '16px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={() => setViewMode('LOBBY')}>
+        <div className="header-logo-group" style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={() => setViewMode('LOBBY')}>
           <div style={{
             width: '42px',
             height: '42px',
@@ -117,7 +122,8 @@ export const App: React.FC = () => {
             fontSize: '1.4rem',
             fontWeight: '900',
             color: '#FFFFFF',
-            boxShadow: '0 4px 15px rgba(34, 197, 94, 0.4)'
+            boxShadow: '0 4px 15px rgba(34, 197, 94, 0.4)',
+            flexShrink: 0
           }}>
             W
           </div>
@@ -126,24 +132,24 @@ export const App: React.FC = () => {
               Co<span style={{ color: 'var(--color-accent)' }}>Wordle</span>
             </h1>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Canlı Çok Oyunculu & Günün Kelimesi
+              {t.headerSubtitle}
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="header-badges-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button onClick={handleMuteToggle} className="btn btn-secondary" style={{ padding: '6px 10px' }}>
             {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
           </button>
           {isConnected ? (
             <div className="badge badge-success animate-pulse-glow">
               <Wifi size={14} />
-              <span>Bağlandı</span>
+              <span>{t.connected}</span>
             </div>
           ) : (
             <div className="badge badge-danger">
               <WifiOff size={14} />
-              <span>Bağlantı Kesildi</span>
+              <span>{t.disconnected}</span>
             </div>
           )}
 

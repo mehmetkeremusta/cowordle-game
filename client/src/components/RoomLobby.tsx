@@ -4,6 +4,7 @@ import { Users, Play, LogOut, Crown, Palette } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
 import { Room, Player } from '../types';
+import { translations, Language } from '../utils/translations';
 
 interface RoomLobbyProps {
   room: Room;
@@ -14,6 +15,9 @@ interface RoomLobbyProps {
 
 export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player, onLeaveRoom, onGameStart }) => {
   const [room, setRoom] = useState<Room>(initialRoom);
+  const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
+  const effectiveLang = (room.language || uiLanguage) as Language;
+  const t = translations[effectiveLang] || translations['TR'];
 
   useEffect(() => {
     const onRoomUpdated = (updatedRoom: Room) => {
@@ -47,30 +51,30 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
   const isHost = currentPlayer?.isHost;
 
   return (
-    <div className="glass-card" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
+    <div className="glass-card room-lobby-container" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <div>
-          <h2 style={{ fontSize: '1.8rem', margin: 0 }}>Oda: {room.id}</h2>
+          <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{t.roomPrefix} {room.id}</h2>
           <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-            <span className="badge badge-info">{room.isPublic ? 'Herkese Açık' : 'Gizli'}</span>
-            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>⏱️ {room.roundDuration || 90} sn</span>
+            <span className="badge badge-info">{room.isPublic ? t.publicBadge : t.privateBadge}</span>
+            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>⏱️ {room.roundDuration || 90} {t.seconds}</span>
           </div>
         </div>
         <button className="btn btn-secondary" onClick={handleLeave} style={{ padding: '8px 12px' }}>
           <LogOut size={18} />
-          <span>Ayrıl</span>
+          <span>{t.leave}</span>
         </button>
       </div>
 
       {currentPlayer && (
         <div style={{ marginBottom: '24px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', padding: '16px' }}>
           <h4 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '12px', fontSize: '1rem' }}>
-            <Palette size={18} /> Senin Rengin
+            <Palette size={18} /> {t.yourColor}
           </h4>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap', alignItems: 'center' }}>
             <div 
               style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: currentPlayer.color, border: '4px solid white', boxShadow: `0 0 10px ${currentPlayer.color}` }}
-              title="Mevcut Rengin"
+              title={t.currentColorTitle}
             />
             <div style={{ width: '2px', height: '30px', backgroundColor: 'var(--border-color)', margin: '0 8px' }} />
             {room.availableColors && room.availableColors.map((c: string) => (
@@ -80,7 +84,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
                 style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: c, border: 'none', cursor: 'pointer', opacity: 0.6, transition: 'all 0.2s' }}
                 onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.transform = 'scale(1.1)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.6'; e.currentTarget.style.transform = 'scale(1)'; }}
-                title="Bu rengi seç"
+                title={t.pickColorTitle}
               />
             ))}
           </div>
@@ -90,7 +94,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       <div style={{ backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', padding: '16px', marginBottom: '24px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', justifyContent: 'center' }}>
           <Users size={20} />
-          <span>Oyuncular ({players.length}/8)</span>
+          <span>{t.opponents} ({players.length}/8)</span>
         </h3>
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
@@ -99,12 +103,12 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
               <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', backgroundColor: 'var(--bg-primary)', borderRadius: '8px', borderLeft: `4px solid ${p.color}` }}>
                 <Avatar size={36} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
                 {p.isHost && (
-                  <span title="Oda Kurucusu" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                  <span title={t.hostBadge} style={{ display: 'inline-flex', alignItems: 'center' }}>
                     <Crown size={18} color="var(--color-accent)" />
                   </span>
                 )}
                 <span style={{ fontWeight: p.id === player.id ? 'bold' : 'normal', color: p.color, fontSize: '1.1rem' }}>
-                  {p.nickname} {p.id === player.id && '(Sen)'}
+                  {p.nickname} {p.id === player.id && ` ${t.you}`}
                 </span>
               </div>
             );
@@ -119,13 +123,14 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           onClick={handleStartGame}
         >
           <Play size={20} />
-          <span>Oyunu Başlat</span>
+          <span>{t.startGame}</span>
         </button>
       ) : (
         <div style={{ padding: '16px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', color: 'var(--text-muted)' }}>
-          Host'un oyunu başlatması bekleniyor...
+          {t.waitingHostToStart}
         </div>
       )}
     </div>
   );
 };
+

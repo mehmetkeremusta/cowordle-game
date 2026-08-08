@@ -3,14 +3,21 @@ import { useWordle } from '../hooks/useWordle';
 import { Board } from './Board';
 import { Keyboard } from './Keyboard';
 import { ArrowLeft, Calendar, Sparkles, RotateCcw } from 'lucide-react';
+import { translations, Language } from '../utils/translations';
 
 interface SinglePlayerGameProps {
   onBackToLobby: () => void;
 }
 
 export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobby }) => {
-  const [language, setLanguage] = useState<'TR' | 'EN'>('TR');
+  const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
   const { gameState, invalidRow, evaluateGuess, onKeyPress, resetGame, MAX_GUESSES, WORD_LENGTH } = useWordle({ language });
+  const t = translations[language] || translations['TR'];
+
+  const handleLanguageChange = (newLang: Language) => {
+    setLanguage(newLang);
+    localStorage.setItem('wordle_language', newLang);
+  };
 
   // Global key listener
   useEffect(() => {
@@ -38,13 +45,13 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
           style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '0.9rem' }} 
           onClick={onBackToLobby}
         >
-          <ArrowLeft size={16} /> Lobiye Dön
+          <ArrowLeft size={16} /> {t.backToLobby}
         </button>
 
         {/* Dil Değiştirici */}
         <div style={{ display: 'flex', gap: '4px', backgroundColor: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
           <button
-            onClick={() => setLanguage('TR')}
+            onClick={() => handleLanguageChange('TR')}
             style={{
               padding: '4px 10px',
               borderRadius: '6px',
@@ -59,7 +66,7 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
             🇹🇷 TR
           </button>
           <button
-            onClick={() => setLanguage('EN')}
+            onClick={() => handleLanguageChange('EN')}
             style={{
               padding: '4px 10px',
               borderRadius: '6px',
@@ -91,10 +98,8 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
         fontSize: '0.95rem'
       }}>
         <Calendar size={16} />
-        <span>Günün Kelimesi • {dateFormatted}</span>
+        <span>{t.dailyWord} • {dateFormatted}</span>
       </div>
-
-
 
       {/* Oyun Tahtası */}
       <Board
@@ -125,19 +130,19 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
             <div>
               <Sparkles size={32} color="#FACC15" style={{ margin: '0 auto 8px' }} />
               <h2 style={{ fontSize: '1.6rem', margin: '0 0 6px 0', color: 'var(--color-correct)' }}>
-                Tebrikler! 🎉
+                {t.congrats}
               </h2>
               <p style={{ fontSize: '1rem', color: 'var(--text-secondary)', margin: '0 0 12px 0' }}>
-                Günün kelimesini <strong>{gameState.guesses.length}. denemede</strong> başarıyla çözdün.
+                {t.congratsDesc.replace('{count}', gameState.guesses.length.toString())}
               </p>
             </div>
           ) : (
             <div>
               <h2 style={{ fontSize: '1.6rem', margin: '0 0 6px 0', color: 'var(--color-present)' }}>
-                Yarın Tekrar Dene! 💡
+                {t.tryTomorrow}
               </h2>
               <p style={{ fontSize: '1rem', color: 'var(--text-secondary)', margin: '0 0 12px 0' }}>
-                Tüm deneme haklarını kullandın.
+                {t.tryTomorrowDesc}
               </p>
             </div>
           )}
@@ -150,11 +155,11 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
             margin: '12px 0',
             fontSize: '1.1rem'
           }}>
-            Günün Kelimesi: <strong style={{ color: 'var(--color-correct)', letterSpacing: '2px' }}>{gameState.solution}</strong>
+            {t.dailyWordReveal} <strong style={{ color: 'var(--color-correct)', letterSpacing: '2px' }}>{gameState.solution}</strong>
           </div>
 
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '16px' }}>
-            Her gün UTC 00:00'da tüm dünyadaki oyuncular için yeni bir günün kelimesi yayınlanır.
+            {t.dailyWordInfo}
           </p>
 
           <button 
@@ -162,7 +167,7 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
             onClick={resetGame}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontSize: '0.9rem' }}
           >
-            <RotateCcw size={15} /> Tahtayı Sıfırla (Pratik)
+            <RotateCcw size={15} /> {t.resetBoardPractice}
           </button>
         </div>
       )}
@@ -170,3 +175,4 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
     </div>
   );
 };
+

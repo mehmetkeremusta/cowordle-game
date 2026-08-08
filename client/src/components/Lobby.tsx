@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Play, Edit2 } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Play, Edit2, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
 import { RoomSettingsModal } from './RoomSettingsModal';
@@ -16,13 +16,19 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
   const t = translations[language];
 
+  const [viewMode, setViewMode] = useState<'MAIN' | 'PUBLIC_ROOMS'>('MAIN');
   const [nickname, setNickname] = useState(() => localStorage.getItem('wordle_nickname') || '');
   const [isNickSet, setIsNickSet] = useState(() => !!localStorage.getItem('wordle_nickname'));
   const [publicRooms, setPublicRooms] = useState<any[]>([]);
   const [isCreating, setIsCreating] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
   const [modalState, setModalState] = useState<{ isOpen: boolean; isPublic: boolean }>({ isOpen: false, isPublic: false });
+
+  // Filtreleme State'leri
+  const [selectedLangFilter, setSelectedLangFilter] = useState<'ALL' | 'TR' | 'EN'>('ALL');
+  const [selectedDurationFilter, setSelectedDurationFilter] = useState<'ALL' | number>('ALL');
 
   const toggleLanguage = () => {
     const newLang = language === 'TR' ? 'EN' : 'TR';
@@ -30,13 +36,19 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     localStorage.setItem('wordle_language', newLang);
   };
 
-  useEffect(() => {
+  const fetchPublicRooms = () => {
+    setIsRefreshing(true);
     socket.emit('get_public_rooms', (rooms: any[]) => {
-      setPublicRooms(rooms);
+      setPublicRooms(rooms || []);
+      setIsRefreshing(false);
     });
+  };
+
+  useEffect(() => {
+    fetchPublicRooms();
 
     const onPublicRoomsUpdated = (rooms: any[]) => {
-      setPublicRooms(rooms);
+      setPublicRooms(rooms || []);
     };
 
     socket.on('public_rooms_updated', onPublicRoomsUpdated);
@@ -125,6 +137,413 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     );
   }
 
+  // Filtrelenmiş Odalar
+  const filteredRooms = publicRooms.filter(room => {
+    if (selectedLangFilter !== 'ALL' && room.language !== selectedLangFilter) {
+      return false;
+    }
+    if (selectedDurationFilter !== 'ALL' && (room.roundDuration || 90) !== selectedDurationFilter) {
+      return false;
+    }
+    return true;
+  });
+
+  // --- 🌐 AÇIK ODALAR SAYFASI (Dedicated Public Rooms View) ---
+  if (viewMode === 'PUBLIC_ROOMS') {
+    return (
+      <div className="glass-card lobby-container" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+        
+        {/* Üst Bar: Geri Dön & Başlık & Yenile */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '12px' }}>
+          <button 
+            className="btn btn-secondary" 
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '0.9rem' }} 
+            onClick={() => setViewMode('MAIN')}
+          >
+            <ArrowLeft size={16} /> {t.backToMainLobby}
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Users size={20} color="var(--color-accent)" />
+            <h2 style={{ fontSize: '1.4rem', margin: 0, fontWeight: 'bold' }}>{t.publicRoomsTitle}</h2>
+            <span style={{ 
+              backgroundColor: 'rgba(59, 130, 246, 0.2)', 
+              color: 'var(--color-accent)', 
+              padding: '2px 8px', 
+              borderRadius: '12px', 
+              fontSize: '0.85rem', 
+              fontWeight: 'bold' 
+            }}>
+              {publicRooms.length}
+            </span>
+          </div>
+
+          <button
+            className="btn btn-secondary"
+            onClick={fetchPublicRooms}
+            disabled={isRefreshing}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '0.9rem' }}
+            title={t.refreshRooms}
+          >
+            <RefreshCw size={15} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
+            <span>{t.refreshRooms}</span>
+          </button>
+        </div>
+
+        {error && (
+          <div style={{ backgroundColor: 'var(--color-absent)', color: '#fff', padding: '12px', borderRadius: '8px', marginBottom: '20px' }}>
+            {error}
+          </div>
+        )}
+
+        {/* Takma Ad Hatırlatıcı / Seçici */}
+        <div style={{ marginBottom: '16px' }}>
+          {isNickSet ? (
+            <div className="nickname-display-box" style={{ 
+              display: 'inline-flex', 
+              alignItems: 'center', 
+              gap: '10px', 
+              backgroundColor: 'var(--bg-tile-empty)', 
+              padding: '8px 16px', 
+              borderRadius: '10px',
+              fontSize: '0.95rem'
+            }}>
+              <Avatar size={24} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
+              <span className="nickname-text" style={{ fontWeight: 'bold' }}>{nickname}</span>
+              <button 
+                onClick={() => setIsNickSet(false)}
+                title={t.change}
+                style={{ background: 'none', border: 'none', color: 'var(--color-accent)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', fontWeight: 'bold', padding: '2px 4px' }}
+              >
+                <Edit2 size={13} />
+                {t.change}
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', alignItems: 'center' }}>
+              <input 
+                type="text" 
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && nickname.trim()) {
+                    localStorage.setItem('wordle_nickname', nickname.trim());
+                    setIsNickSet(true);
+                    setError('');
+                  }
+                }}
+                placeholder={t.nicknamePlaceholder}
+                maxLength={15}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  border: '2px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-primary)',
+                  color: 'var(--text-primary)',
+                  fontSize: '1rem',
+                  outline: 'none',
+                  textAlign: 'center',
+                }}
+              />
+              <button 
+                className="btn btn-primary"
+                style={{ padding: '10px 16px', fontSize: '0.9rem' }}
+                onClick={() => {
+                  if (nickname.trim()) {
+                    localStorage.setItem('wordle_nickname', nickname.trim());
+                    setIsNickSet(true);
+                    setError('');
+                  } else {
+                    setError(t.errNoNick);
+                  }
+                }}
+              >
+                Tamam
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 🔍 Filtreleme Kartı (Dil & Süre Üstte, Seçenekler Altta) */}
+        <div style={{
+          marginBottom: '20px',
+          padding: '16px',
+          backgroundColor: 'var(--bg-tile-empty)',
+          borderRadius: '16px',
+          border: '1px solid var(--border-color)',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+        }}>
+          <div className="public-rooms-filter-grid">
+            {/* 1. Dil Filtresi Sütunu */}
+            <div className="public-rooms-filter-col">
+              <span style={{ 
+                fontSize: '0.85rem', 
+                color: 'var(--text-secondary)', 
+                fontWeight: 'bold', 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '6px' 
+              }}>
+                <Globe size={15} color="var(--color-accent)" />
+                {t.language}
+              </span>
+              <div style={{ 
+                display: 'grid', 
+                gridTemplateColumns: 'repeat(3, 1fr)', 
+                gap: '4px', 
+                width: '100%',
+                backgroundColor: 'var(--bg-primary)', 
+                padding: '4px', 
+                borderRadius: '10px', 
+                border: '1px solid var(--border-color)' 
+              }}>
+                {(['ALL', 'TR', 'EN'] as const).map(lang => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => setSelectedLangFilter(lang)}
+                    style={{
+                      padding: '8px 4px',
+                      borderRadius: '7px',
+                      fontSize: '0.85rem',
+                      fontWeight: 'bold',
+                      border: 'none',
+                      cursor: 'pointer',
+                      backgroundColor: selectedLangFilter === lang ? 'var(--color-primary)' : 'transparent',
+                      color: selectedLangFilter === lang ? '#fff' : 'var(--text-muted)',
+                      transition: 'all 0.15s ease',
+                      textAlign: 'center'
+                    }}
+                  >
+                    {lang === 'ALL' ? t.filterAll : lang}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Dikey Ayırıcı Çizgi */}
+            <div 
+              className="public-rooms-filter-divider" 
+              style={{
+                width: '1.5px',
+                minWidth: '1.5px',
+                backgroundColor: 'rgba(255, 255, 255, 0.25)',
+                borderRadius: '2px',
+                alignSelf: 'stretch',
+                margin: '2px 4px'
+              }}
+            />
+
+            {/* 2. Süre Filtresi Sütunu */}
+            <div className="public-rooms-filter-col">
+              <span style={{ 
+                fontSize: '0.85rem', 
+                color: 'var(--text-secondary)', 
+                fontWeight: 'bold', 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '6px' 
+              }}>
+                <Timer size={15} color="var(--color-accent)" />
+                {t.roundDuration}
+              </span>
+              <div style={{ 
+                display: 'grid', 
+                gridTemplateColumns: 'repeat(4, 1fr)', 
+                gap: '4px', 
+                width: '100%',
+                backgroundColor: 'var(--bg-primary)', 
+                padding: '4px', 
+                borderRadius: '10px', 
+                border: '1px solid var(--border-color)' 
+              }}>
+                {(['ALL', 90, 120, 150] as const).map(dur => (
+                  <button
+                    key={dur}
+                    type="button"
+                    onClick={() => setSelectedDurationFilter(dur)}
+                    style={{
+                      padding: '8px 2px',
+                      borderRadius: '7px',
+                      fontSize: '0.85rem',
+                      fontWeight: 'bold',
+                      border: 'none',
+                      cursor: 'pointer',
+                      backgroundColor: selectedDurationFilter === dur ? 'var(--color-primary)' : 'transparent',
+                      color: selectedDurationFilter === dur ? '#fff' : 'var(--text-muted)',
+                      transition: 'all 0.15s ease',
+                      textAlign: 'center'
+                    }}
+                  >
+                    {dur === 'ALL' ? t.filterAll : `${dur}s`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Açık Odalar Listesi */}
+        <div style={{ textAlign: 'left', marginBottom: '24px' }}>
+          {publicRooms.length === 0 ? (
+            <div style={{ 
+              padding: '36px 20px', 
+              backgroundColor: 'var(--bg-tile-empty)', 
+              borderRadius: '16px', 
+              textAlign: 'center', 
+              color: 'var(--text-muted)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '16px',
+              border: '1px dashed var(--border-color)'
+            }}>
+              <Globe size={40} color="var(--text-muted)" opacity={0.6} />
+              <div>
+                <p style={{ margin: '0 0 6px 0', fontSize: '1.05rem', color: 'var(--text-secondary)', fontWeight: 'bold' }}>
+                  {t.noPublicRooms}
+                </p>
+                <p style={{ margin: 0, fontSize: '0.85rem' }}>
+                  Yeni bir açık oda kurarak diğer oyuncuların sana katılmasını sağlayabilirsin.
+                </p>
+              </div>
+              <button
+                className="btn btn-primary"
+                style={{ padding: '10px 20px', display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}
+                onClick={() => handleOpenModal(true)}
+                disabled={isCreating}
+              >
+                <Globe size={18} />
+                <span>{t.publicRoom}</span>
+              </button>
+            </div>
+          ) : filteredRooms.length === 0 ? (
+            <div style={{ 
+              padding: '32px 20px', 
+              backgroundColor: 'var(--bg-tile-empty)', 
+              borderRadius: '16px', 
+              textAlign: 'center', 
+              color: 'var(--text-muted)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '12px',
+              border: '1px dashed var(--border-color)'
+            }}>
+              <Filter size={32} color="var(--text-muted)" opacity={0.6} />
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
+                {t.filterNoMatch}
+              </p>
+              <button
+                className="btn btn-secondary"
+                style={{ padding: '6px 14px', fontSize: '0.85rem' }}
+                onClick={() => {
+                  setSelectedLangFilter('ALL');
+                  setSelectedDurationFilter('ALL');
+                }}
+              >
+                {t.clearFilters}
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {filteredRooms.map(room => (
+                <div 
+                  key={room.id} 
+                  style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'center', 
+                    padding: '16px 20px', 
+                    backgroundColor: 'var(--bg-tile-empty)', 
+                    borderRadius: '14px',
+                    border: '1px solid var(--border-color)',
+                    transition: 'all 0.2s ease',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <strong style={{ fontSize: '1.15rem', color: 'var(--text-primary)', letterSpacing: '0.5px' }}>
+                        {room.id}
+                      </strong>
+                      <span style={{ 
+                        fontSize: '0.75rem', 
+                        padding: '2px 8px', 
+                        borderRadius: '6px', 
+                        backgroundColor: room.language === 'TR' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                        color: room.language === 'TR' ? '#f87171' : '#60a5fa',
+                        fontWeight: 'bold' 
+                      }}>
+                        {room.language}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span>👥 {room.playersCount}/8 {t.players}</span>
+                      <span>•</span>
+                      <span>⏱️ {room.roundDuration || 90} {t.seconds}</span>
+                    </div>
+                  </div>
+                  <button 
+                    className="btn btn-primary"
+                    style={{ padding: '10px 20px', fontSize: '0.95rem', fontWeight: 'bold' }}
+                    onClick={() => handleJoinRoom(room.id)}
+                    disabled={room.playersCount >= 8}
+                  >
+                    {room.playersCount >= 8 ? 'Dolu' : t.join}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Koda Göre Katıl (Hızlı Giriş) */}
+        <div style={{ textAlign: 'left', marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--border-color)' }}>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '1rem', color: 'var(--text-secondary)' }}>
+            <Plus size={18} />
+            <span>{t.joinByCode}</span>
+          </h3>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <input 
+              type="text" 
+              value={joinCode}
+              onChange={(e) => {
+                let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                if (val.length > 3) {
+                  val = val.slice(0, 3) + '-' + val.slice(3, 6);
+                }
+                setJoinCode(val);
+              }}
+              placeholder={t.joinByCodePlaceholder}
+              maxLength={7}
+              style={{
+                flex: 1,
+                padding: '10px 14px',
+                borderRadius: '8px',
+                border: '2px solid var(--border-color)',
+                backgroundColor: 'var(--bg-primary)',
+                color: 'var(--text-primary)',
+                fontSize: '1rem',
+                outline: 'none',
+                textTransform: 'uppercase'
+              }}
+            />
+            <button 
+              className="btn btn-primary"
+              style={{ padding: '10px 20px' }}
+              onClick={() => handleJoinRoom(joinCode)}
+            >
+              {t.join}
+            </button>
+          </div>
+        </div>
+
+      </div>
+    );
+  }
+
+  // --- 🏠 ANA LOBİ EKRANI (Main Lobby View) ---
   return (
     <div className="glass-card lobby-container" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
       <button
@@ -167,19 +586,20 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
 
       <div style={{ marginBottom: '32px' }}>
         {isNickSet ? (
-          <div style={{ 
+          <div className="nickname-display-box" style={{ 
             display: 'inline-flex', 
             alignItems: 'center', 
             gap: '12px', 
             backgroundColor: 'var(--bg-tile-empty)', 
             padding: '12px 24px', 
             borderRadius: '12px',
-            margin: '0 auto'
+            margin: '0 auto',
+            maxWidth: '100%'
           }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               <Avatar size={32} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
             </div>
-            <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{nickname}</span>
+            <span className="nickname-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{nickname}</span>
             <button 
               onClick={() => setIsNickSet(false)}
               title={t.change}
@@ -188,14 +608,15 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                 border: 'none', 
                 color: 'var(--color-accent)', 
                 cursor: 'pointer', 
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontSize: '0.9rem',
-                fontWeight: 'bold',
-                padding: '4px 8px',
-                opacity: 0.8,
-                transition: 'opacity 0.2s'
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '4px', 
+                fontSize: '0.9rem', 
+                fontWeight: 'bold', 
+                padding: '4px 8px', 
+                opacity: 0.8, 
+                transition: 'opacity 0.2s', 
+                flexShrink: 0 
               }}
               onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
               onMouseLeave={(e) => e.currentTarget.style.opacity = '0.8'}
@@ -270,11 +691,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
         )}
       </div>
 
-      {/* Removed Language and Duration Selectors */}
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '32px' }}>
+      {/* Oda Kurma Kartları */}
+      <div className="room-create-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
         <button 
-          className="btn"
+          className="btn room-create-btn"
           style={{ 
             padding: '24px 16px', 
             display: 'flex', 
@@ -307,7 +727,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
         </button>
         
         <button 
-          className="btn"
+          className="btn room-create-btn"
           style={{ 
             padding: '24px 16px', 
             display: 'flex', 
@@ -340,84 +760,76 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
         </button>
       </div>
 
-      <div style={{ textAlign: 'left', marginTop: '48px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <Users size={24} color="var(--color-accent)" />
-          <h3 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>{t.publicRoomsTitle || 'Açık Odalar'}</h3>
-        </div>
-        
-        {publicRooms.length === 0 ? (
-          <div style={{ 
-            textAlign: 'center', 
-            padding: '48px 24px', 
-            backgroundColor: 'var(--bg-secondary)', 
-            borderRadius: '16px',
-            border: '2px dashed var(--border-color)',
-            color: 'var(--text-muted)'
-          }}>
-            <p style={{ margin: 0, fontSize: '1.1rem' }}>{t.noPublicRooms}</p>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
-            {publicRooms.map(room => (
-              <div 
-                key={room.id}
-                style={{
-                  padding: '20px',
-                  backgroundColor: 'var(--bg-secondary)',
-                  borderRadius: '16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px',
-                  border: '1px solid var(--border-color)',
-                  transition: 'transform 0.2s, box-shadow 0.2s'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.12)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = 'none';
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '1.2rem', fontWeight: 'bold', fontFamily: 'monospace', color: 'var(--color-accent)' }}>
-                    {room.id}
-                  </span>
-                  <span style={{ 
-                    padding: '4px 12px', 
-                    borderRadius: '20px', 
-                    backgroundColor: 'rgba(99, 102, 241, 0.1)', 
-                    color: 'var(--color-accent)',
-                    fontWeight: 'bold',
-                    fontSize: '0.9rem'
-                  }}>
-                    {room.playerCount}/8
-                  </span>
-                </div>
-                
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-secondary)' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Globe size={16} />
-                    {room.language === 'TR' ? 'Türkçe' : 'English'}
-                  </span>
-                  <span>{room.hostName}</span>
-                </div>
-                
-                <button 
-                  className="btn btn-primary"
-                  style={{ width: '100%', padding: '12px' }}
-                  onClick={() => handleJoinRoom(room.id)}
-                >
-                  {t.join || 'Katıl'}
-                </button>
+      {/* 🚀 Oda Kur Kartlarının Altında: Açık Odalar Sayfasına Geçiş Butonu */}
+      <div style={{ marginBottom: '24px' }}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setViewMode('PUBLIC_ROOMS')}
+          style={{
+            width: '100%',
+            padding: '16px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: 'var(--bg-tile-empty)',
+            border: '1px solid var(--border-color)',
+            borderRadius: '14px',
+            color: 'var(--text-primary)',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = 'var(--color-accent)';
+            e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.1)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = 'var(--border-color)';
+            e.currentTarget.style.backgroundColor = 'var(--bg-tile-empty)';
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '10px',
+              backgroundColor: 'rgba(59, 130, 246, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--color-accent)'
+            }}>
+              <Users size={22} />
+            </div>
+            <div style={{ textAlign: 'left' }}>
+              <div style={{ fontWeight: 'bold', fontSize: '1.05rem' }}>{t.viewPublicRooms}</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                {publicRooms.length > 0
+                  ? t.activeRoomsCount.replace('{count}', publicRooms.length.toString())
+                  : t.noPublicRooms}
               </div>
-            ))}
+            </div>
           </div>
-        )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {publicRooms.length > 0 && (
+              <span style={{
+                backgroundColor: 'var(--color-correct)',
+                color: '#fff',
+                padding: '3px 10px',
+                borderRadius: '12px',
+                fontSize: '0.8rem',
+                fontWeight: 'bold'
+              }}>
+                {publicRooms.length}
+              </span>
+            )}
+            <ChevronRight size={20} color="var(--text-muted)" />
+          </div>
+        </button>
       </div>
 
+      {/* Koda Göre Katıl */}
       <div style={{ textAlign: 'left', marginBottom: '32px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
           <Plus size={20} />

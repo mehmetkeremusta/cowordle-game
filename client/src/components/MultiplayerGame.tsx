@@ -6,7 +6,8 @@ import { Keyboard } from './Keyboard';
 import { MiniBoard } from './MiniBoard';
 import Leaderboard from './Leaderboard';
 import RoundResults from './RoundResults';
-import { LogOut, Timer, Flame, Trophy, Play } from 'lucide-react';
+import { FinalScoreboard } from './FinalScoreboard';
+import { LogOut, Timer, Flame, Play } from 'lucide-react';
 import { playPopSound, playShakeSound, playWinSound, playFlipSound, playTickSound } from '../services/audio';
 import { TileColor } from '../types';
 import { translations, Language } from '../utils/translations';
@@ -34,7 +35,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [showScores, setShowScores] = useState(false);
 
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
-  const t = translations[uiLanguage] || translations['TR'];
+  const effectiveLang = (room.language || uiLanguage) as Language;
+  const t = translations[effectiveLang] || translations['TR'];
 
   // Prop güncellenirse state'e yansıt
   useEffect(() => {
@@ -275,7 +277,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 </span>
               )}
             </div>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{t.roomPrefix} {room.id} ({room.language}) • Tur {room.currentRound}/5</span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{t.roomPrefix} {room.id} ({room.language}) • {t.round} {room.currentRound}/5</span>
           </div>
 
           {/* 90s Canlı Zamanlayıcı */}
@@ -319,8 +321,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           }}>
             <p style={{ margin: 0, color: 'var(--text-primary)', fontWeight: 600 }}>
               {currentPlayer?.isHost 
-                ? 'Oyuncular hazır olduğunda 1. Turu başlatabilirsiniz.' 
-                : 'Oda kurucusunun (Host) 1. Turu başlatması bekleniyor...'}
+                ? t.hostReadyPrompt 
+                : t.guestWaitingPrompt}
             </p>
             {currentPlayer?.isHost && (
               <button 
@@ -328,50 +330,25 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 onClick={handleStartGame}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', fontSize: '1rem' }}
               >
-                <Play size={18} /> Oyunu Başlat (1. Tur)
+                <Play size={18} /> {t.startGameRound1}
               </button>
             )}
           </div>
         )}
 
-        {/* Oyun Sonu / Tur Sonu veya Aktif Tahta */}
-        {room.status === 'ROUND_END' || room.status === 'GAME_OVER' ? (
+        {/* Oyun Sonu (5 Tur Tamamlandı: GAME_OVER) -> FinalScoreboard / Ara Tur Sonu -> RoundResults */}
+        {room.status === 'GAME_OVER' ? (
+          <FinalScoreboard
+            players={Object.values(room.players || {})}
+            currentPlayerId={player.id}
+            solution={revealedWord || room.targetWord || ''}
+            isHost={!!currentPlayer?.isHost}
+            onPlayAgain={handleStartGame}
+            onLeaveRoom={handleLeave}
+            language={effectiveLang}
+          />
+        ) : room.status === 'ROUND_END' ? (
           <div style={{ width: '100%' }}>
-            {room.status === 'GAME_OVER' && (
-              <div style={{
-                textAlign: 'center',
-                padding: '16px',
-                marginBottom: '16px',
-                borderRadius: '12px',
-                backgroundColor: 'rgba(250, 204, 21, 0.1)',
-                border: '1px solid rgba(250, 204, 21, 0.4)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '12px'
-              }}>
-                <Trophy size={36} color="#FACC15" style={{ margin: '0 auto' }} />
-                <div>
-                  <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 4px 0' }}>🏆 Maç Tamamlandı!</h2>
-                  <p style={{ color: 'var(--text-muted)', margin: 0 }}>En çok puanı toplayan şampiyon oldu!</p>
-                </div>
-                <button
-                  className="btn btn-primary"
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px' }}
-                  onClick={() => {
-                    const sorted = Object.values(room.players).sort((a: any, b: any) => b.score - a.score) as any[];
-                    const lines = sorted.map((p, i) => `${i === 0 ? '🏆' : i === 1 ? '🥈' : i === 2 ? '🥉' : '👤'} ${p.nickname}: ${p.score} Puan`);
-                    const text = `CoWordle - Maç Sonucu!\n\n${lines.join('\n')}\n\nOynamak için: cowordle.com`;
-                    navigator.clipboard.writeText(text);
-                    // Could add a toast here, but simple alert or button text change works too
-                    alert(t.copied || 'Sonuç kopyalandı!');
-                  }}
-                >
-                  Sonuçları Kopyala
-                </button>
-              </div>
-            )}
-
             <RoundResults 
               players={Object.values(room.players)}
               solution={revealedWord || room.targetWord || 'KALEM'}
@@ -451,41 +428,49 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         )}
       </div>
       
-      {/* Sağ Panel: Rakiplerin Canlı 6x5 MiniBoard Matrisleri */}
-      <div className="panel-right" style={{ flex: '1', minWidth: '220px', maxWidth: window.innerWidth < 768 ? '100%' : '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <h3 style={{ 
-          borderBottom: '1px solid var(--border-color)', 
-          paddingBottom: '8px', 
-          margin: 0,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
-          <Flame size={20} color="#F43F5E" /> {t.opponents} ({opponents.length})
-        </h3>
-        {opponents.length === 0 ? (
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', padding: '16px', textAlign: 'center' }}>
-            {t.waitingOpponent}
-          </div>
-        ) : (
-          <div style={{ 
-            display: 'flex', 
-            flexWrap: window.innerWidth < 768 ? 'nowrap' : 'wrap', 
-            gap: '16px', 
-            justifyContent: window.innerWidth < 768 ? 'flex-start' : 'center',
-            overflowX: window.innerWidth < 768 ? 'auto' : 'visible',
-            paddingBottom: window.innerWidth < 768 ? '8px' : '0'
-          }}>
-            {opponents.map((opp: any) => (
-              <MiniBoard 
-                key={opp.id} 
-                player={opp} 
-                reaction={reactions[opp.id]}
-                isHost={opp.isHost}
-                showScoreAnimation={showScores}
-              />
-            ))}
-          </div>
+      {/* Sağ Panel: Rakiplerin Canlı 6x5 MiniBoard Matrisleri / Dengeleyici Spacer */}
+      <div 
+        className={`panel-right ${opponents.length === 0 ? 'panel-empty' : ''}`} 
+        style={{ 
+          flex: '1', 
+          minWidth: '220px', 
+          maxWidth: window.innerWidth < 768 ? '100%' : '300px', 
+          display: 'flex', 
+          flexDirection: 'column', 
+          gap: '16px' 
+        }}
+      >
+        {opponents.length > 0 && (
+          <>
+            <h3 style={{ 
+              borderBottom: '1px solid var(--border-color)', 
+              paddingBottom: '8px', 
+              margin: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}>
+              <Flame size={20} color="#F43F5E" /> {t.opponents} ({opponents.length})
+            </h3>
+            <div style={{ 
+              display: 'flex', 
+              flexWrap: window.innerWidth < 768 ? 'nowrap' : 'wrap', 
+              gap: '16px', 
+              justifyContent: window.innerWidth < 768 ? 'flex-start' : 'center',
+              overflowX: window.innerWidth < 768 ? 'auto' : 'visible',
+              paddingBottom: window.innerWidth < 768 ? '8px' : '0'
+            }}>
+              {opponents.map((opp: any) => (
+                <MiniBoard 
+                  key={opp.id} 
+                  player={opp} 
+                  reaction={reactions[opp.id]}
+                  isHost={opp.isHost}
+                  showScoreAnimation={showScores}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
 

@@ -208,18 +208,26 @@ export class RoomManager {
 
     this.clearTimer(roomId);
 
-    // Yeni tur ayarları
+    // Yeni tur veya Yeni Maç ayarları
+    const isNewMatch = room.status === 'GAME_OVER' || room.currentRound >= 5;
     room.status = 'PLAYING';
-    room.currentRound += 1;
+    if (isNewMatch) {
+      room.currentRound = 1;
+    } else {
+      room.currentRound += 1;
+    }
     room.targetWord = this.dictionaryEngine.getRandomTargetWord(room.language);
     room.roundStartTime = Date.now();
     room.timeRemaining = room.roundDuration || 90;
     room.lastActivity = Date.now();
 
-    console.log(`[RoomManager] 🎮 Round ${room.currentRound} started for room ${roomId}. Secret Target: [HIDDEN]`);
+    console.log(`[RoomManager] 🎮 ${isNewMatch ? 'New Match Round 1' : `Round ${room.currentRound}`} started for room ${roomId}. Secret Target: [HIDDEN]`);
 
-    // Oyuncu tur durumlarını sıfırla
+    // Oyuncu tur durumlarını sıfırla (yeni maçsa toplam puanı da sıfırla)
     for (const p of room.players.values()) {
+      if (isNewMatch) {
+        p.score = 0;
+      }
       p.hasSolved = false;
       p.finishTimestamp = null;
       p.attemptsCount = 0;

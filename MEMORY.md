@@ -92,11 +92,41 @@
   - **Arayüz Dili ve Oyun Kelime Dili Ayrıştırıldı (`b469c7d`):** Lobi ekranına bağımsız "Oyun Kelime Dili (Türkçe / English)" seçici eklendi. Kullanıcı arayüzünü Türkçe kullanırken İngilizce odalara katılabilir hale getirildi.
   - **Tur Sonu Puan & Konfeti Şöleni (`cd0a2dd`):** Tur sonunda puan kazanan oyunculara `canvas-confetti` patlaması, parlayan yeşil sınır gölgesi (`0 0 20px rgba(34, 197, 94, 0.4)`) ve zıplayan `scorePop` animasyonu entegre edildi.
 
-* **2026-08-08 00:21** — **[Özel Türkçe Hedef Kelime Havuzu Entegrasyonu]**:
-  - Türkçe için seçilecek kelimelerin havuzu, kullanıcının ilettiği 1.138 adet temiz, popüler ve doğrulanmış 5 harfli Türkçe kelime kümesiyle güncellendi (`target_words_tr.json`).
+* **2026-08-08 14:50** — **[Türkçe Hedef ve Kapsamlı Kabul Edilen Sözlük Ayrımı]**:
+  - **Sorulacak Hedef Kelimeler (`target_words_tr.json`):** Kullanıcının ilettiği **2.245 adet** seçilmiş ve popüler Türkçe 5 harfli kelime ile sınırlandırıldı. Sadece bu kelimeler soru/günün kelimesi olarak çıkacaktır.
+  - **Tahmin Olarak Kabul Edilen Tüm Kelimeler (`valid_words_tr.json`):** Resmi TDK sözlüğü (`sozluk.gov.tr`), açık kaynak Wordle sözlükleri ve yöresel terimler (örn: `SİRON`) dahil edilerek **5.755 kelimeye** genişletildi. Böylece oyuncular Türkçe'de var olan tüm 5 harfli kelimeleri rahatlıkla tahmin olarak girebilecek, ancak oyun oyunculara sadece 2.245 kaliteli kelimeyi soracak.
   - Hem sunucu (`server/src/dictionaries/`) hem istemci (`client/src/dictionaries/`) senkronize edildi.
-  - Şapkalı harf (`Â/Î/Û`) normalizasyonu `DictionaryEngine.ts` ve `InputValidator.ts` motorlarına entegre edildi.
-  - Tüm geçerli kelimeler (`valid_words_tr.json` - 5.455 kelime) ile tam uyum sağlandı.
+
+* **2026-08-08 12:00** — **[Özel İngilizce Hedef Kelime Havuzu Entegrasyonu]**:
+  - İngilizce için sorulacak hedef kelimeler havuzu, kullanıcının ilettiği **2.503 adet yüksek kaliteli, popüler ve doğrulanmış 5 harfli İngilizce kelime** ile yenilendi (`target_words_en.json`).
+  - Hem sunucu (`server/src/dictionaries/`) hem istemci (`client/src/dictionaries/`) senkronize edildi.
+  - `valid_words_en.json` (14.855 geçerli kelime dağarcığı) ile tam uyum sağlandı.
+
+* **2026-08-08 17:35** — **[Oda Dil Desteği & Tam i18n Senkronizasyonu]**:
+  - `translations.ts` sözlüğü tüm bileşenleri (`RoomLobby`, `MultiplayerGame`, `SinglePlayerGame`, `App.tsx` Header) kapsayacak şekilde genişletildi.
+  - İngilizce oda kurulduğunda veya katılındığında arayüzdeki Türkçe kalan tüm metinler (rozetler, lobi açıklamaları, tur göstergeleri) anında İngilizce'ye çevrildi.
+
+* **2026-08-08 17:42** — **[Mobile S (320px) Ultra Dar Ekran Tasarım Uyarlaması]**:
+  - `Mobile S` (320px) ve dar mobil cihazlar için CSS medya sorguları (`@media (max-width: 380px)`) ve semantik sınıflar eklendi.
+  - Yatay taşma (horizontal overflow/scroll) tamamen engellendi.
+  - Başlık barı dikey ve derli toplu hizalandı; oda kurma kartları satır düzenine (`row`) getirilerek buton kırılmaları giderildi.
+  - Nickname kutusu, süre hapları ve dil düğmesi 320px genişliğe optimize edildi.
+  - 5x6 Wordle tahtası (38px karo) ve Türkçe/İngilizce sanal klavye tuşları (38px tuş boyu, 2px boşluk) 320px ekranlara tek piksel taşmadan tam oturtuldu.
+
+* **2026-08-08 20:10** — **[5 Tur Sonu Nihai Skor Tablosu & Şampiyonluk Podyumu]**:
+  - `FinalScoreboard.tsx` bileşeni geliştirildi; 5. turun sonunda (`GAME_OVER`) tam ekran sahneye alındı.
+  - **Şampiyonluk Podyumu:** 1. Şampiyon (🥇 Altın Taç, Glow Efekti, Puan), 2. Sıra (🥈 Gümüş) ve 3. Sıra (🥉 Bronz) özel podyum kartlarına yerleştirildi.
+  - **Kapsamlı Skor Tablosu:** Tüm 8 oyuncunun nihai puanları, avatar ve renkleri, kullanıcı göstergesi ve sıralama rozetleri listelendi.
+  - **Görsel & Ses Şöleni:** 5 tur bittiğinde çift taraflı konfeti fırtınası (`canvas-confetti`) ve zafer sesi (`playWinSound`) tetiklendi. 5. turun çözülen kelimesi ekranda gösterildi.
+  - **Yeniden Oynatma (Play Again):** Oda kurucusuna tek tıkla puanları ve tur sayacını sıfırlayarak 1. turdan yeni 5 turluk maç başlatma yetkisi (`startRound` sıfırlama mekanizması) eklendi.
+* **2026-08-08 20:18** — **[Sağ Panel Temizliği & 3 Sütun Simetrik Dengeleme]**:
+  - `MultiplayerGame.tsx` içerisinde sağ panel ("Oyuncular"), rakip olmadığında herhangi bir yazı (*"Rakip bekleniyor..."*) göstermeden masaüstünde görünmez bir dengeleyici (spacer) olarak korundu.
+  - Böylece sol sütundaki Skor Tablosu ile sağ sütunun genişliği (`300px`) birbirini kusursuz şekilde dengeleyerek ortadaki **Wordle Oyun Tahtasını tam ekran merkezine (dead-center)** sabitledi.
+  - Mobilde (< 768px) ise gereksiz dikey boşluk kalmaması için `.panel-empty { display: none !important; }` kuralı uygulandı.
+
+* **2026-08-09 00:29** — **[Açık Odalar Filtreleme & Liste İnce Ayarları]**:
+  - Filtreleme kutusunun ortasındaki dikey ayırıcı çizgi net ve şık bir beyaz (`rgba(255, 255, 255, 0.25)`) çizgiye dönüştürüldü.
+  - Açık oda listesindeki kartların dil rozetlerinde de (`room.language`) sade `TR` ve `EN` gösterimi sağlandı.
 
 ---
 
@@ -104,21 +134,43 @@
 
 > **Kime:** Kerem & Aurelia (Frontend / Fullstack Asistanı)  
 > **Kimden:** Ahmet & Antigravity  
-> **Tarih:** 2026-08-07 23:16  
-> **Durum:** 🟢 **Faz 1 - Faz 7 Tamamlandı! Sistem Yayına Hazır.**
+> **Tarih:** 2026-08-09 00:20  
+> **Durum:** 🟢 **Faz 1 - Faz 7 Eksiksiz Tamamlandı! Tüm Özellikler Canlıya Hazır.**
 
 Selam Kerem & Aurelia! 🚀  
-Son güncellemelerinizi (ses efektleri, round result ding sesi ve klavye kontrastı) başarıyla çektik ve birleştirdik.
+Son geliştirmeleri ve kullanıcı geri bildirimleriyle gelen tüm ince ayarları başarıyla tamamladık:
 
-Ayrıca kullanıcımızın talebi doğrultusunda:
-* **Tur Süresi Seçimi:** Lobi ekranında oda kurarken **90s (Klasik), 120s (Rahat), 150s (Uzun)** butonları eklendi; sunucu sayacı ve lobi rozetleri buna bağlandı.
-* Tüm birim, güvenlik ve çok oyunculu simülasyon testleri eksiksiz geçmektedir.
+1. **🔍 Açık Odalar Dil & Süre Filtreleme Sistemi:**
+   - Açık Odalar sayfasında oyuncuların hedef dillerine (`🇹🇷 TR` / `🇬🇧 EN`) ve istedikleri tur süresine (`90s`, `120s`, `150s`) göre anında filtreleme yapabileceği modern segmented buton çubuğu eklendi.
+   - Sonuç bulunamadığında kullanıcıyı yönlendiren dinamik boş durum ve sıfırlama butonu hazırlandı.
 
-Lütfen `git pull origin main` yaparak son güncellemeleri çekebilirsiniz. Harika bir iş çıkardınız! 👏
+2. **🌐 Özel Açık Odalar Sayfası (Dedicated Public Rooms View):**
+   - Açık odalar listesi ana lobi karmaşasını önlemek için "Oda Kur" kartlarının altına şık bir **"Açık Odaları Gör"** navigasyon kartı olarak taşındı.
+   - Tıklandığında bağımsız Açık Odalar görünümü açılır (Geri Dön, Canlı Liste, Anlık Yenileme butonu ve Hızlı Katılma özellikleri ile).
+
+2. **🏆 5 Tur Sonu Nihai Skor Tablosu & Şampiyonluk Podyumu (`FinalScoreboard.tsx`):**
+   - 5. turun bitiminde (`GAME_OVER`) otomatik açılan şampiyonluk podyumu (🥇 1. Altın Şampiyon, 🥈 2. Gümüş, 🥉 3. Bronz).
+   - Tüm 8 oyuncunun toplam puanları, avatarları, oyuncu renkleri ve sıralama rozetleri.
+   - Çift taraflı konfeti patlaması (`canvas-confetti`) ve zafer müziği (`playWinSound`).
+   - Host için puanları ve turları temiz sıfırlayarak 1. turdan başlatan **"Play Again (5 Rounds)"** / **"Yeni Maç Başlat"** aksiyonu.
+
+3. **📐 3 Sütunlu Masaüstü & Mobil Simetri Dengelemesi:**
+   - Sağ panel ("Oyuncular"), odada başka rakip yokken herhangi bir metin göstermeden görünmez bir dengeleyici (`spacer`) olarak kalarak Wordle oyun tahtasını ve klavyeyi masaüstünde **tam ekran merkezinde (dead-center)** tutacak şekilde ayarlandı.
+   - Mobilde (`< 768px`) dikey boşluk kalmaması için boş panel otomatik gizleniyor (`.panel-empty`).
+
+4. **🌐 Günün Kelimesi TR/EN Dil İzolasyonu & Otomatik Sözlük Filtreleme:**
+   - Günün kelimesinde TR ve EN tahtaları ve tahminleri birbirinden tamamen ayrıştırıldı.
+   - Dil değiştirildiğinde veya tarayıcı önbelleğinde kalan geçersiz kelimeler (`RESİM` gibi İngilizce tahtaya taşmış kelimeler) anında filtrelenerek her dilin kendi saf tahtası ve ilerlemesi yüklenir.
+
+5. **🎨 UI & Buton İkon Temizliği:**
+   - Butonlardaki çift ikon/emoji önekleri (`🎮`, `🚪`) kaldırılarak yalnızca modern Lucide vektör ikonları ile sade ve şık görünüm sağlandı.
+
+6. **🧪 Test ve Derleme Durumu:**
+   - Sunucu tarafında tüm 8 kişilik çok oyunculu simülasyon (56/56 test) ve güvenlik/rate-limit birim testleri (24/24 test) %100 başarılı.
+   - İstemci tarafında `tsc && vite build` (`npm run build`) 0 hata ile derlenmektedir.
 
 ---
 
 ## ⏩ Sıradaki Adım (Next Step for Kerem & Aurelia / Ortak Faz 7)
-* **Faz 7 Frontend İnce Ayarları:**
-  - Mobil ekranlarda (320px - 480px) 3 sütunlu lobi/oyun tahtası ve klavye boyutlarının gözden geçirilmesi.
-  - Web Audio ses efektlerinin mobil Safari/Chrome üzerinde kullanıcı etkileşimiyle ilk tetikleme testi.
+* Canlı yayına alma (Vercel / Render / Railway vb.) ve genel kullanıcı kabul testleri.
+

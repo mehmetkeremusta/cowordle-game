@@ -30,7 +30,7 @@ export const Row: React.FC<RowProps> = ({
 
   return (
     <div
-      className={isInvalid ? 'animate-shake' : ''}
+      className={`board-row ${isInvalid ? 'animate-shake' : ''}`}
       style={{
         display: 'flex',
         gap: '6px',

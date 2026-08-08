@@ -12,43 +12,63 @@ interface UseWordleConfig {
   language?: 'EN' | 'TR';
 }
 
+const loadSavedState = (key: string | null | undefined, target: string, language: 'EN' | 'TR'): GameState => {
+  if (key) {
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.solution === target && Array.isArray(parsed.guesses)) {
+          // Sanitize guesses: filter out any guess that is not a valid word in this language
+          const validGuesses = parsed.guesses.filter((g: any) => typeof g === 'string' && isValidWord(g, language));
+          const normalizedTarget = normalizeWord(target, language);
+          const isWon = validGuesses.some((g: string) => normalizeWord(g, language) === normalizedTarget);
+          const isLost = validGuesses.length >= MAX_GUESSES && !isWon;
+          return {
+            guesses: validGuesses,
+            currentGuess: typeof parsed.currentGuess === 'string' ? parsed.currentGuess : '',
+            isGameOver: isWon || isLost,
+            isGameWon: isWon,
+            solution: target,
+          };
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+  }
+  return {
+    guesses: [],
+    currentGuess: '',
+    isGameOver: false,
+    isGameWon: false,
+    solution: target,
+  };
+};
+
 export const useWordle = (config?: UseWordleConfig) => {
   const language = config?.language || 'TR';
   const todayKey = getDailyDateKey(language);
   const storageKey = config?.storageKey !== undefined ? config.storageKey : todayKey;
   const solutionWord = config?.targetWord || getDailyWord(language);
 
-  const [gameState, setGameState] = useState<GameState>(() => {
-    if (storageKey) {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (parsed.solution === solutionWord) {
-            return parsed;
-          }
-        } catch (e) {
-          // ignore
-        }
-      }
-    }
-    return {
-      guesses: [],
-      currentGuess: '',
-      isGameOver: false,
-      isGameWon: false,
-      solution: solutionWord,
-    };
-  });
-
+  const [gameState, setGameState] = useState<GameState>(() => loadSavedState(storageKey, solutionWord, language));
   const [invalidRow, setInvalidRow] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Sync state whenever language, solutionWord or storageKey changes (e.g. TR <-> EN switch)
   useEffect(() => {
-    if (storageKey) {
+    setGameState(loadSavedState(storageKey, solutionWord, language));
+    setInvalidRow(null);
+    setErrorMessage(null);
+  }, [storageKey, solutionWord, language]);
+
+  // Persist current state only when it corresponds to the current storageKey & solution
+  useEffect(() => {
+    if (storageKey && gameState.solution === solutionWord) {
       localStorage.setItem(storageKey, JSON.stringify(gameState));
     }
-  }, [gameState, storageKey]);
+  }, [gameState, storageKey, solutionWord]);
 
   const evaluateGuessFn = useCallback((guess: string, solution: string): TileColor[] => {
     return evaluateGuess(guess, solution, language);
