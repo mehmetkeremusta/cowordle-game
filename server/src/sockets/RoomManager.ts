@@ -50,6 +50,7 @@ export class RoomManager {
       isHost: true,
       color,
       matrix: Array.from({ length: 6 }, () => Array(5).fill('empty')),
+      guessedWords: [],
     };
 
     const room: Room = {
@@ -98,6 +99,7 @@ export class RoomManager {
       isHost: false,
       color,
       matrix: Array.from({ length: 6 }, () => Array(5).fill('empty')),
+      guessedWords: [],
     };
 
     room.players.set(socketId, player);
@@ -222,6 +224,7 @@ export class RoomManager {
       p.attemptsCount = 0;
       p.roundScore = 0;
       p.matrix = Array.from({ length: 6 }, () => Array(5).fill('empty'));
+      p.guessedWords = [];
     }
 
     // 90 saniyelik senkron sayaç başlat
@@ -271,6 +274,7 @@ export class RoomManager {
 
     // Matrisi ve deneme sayısını güncelle
     player.matrix[rowIndex] = validation.colors;
+    player.guessedWords[rowIndex] = guessWord;
     player.attemptsCount = rowIndex + 1;
     room.lastActivity = Date.now();
 
@@ -323,31 +327,48 @@ export class RoomManager {
 
     this.clearTimer(roomId);
 
-    // AGENTS.md Puanlama Algoritması:
-    // 1. Kriter: Daha az denemede doğru tahmin eden (attemptsCount)
-    // 2. Kriter: Deneme sayısı eşitse daha erken tamamlayan (finishTimestamp)
-    // Tur Puan Dağılımı: 1.: 100p, 2.: 75p, 3.: 50p, 4.+: 25p, bilemeyen: 0p
-    const solvedPlayers = Array.from(room.players.values())
-      .filter(p => p.hasSolved)
-      .sort((a, b) => {
-        if (a.attemptsCount !== b.attemptsCount) {
-          return a.attemptsCount - b.attemptsCount;
-        }
-        return (a.finishTimestamp || 0) - (b.finishTimestamp || 0);
-      });
+    // YENİ PUANLAMA ALGORİTMASI
+    // 1. Kelimeyi Bilenler: Base (40) + Attempt Bonus (max 30) + Time Bonus (max 30)
+    // 2. Bilemeyenler: Yeşil Harf (5) + Sarı Harf (2)
 
-    const pointsTable = [100, 75, 50, 25];
-
-    solvedPlayers.forEach((player, rank) => {
-      const awardedPoints = rank < pointsTable.length ? pointsTable[rank] : 25;
-      player.roundScore = awardedPoints;
-      player.score += awardedPoints;
-    });
-
-    // Bilemeyen oyuncular
     for (const p of room.players.values()) {
-      if (!p.hasSolved) {
-        p.roundScore = 0;
+      if (p.hasSolved) {
+        const base = 40;
+        const attemptBonus = Math.max(0, (6 - p.attemptsCount + 1) * 5); 
+        
+        const timeTakenMs = (p.finishTimestamp || Date.now()) - room.roundStartTime;
+        const timeTakenSec = Math.floor(timeTakenMs / 1000);
+        const timeRemainingSec = Math.max(0, room.roundDuration - timeTakenSec);
+        const timeBonus = Math.round((timeRemainingSec / room.roundDuration) * 30);
+        
+        const awardedPoints = base + attemptBonus + timeBonus;
+        p.roundScore = awardedPoints;
+        p.score += awardedPoints;
+      } else {
+        const foundGreens = new Set<number>(); // Doğru bilinen pozisyon indeksleri
+        const foundYellows = new Set<string>(); // Doğru bilinen ama yeri yanlış olan harfler
+
+        for (let i = 0; i < p.attemptsCount; i++) {
+          const guess = p.guessedWords[i];
+          const colors = p.matrix[i];
+          
+          if (!guess || !colors) continue;
+          
+          for (let j = 0; j < 5; j++) {
+            if (colors[j] === 'correct') {
+              foundGreens.add(j);
+            } else if (colors[j] === 'present') {
+              foundYellows.add(guess[j]);
+            }
+          }
+        }
+
+        const greenPoints = foundGreens.size * 5;
+        const yellowPoints = foundYellows.size * 2;
+        
+        const awardedPoints = greenPoints + yellowPoints;
+        p.roundScore = awardedPoints;
+        p.score += awardedPoints;
       }
     }
 
@@ -418,7 +439,8 @@ export class RoomManager {
         finishTimestamp: val.finishTimestamp,
         isHost: val.isHost,
         color: val.color,
-        matrix: val.matrix
+        matrix: val.matrix,
+        guessedWords: val.guessedWords
       };
     }
 
