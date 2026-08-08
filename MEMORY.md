@@ -169,7 +169,10 @@ Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGu
 7. **🎨 UI & Buton İkon Temizliği:**
    - Butonlardaki çift ikon/emoji önekleri (`🎮`, `🚪`) kaldırılarak yalnızca modern Lucide vektör ikonları ile sade ve şık görünüm sağlandı.
 
-8. **🧪 Test ve Derleme Durumu:**
+8. **🌐 Tam i18n Çoklu Dil Desteği:**
+   - Takma ad değiştirme kutusu başlığı ("Oyuna Başlamak İçin Takma Adını Gir" / "Enter Your Nickname to Play"), "Kaydet / Save" butonu ve `RoomSettingsModal` (Oda Kurma Ayarları penceresi) seçili aktif arayüz diline (TR/EN) %100 duyarlı hale getirildi.
+
+9. **🧪 Test ve Derleme Durumu:**
    - Sunucu tarafında tüm 8 kişilik çok oyunculu simülasyon ve güvenlik birim testleri %100 başarılı.
    - İstemci tarafında `tsc && vite build` (`npm run build`) 0 hata ile derlenmektedir.
 
