@@ -1,14 +1,25 @@
 import React, { useState } from 'react';
 import { X, Globe, Lock, Timer, Hash } from 'lucide-react';
+import { translations, Language } from '../utils/translations';
+
 interface RoomSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isPublic: boolean;
   onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number }) => void;
   isCreating: boolean;
+  uiLanguage?: Language;
 }
 
-export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, onClose, isPublic, onCreate, isCreating }) => {
+export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ 
+  isOpen, 
+  onClose, 
+  isPublic, 
+  onCreate, 
+  isCreating,
+  uiLanguage = 'TR'
+}) => {
+  const t = translations[uiLanguage];
   const [language, setLanguage] = useState<'TR' | 'EN'>(() => (localStorage.getItem('wordle_language') as 'TR'|'EN') || 'TR');
   const [roundDuration, setRoundDuration] = useState<number>(90);
   const [maxGuesses, setMaxGuesses] = useState<number>(5);
@@ -46,7 +57,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, on
           onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
         >
           <X size={20} />
-          <span>Geri Dön</span>
+          <span>{t.back}</span>
         </button>
       </div>
 
@@ -64,14 +75,14 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, on
             {isPublic ? <Globe size={28} /> : <Lock size={28} />}
           </div>
           <h2 style={{ margin: 0, fontSize: '1.8rem', color: 'var(--text-primary)' }}>
-            {isPublic ? 'Açık Oda Kur' : 'Gizli Oda Kur'}
+            {isPublic ? t.createPublicRoomTitle : t.createPrivateRoomTitle}
           </h2>
         </div>
 
         {/* Oyun Dili */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Globe size={20} /> Hedef Kelime Dili
+            <Globe size={20} /> {t.targetWordLang}
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <button 
@@ -79,14 +90,14 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, on
               style={{ padding: '16px' }}
               onClick={() => setLanguage('TR')}
             >
-              Türkçe
+              {t.turkish}
             </button>
             <button 
               className={`btn ${language === 'EN' ? 'btn-primary' : 'btn-secondary'}`}
               style={{ padding: '16px' }}
               onClick={() => setLanguage('EN')}
             >
-              English
+              {t.english}
             </button>
           </div>
         </div>
@@ -94,7 +105,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, on
         {/* Tur Süresi */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Timer size={20} /> Tur Süresi
+            <Timer size={20} /> {t.roundDuration}
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
             {[60, 90, 120, 150].map((dur) => (
@@ -104,7 +115,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, on
                 style={{ padding: '12px 4px', fontSize: '1rem' }}
                 onClick={() => setRoundDuration(dur)}
               >
-                {dur} sn
+                {dur} {t.seconds}
               </button>
             ))}
           </div>
@@ -113,7 +124,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, on
         {/* Tahmin Hakkı */}
         <div style={{ marginBottom: '40px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Hash size={20} /> Tahmin Hakkı
+            <Hash size={20} /> {t.maxGuessesText}
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
             {[4, 5, 6, 7, 8].map((g) => (
@@ -135,7 +146,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({ isOpen, on
           onClick={handleSubmit}
           disabled={isCreating}
         >
-          {isCreating ? 'Oda Kuruluyor...' : 'Odayı Başlat'}
+          {isCreating ? t.creatingRoom : t.createAndStartRoom}
         </button>
       </div>
     </div>

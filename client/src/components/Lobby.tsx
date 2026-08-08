@@ -130,6 +130,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
           isOpen={modalState.isOpen}
           isPublic={modalState.isPublic}
           isCreating={isCreating}
+          uiLanguage={language}
           onClose={() => setModalState({ isOpen: false, isPublic: false })}
           onCreate={handleCreateRoom}
         />
@@ -404,7 +405,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                   {t.noPublicRooms}
                 </p>
                 <p style={{ margin: 0, fontSize: '0.85rem' }}>
-                  Yeni bir açık oda kurarak diğer oyuncuların sana katılmasını sağlayabilirsin.
+                  {t.noPublicRoomsSub}
                 </p>
               </div>
               <button
@@ -627,7 +628,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
           </div>
         ) : (
           <div style={{ textAlign: 'center', backgroundColor: 'var(--bg-secondary)', padding: '24px', borderRadius: '16px', border: '1px solid var(--border-color)', maxWidth: '400px', margin: '0 auto' }}>
-            <h3 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--text-primary)' }}>Oyuna Başlamak İçin Takma Adını Gir 👇</h3>
+            <h3 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--text-primary)' }}>{t.enterNicknamePrompt}</h3>
             <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
               <Avatar size={64} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
             </div>
@@ -684,7 +685,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                 onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
                 onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
               >
-                Kaydet
+                {t.save}
               </button>
             </div>
           </div>
