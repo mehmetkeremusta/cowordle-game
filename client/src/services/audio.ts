@@ -10,6 +10,22 @@ const initAudio = () => {
   }
 };
 
+// Autoplay policy fix: Resume AudioContext on first user interaction
+const unlockAudio = () => {
+  if (isMuted) return;
+  initAudio();
+  window.removeEventListener('click', unlockAudio);
+  window.removeEventListener('touchstart', unlockAudio);
+  window.removeEventListener('keydown', unlockAudio);
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('click', unlockAudio);
+  window.addEventListener('touchstart', unlockAudio);
+  window.addEventListener('keydown', unlockAudio);
+}
+
+
 export const setMuted = (mute: boolean) => {
   isMuted = mute;
 };

@@ -7,9 +7,10 @@ import { Crown } from 'lucide-react';
 interface MiniBoardProps {
   player: Player;
   isHost?: boolean;
+  reaction?: { emoji: string; id: string };
 }
 
-export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost }) => {
+export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction }) => {
   return (
     <div style={{
       display: 'flex',
@@ -20,8 +21,23 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost }) => {
       backgroundColor: 'var(--bg-tile-empty)',
       borderRadius: '12px',
       borderLeft: `4px solid ${player.color}`,
-      minWidth: '120px'
+      minWidth: '120px',
+      position: 'relative'
     }}>
+      {/* Floating Reaction */}
+      {reaction && (
+        <div key={reaction.id} style={{
+          position: 'absolute',
+          top: '-20px',
+          right: '-10px',
+          fontSize: '2rem',
+          animation: 'floatUpAndFade 2s forwards',
+          zIndex: 10,
+          pointerEvents: 'none'
+        }}>
+          {reaction.emoji}
+        </div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <Avatar size={24} name={player.nickname} variant="beam" colors={getAvatarColors(player.color)} />
         <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: player.color }}>

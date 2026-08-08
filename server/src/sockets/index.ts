@@ -117,6 +117,19 @@ export const setupSockets = (io: Server) => {
       }
     });
 
+    // Room: Send Reaction (Emoji)
+    socket.on('send_reaction', (data: { roomId: string; emoji: string }) => {
+      if (!data || !data.roomId || !data.emoji) return;
+      const roomValidation = InputValidator.validateRoomId(data.roomId);
+      if (roomValidation.isValid) {
+        // Broadcast the reaction to all players in the room
+        io.to(roomValidation.roomId).emit('room_reaction', { 
+          playerId: socket.id, 
+          emoji: data.emoji 
+        });
+      }
+    });
+
     // Room: Start Game / Next Round (Host only)
     socket.on('start_game', (roomId: string, callback?: (response: any) => void) => {
       const roomValidation = InputValidator.validateRoomId(roomId);

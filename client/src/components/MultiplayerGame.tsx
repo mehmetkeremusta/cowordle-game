@@ -29,7 +29,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [revealedWord, setRevealedWord] = useState<string>('');
   const [awardedPlayers, setAwardedPlayers] = useState<Set<string>>(new Set());
   const [nextRoundTime, setNextRoundTime] = useState<number | null>(null);
-  
+  const [reactions, setReactions] = useState<{ [playerId: string]: { emoji: string; id: string } }>({});
+
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations['TR'];
 
@@ -75,18 +76,36 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       setRevealedWord('');
       setAwardedPlayers(new Set());
       setNextRoundTime(null);
+      setReactions({});
+    };
+
+    const onRoomReaction = (data: { playerId: string; emoji: string }) => {
+      const reactionId = Math.random().toString(36).substring(7);
+      setReactions(prev => ({ ...prev, [data.playerId]: { emoji: data.emoji, id: reactionId } }));
+      setTimeout(() => {
+        setReactions(prev => {
+          if (prev[data.playerId]?.id === reactionId) {
+            const newReactions = { ...prev };
+            delete newReactions[data.playerId];
+            return newReactions;
+          }
+          return prev;
+        });
+      }, 2000);
     };
 
     socket.on('room_updated', onRoomUpdated);
     socket.on('time_tick', onTimeTick);
     socket.on('round_ended', onRoundEnded);
     socket.on('game_started', onGameStarted);
+    socket.on('room_reaction', onRoomReaction);
 
     return () => {
       socket.off('room_updated', onRoomUpdated);
       socket.off('time_tick', onTimeTick);
       socket.off('round_ended', onRoundEnded);
       socket.off('game_started', onGameStarted);
+      socket.off('room_reaction', onRoomReaction);
     };
   }, []);
 
@@ -304,11 +323,31 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 marginBottom: '16px',
                 borderRadius: '12px',
                 backgroundColor: 'rgba(250, 204, 21, 0.1)',
-                border: '1px solid rgba(250, 204, 21, 0.4)'
+                border: '1px solid rgba(250, 204, 21, 0.4)',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '12px'
               }}>
-                <Trophy size={36} color="#FACC15" style={{ margin: '0 auto 8px' }} />
-                <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 4px 0' }}>🏆 Maç Tamamlandı!</h2>
-                <p style={{ color: 'var(--text-muted)', margin: 0 }}>5 Tur boyunca en çok puanı toplayan şampiyon oldu!</p>
+                <Trophy size={36} color="#FACC15" style={{ margin: '0 auto' }} />
+                <div>
+                  <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 4px 0' }}>🏆 Maç Tamamlandı!</h2>
+                  <p style={{ color: 'var(--text-muted)', margin: 0 }}>En çok puanı toplayan şampiyon oldu!</p>
+                </div>
+                <button
+                  className="btn btn-primary"
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px' }}
+                  onClick={() => {
+                    const sorted = Object.values(room.players).sort((a: any, b: any) => b.score - a.score) as any[];
+                    const lines = sorted.map((p, i) => `${i === 0 ? '🏆' : i === 1 ? '🥈' : i === 2 ? '🥉' : '👤'} ${p.nickname}: ${p.score} Puan`);
+                    const text = `CoWordle - Maç Sonucu!\n\n${lines.join('\n')}\n\nOynamak için: cowordle.com`;
+                    navigator.clipboard.writeText(text);
+                    // Could add a toast here, but simple alert or button text change works too
+                    alert(t.copied || 'Sonuç kopyalandı!');
+                  }}
+                >
+                  Sonuçları Kopyala
+                </button>
               </div>
             )}
 
@@ -321,17 +360,64 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           </div>
         ) : (
           <>
-            <Board
-              guesses={guesses}
-              currentGuess={currentGuess}
-              solution={revealedWord || ''}
-              invalidRow={invalidRow}
-              evaluateGuess={evaluateGuessForBoard}
-              maxGuesses={MAX_GUESSES}
-              wordLength={WORD_LENGTH}
-            />
+            <div style={{ position: 'relative' }}>
+              <Board
+                guesses={guesses}
+                currentGuess={currentGuess}
+                solution={revealedWord || ''}
+                invalidRow={invalidRow}
+                evaluateGuess={evaluateGuessForBoard}
+                maxGuesses={MAX_GUESSES}
+                wordLength={WORD_LENGTH}
+              />
+              {/* Floating Reaction for Current Player */}
+              {reactions[player.id] && (
+                <div key={reactions[player.id].id} style={{
+                  position: 'absolute',
+                  top: '20px',
+                  right: '-30px',
+                  fontSize: '3rem',
+                  animation: 'floatUpAndFade 2s forwards',
+                  zIndex: 20,
+                  pointerEvents: 'none'
+                }}>
+                  {reactions[player.id].emoji}
+                </div>
+              )}
+            </div>
 
-            <div style={{ marginTop: '12px', width: '100%' }}>
+            <div style={{ marginTop: '12px', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              {/* Emoji Picker */}
+              <div style={{ 
+                display: 'flex', 
+                gap: '8px', 
+                marginBottom: '12px',
+                backgroundColor: 'rgba(255,255,255,0.05)',
+                padding: '6px 12px',
+                borderRadius: '20px',
+                flexWrap: 'wrap',
+                justifyContent: 'center'
+              }}>
+                {['🤓', '😎', '😂', '😭', '🥳', '😲', '👏', '😡'].map(emoji => (
+                  <button
+                    key={emoji}
+                    onClick={() => socket.emit('send_reaction', { roomId: room.id, emoji })}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      fontSize: '1.4rem',
+                      cursor: 'pointer',
+                      transition: 'transform 0.1s',
+                      padding: '4px'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.2)'}
+                    onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+
               <Keyboard
                 onKeyPress={handleKeyPress}
                 guesses={guesses}
@@ -370,7 +456,11 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             paddingBottom: window.innerWidth < 768 ? '8px' : '0'
           }}>
             {opponents.map((opp: any) => (
-              <MiniBoard key={opp.id} player={opp} />
+              <MiniBoard 
+                key={opp.id} 
+                player={opp} 
+                reaction={reactions[opp.id]}
+              />
             ))}
           </div>
         )}
