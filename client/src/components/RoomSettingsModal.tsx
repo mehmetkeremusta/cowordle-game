@@ -22,7 +22,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const t = translations[uiLanguage];
   const [language, setLanguage] = useState<'TR' | 'EN'>(() => (localStorage.getItem('wordle_language') as 'TR'|'EN') || 'TR');
   const [roundDuration, setRoundDuration] = useState<number>(90);
-  const [maxGuesses, setMaxGuesses] = useState<number>(() => parseInt(localStorage.getItem('wordle_maxGuesses') || '5'));
+  const [maxGuesses, setMaxGuesses] = useState<number>(5);
 
   if (!isOpen) return null;
 
@@ -132,10 +132,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                 key={g}
                 className={`btn ${maxGuesses === g ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ padding: '12px 4px', fontSize: '1.1rem' }}
-                onClick={() => {
-                  setMaxGuesses(g);
-                  localStorage.setItem('wordle_maxGuesses', g.toString());
-                }}
+                onClick={() => setMaxGuesses(g)}
               >
                 {g}
               </button>
