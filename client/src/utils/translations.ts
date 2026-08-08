@@ -42,7 +42,8 @@ export const translations = {
     waitingHost: 'Kurucunun yeni turu başlatması bekleniyor...',
     nextRoundCountdown: 'Yeni tur {time} saniye içinde başlıyor...',
     roundDuration: 'Tur Süresi',
-    seconds: 'sn'
+    seconds: 'sn',
+    copied: 'Sonuçlar kopyalandı!'
   },
   EN: {
     lobbyTitle: 'CoWordle Lobby',
@@ -85,6 +86,7 @@ export const translations = {
     waitingHost: 'Waiting for the host to start the next round...',
     nextRoundCountdown: 'Next round starting in {time} seconds...',
     roundDuration: 'Round Duration',
-    seconds: 's'
+    seconds: 's',
+    copied: 'Results copied!'
   }
 };
