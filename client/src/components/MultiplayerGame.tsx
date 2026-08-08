@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import confetti from 'canvas-confetti';
 import { socket } from '../services/socket';
 import { Board } from './Board';
 import { Keyboard } from './Keyboard';
@@ -30,6 +31,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [awardedPlayers, setAwardedPlayers] = useState<Set<string>>(new Set());
   const [nextRoundTime, setNextRoundTime] = useState<number | null>(null);
   const [reactions, setReactions] = useState<{ [playerId: string]: { emoji: string; id: string } }>({});
+  const [showScores, setShowScores] = useState(false);
 
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations['TR'];
@@ -66,6 +68,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       if (data.nextRoundStartTime) {
         setNextRoundTime(data.nextRoundStartTime);
       }
+      setShowScores(true);
+      setTimeout(() => {
+        setShowScores(false);
+      }, 4000);
     };
 
     const onGameStarted = () => {
@@ -108,6 +114,20 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       socket.off('room_reaction', onRoomReaction);
     };
   }, []);
+
+  const myPlayer = room?.players?.[player.id];
+  const hasSolved = myPlayer?.hasSolved;
+
+  useEffect(() => {
+    if (hasSolved) {
+      confetti({
+        particleCount: 150,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: [myPlayer?.color || '#22C55E', '#FFFFFF', '#F59E0B']
+      });
+    }
+  }, [hasSolved, myPlayer?.color]);
 
   const handleLeave = () => {
     socket.emit('leave_room', room.id);
@@ -460,6 +480,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 key={opp.id} 
                 player={opp} 
                 reaction={reactions[opp.id]}
+                isHost={opp.isHost}
+                showScoreAnimation={showScores}
               />
             ))}
           </div>

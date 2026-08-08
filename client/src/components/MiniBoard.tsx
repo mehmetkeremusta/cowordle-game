@@ -8,9 +8,10 @@ interface MiniBoardProps {
   player: Player;
   isHost?: boolean;
   reaction?: { emoji: string; id: string };
+  showScoreAnimation?: boolean;
 }
 
-export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction }) => {
+export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, showScoreAnimation }) => {
   return (
     <div style={{
       display: 'flex',
@@ -38,6 +39,24 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction }
           pointerEvents: 'none'
         }}>
           {reaction.emoji}
+        </div>
+      )}
+      
+      {showScoreAnimation && player.roundScore > 0 && (
+        <div style={{
+          position: 'absolute',
+          top: '-30px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          fontSize: '1.5rem',
+          fontWeight: 'bold',
+          color: 'var(--color-correct)',
+          animation: 'floatUpAndFade 2.5s forwards',
+          zIndex: 11,
+          pointerEvents: 'none',
+          textShadow: '0px 0px 10px rgba(34, 197, 94, 0.8)'
+        }}>
+          +{player.roundScore}
         </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '0 4px' }}>

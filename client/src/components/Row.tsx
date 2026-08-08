@@ -38,7 +38,7 @@ export const Row: React.FC<RowProps> = ({
       }}
     >
       {letters.map((letter, i) => (
-        <Tile key={i} letter={letter} status={statuses[i]} delay={i * 100} />
+        <Tile key={i} letter={letter} status={statuses[i]} delay={i * 200} />
       ))}
       {emptyTiles.map((_, i) => (
         <Tile key={`empty-${i}`} />

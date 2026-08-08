@@ -99,15 +99,24 @@ export const Keyboard: React.FC<KeyboardProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  transition: 'background-color 0.2s, transform 0.1s',
+                  transition: 'background-color 0.2s, transform 0.1s, filter 0.1s',
                   userSelect: 'none',
                   textTransform: isSpecial ? 'uppercase' : 'none',
                   flex: isSpecial ? '1.5' : '1',
                   maxWidth: isSpecial ? '75px' : '44px',
                 }}
-                onPointerDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
-                onPointerUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-                onPointerLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+                onPointerDown={(e) => {
+                  e.currentTarget.style.transform = 'scale(0.92)';
+                  e.currentTarget.style.filter = 'brightness(1.3)';
+                }}
+                onPointerUp={(e) => {
+                  e.currentTarget.style.transform = 'scale(1)';
+                  e.currentTarget.style.filter = 'brightness(1)';
+                }}
+                onPointerLeave={(e) => {
+                  e.currentTarget.style.transform = 'scale(1)';
+                  e.currentTarget.style.filter = 'brightness(1)';
+                }}
               >
                 {key === 'Backspace' ? '⌫' : key}
               </button>

@@ -17,8 +17,11 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0 
         setIsFlipping(true);
         setTimeout(() => {
           setCurrentStatus(status);
-          setIsFlipping(false);
         }, 150); // Swap color halfway through the flip
+        
+        setTimeout(() => {
+          setIsFlipping(false);
+        }, 300); // Complete flip animation
       }, delay);
     } else if (status === 'empty') {
       setCurrentStatus('empty');
