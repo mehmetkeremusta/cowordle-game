@@ -113,7 +113,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
 
   if (modalState.isOpen) {
     return (
-      <div className="glass-card lobby-container" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+      <div className="glass-card lobby-container" style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
         <RoomSettingsModal
           isOpen={modalState.isOpen}
           isPublic={modalState.isPublic}
