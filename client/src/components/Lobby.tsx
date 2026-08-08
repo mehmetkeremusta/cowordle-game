@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Play, Edit2, Timer } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Play, Edit2 } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
+import { RoomSettingsModal } from './RoomSettingsModal';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
@@ -20,9 +21,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
   const [publicRooms, setPublicRooms] = useState<any[]>([]);
   const [isCreating, setIsCreating] = useState(false);
   const [joinCode, setJoinCode] = useState('');
-  const [roundDuration, setRoundDuration] = useState<number>(90);
   const [error, setError] = useState('');
-  const [roomLanguage, setRoomLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
+  const [modalState, setModalState] = useState<{ isOpen: boolean; isPublic: boolean }>({ isOpen: false, isPublic: false });
 
   const toggleLanguage = () => {
     const newLang = language === 'TR' ? 'EN' : 'TR';
@@ -45,7 +45,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     };
   }, []);
 
-  const handleCreateRoom = (isPublic: boolean) => {
+  const handleOpenModal = (isPublic: boolean) => {
     if (!nickname.trim()) {
       setError(t.errNoNick);
       return;
@@ -53,10 +53,21 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     setError('');
     localStorage.setItem('wordle_nickname', nickname.trim());
     setIsNickSet(true);
+    setModalState({ isOpen: true, isPublic });
+  };
+
+  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number }) => {
     setIsCreating(true);
-    socket.emit('create_room', { nickname: nickname.trim(), isPublic, language: roomLanguage, roundDuration }, (response: any) => {
+    socket.emit('create_room', { 
+      nickname: nickname.trim(), 
+      isPublic: settings.isPublic, 
+      language: settings.language, 
+      roundDuration: settings.roundDuration,
+      maxGuesses: settings.maxGuesses
+    }, (response: any) => {
       setIsCreating(false);
       if (response.success) {
+        setModalState({ isOpen: false, isPublic: false });
         onJoinRoom(response.room, response.player);
       } else {
         setError(response.error || t.errCreateFailed);
@@ -245,86 +256,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
         )}
       </div>
 
-      {/* Dil Seçici */}
-      <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-        <p style={{ margin: 0, fontWeight: 'bold', color: 'var(--text-secondary)' }}>{t.gameLanguageText}</p>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button
-            onClick={() => setRoomLanguage('TR')}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              border: '2px solid',
-              borderColor: roomLanguage === 'TR' ? 'var(--color-accent)' : 'var(--border-color)',
-              backgroundColor: roomLanguage === 'TR' ? 'rgba(99, 102, 241, 0.2)' : 'transparent',
-              color: 'var(--text-primary)',
-              cursor: 'pointer',
-              fontWeight: 'bold'
-            }}
-          >
-            Türkçe
-          </button>
-          <button
-            onClick={() => setRoomLanguage('EN')}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              border: '2px solid',
-              borderColor: roomLanguage === 'EN' ? 'var(--color-accent)' : 'var(--border-color)',
-              backgroundColor: roomLanguage === 'EN' ? 'rgba(99, 102, 241, 0.2)' : 'transparent',
-              color: 'var(--text-primary)',
-              cursor: 'pointer',
-              fontWeight: 'bold'
-            }}
-          >
-            English
-          </button>
-        </div>
-      </div>
-
-      {/* Tur Süresi Seçici (90s / 120s / 150s) */}
-      <div style={{ 
-        marginBottom: '24px', 
-        padding: '16px', 
-        backgroundColor: 'var(--bg-tile-empty)', 
-        borderRadius: '16px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '0.95rem', color: 'var(--text-secondary)', fontWeight: 'bold' }}>
-          <Timer size={18} color="var(--color-accent)" />
-          <span>{t.roundDuration}</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
-          {[90, 120, 150].map((dur) => {
-            const isSelected = roundDuration === dur;
-            return (
-              <button
-                key={dur}
-                type="button"
-                onClick={() => setRoundDuration(dur)}
-                style={{
-                  padding: '12px 8px',
-                  borderRadius: '10px',
-                  border: isSelected ? '2px solid var(--color-accent)' : '1px solid var(--border-color)',
-                  backgroundColor: isSelected ? 'rgba(59, 130, 246, 0.15)' : 'var(--bg-primary)',
-                  color: isSelected ? 'var(--color-accent)' : 'var(--text-primary)',
-                  fontWeight: isSelected ? 'bold' : 'normal',
-                  cursor: 'pointer',
-                  fontSize: '1rem',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <span>{dur} {t.seconds}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Removed Language and Duration Selectors */}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '32px' }}>
         <button 
@@ -352,7 +284,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
             e.currentTarget.style.background = 'var(--bg-secondary)';
             e.currentTarget.style.color = 'var(--text-primary)';
           }}
-          onClick={() => handleCreateRoom(false)}
+          onClick={() => handleOpenModal(false)}
           disabled={isCreating}
         >
           <Lock size={32} />
@@ -385,7 +317,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
             e.currentTarget.style.background = 'var(--bg-secondary)';
             e.currentTarget.style.color = 'var(--text-primary)';
           }}
-          onClick={() => handleCreateRoom(true)}
+          onClick={() => handleOpenModal(true)}
           disabled={isCreating}
         >
           <Globe size={32} />
@@ -394,37 +326,92 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
         </button>
       </div>
 
-      <div style={{ textAlign: 'left', marginBottom: '32px' }}>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-          <Users size={20} />
-          <span>{t.publicRoomsTitle}</span>
-        </h3>
+      <div style={{ textAlign: 'left', marginTop: '48px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+          <Users size={24} color="var(--color-accent)" />
+          <h3 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>{t.publicRoomsTitle || 'Açık Odalar'}</h3>
+        </div>
+        
         {publicRooms.length === 0 ? (
-          <div style={{ padding: '24px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            {t.noPublicRooms}
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '48px 24px', 
+            backgroundColor: 'var(--bg-secondary)', 
+            borderRadius: '16px',
+            border: '2px dashed var(--border-color)',
+            color: 'var(--text-muted)'
+          }}>
+            <p style={{ margin: 0, fontSize: '1.1rem' }}>{t.noPublicRooms}</p>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
             {publicRooms.map(room => (
-              <div key={room.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px' }}>
-                <div>
-                  <strong style={{ fontSize: '1.1rem' }}>{t.roomPrefix} {room.id}</strong>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    {t.players}: {room.playersCount}/8 • {t.language}: {room.language} • {room.roundDuration || 90} {t.seconds}
-                  </div>
+              <div 
+                key={room.id}
+                style={{
+                  padding: '20px',
+                  backgroundColor: 'var(--bg-secondary)',
+                  borderRadius: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                  border: '1px solid var(--border-color)',
+                  transition: 'transform 0.2s, box-shadow 0.2s'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.12)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = 'none';
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '1.2rem', fontWeight: 'bold', fontFamily: 'monospace', color: 'var(--color-accent)' }}>
+                    {room.id}
+                  </span>
+                  <span style={{ 
+                    padding: '4px 12px', 
+                    borderRadius: '20px', 
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)', 
+                    color: 'var(--color-accent)',
+                    fontWeight: 'bold',
+                    fontSize: '0.9rem'
+                  }}>
+                    {room.playerCount}/8
+                  </span>
                 </div>
+                
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-secondary)' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Globe size={16} />
+                    {room.language === 'TR' ? 'Türkçe' : 'English'}
+                  </span>
+                  <span>{room.hostName}</span>
+                </div>
+                
                 <button 
                   className="btn btn-primary"
-                  style={{ padding: '8px 16px', fontSize: '0.9rem' }}
+                  style={{ width: '100%', padding: '12px' }}
                   onClick={() => handleJoinRoom(room.id)}
                 >
-                  {t.join}
+                  {t.join || 'Katıl'}
                 </button>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Room Settings Modal */}
+      <RoomSettingsModal
+        isOpen={modalState.isOpen}
+        isPublic={modalState.isPublic}
+        isCreating={isCreating}
+        onClose={() => setModalState({ isOpen: false, isPublic: false })}
+        onCreate={handleCreateRoom}
+      />
 
       <div style={{ textAlign: 'left', marginBottom: '32px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>

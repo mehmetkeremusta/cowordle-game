@@ -32,7 +32,7 @@ export class RoomManager {
     return id;
   }
 
-  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90): { room: Room, player: Player } {
+  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6): { room: Room, player: Player } {
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
@@ -49,7 +49,7 @@ export class RoomManager {
       finishTimestamp: null,
       isHost: true,
       color,
-      matrix: Array.from({ length: 6 }, () => Array(5).fill('empty')),
+      matrix: Array.from({ length: maxGuesses }, () => Array(5).fill('empty')),
       guessedWords: [],
     };
 
@@ -63,6 +63,7 @@ export class RoomManager {
       roundDuration: validDuration,
       roundStartTime: 0,
       timeRemaining: validDuration,
+      maxGuesses,
       players: new Map([[socketId, host]]),
       availableColors,
       lastActivity: Date.now(),
@@ -98,7 +99,7 @@ export class RoomManager {
       finishTimestamp: null,
       isHost: false,
       color,
-      matrix: Array.from({ length: 6 }, () => Array(5).fill('empty')),
+      matrix: Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty')),
       guessedWords: [],
     };
 
@@ -223,7 +224,7 @@ export class RoomManager {
       p.finishTimestamp = null;
       p.attemptsCount = 0;
       p.roundScore = 0;
-      p.matrix = Array.from({ length: 6 }, () => Array(5).fill('empty'));
+      p.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));
       p.guessedWords = [];
     }
 
@@ -281,8 +282,8 @@ export class RoomManager {
     if (validation.isSolved) {
       player.hasSolved = true;
       player.finishTimestamp = Date.now();
-    } else if (rowIndex === 5) {
-      // 6. hak doldu ve bilinemedi
+    } else if (rowIndex === room.maxGuesses - 1) {
+      // hak doldu ve bilinemedi
       player.hasSolved = false;
       player.finishTimestamp = Date.now();
     }
@@ -334,7 +335,7 @@ export class RoomManager {
     for (const p of room.players.values()) {
       if (p.hasSolved) {
         const base = 40;
-        const attemptBonus = Math.max(0, (6 - p.attemptsCount + 1) * 5); 
+        const attemptBonus = Math.max(0, (room.maxGuesses - p.attemptsCount + 1) * 5); 
         
         const timeTakenMs = (p.finishTimestamp || Date.now()) - room.roundStartTime;
         const timeTakenSec = Math.floor(timeTakenMs / 1000);

@@ -24,7 +24,8 @@ export interface Room {
   targetWord: string;      
   roundDuration: number;   // 90, 120 veya 150 saniye
   roundStartTime: number;
-  timeRemaining: number;   
+  timeRemaining: number;
+  maxGuesses: number;      // Dinamik tahmin hakkı (örn: 4, 5, 6, 7, 8)
   players: Map<string, Player>;
   availableColors: string[]; // Boşta olan renkler havuzu
   lastActivity: number;    // Garbage Collection için son aktivite zamanı

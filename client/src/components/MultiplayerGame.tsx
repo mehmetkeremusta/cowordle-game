@@ -17,7 +17,7 @@ interface MultiplayerGameProps {
   onLeaveRoom: () => void;
 }
 
-const MAX_GUESSES = 6;
+
 const WORD_LENGTH = 5;
 
 export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialRoom, player, onLeaveRoom }) => {
@@ -143,7 +143,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     if (room.status !== 'PLAYING') return;
 
     const currentPl = room.players[player.id];
-    if (currentPl?.hasSolved || currentPl?.attemptsCount >= MAX_GUESSES) {
+    const maxGuesses = room.maxGuesses || 6;
+    if (currentPl?.hasSolved || currentPl?.attemptsCount >= maxGuesses) {
       return;
     }
 
@@ -387,7 +388,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 solution={revealedWord || ''}
                 invalidRow={invalidRow}
                 evaluateGuess={evaluateGuessForBoard}
-                maxGuesses={MAX_GUESSES}
+                maxGuesses={room.maxGuesses || 6}
                 wordLength={WORD_LENGTH}
               />
               {/* Floating Reaction for Current Player */}
