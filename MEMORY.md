@@ -138,39 +138,44 @@
 > **Durum:** 🟢 **Faz 1 - Faz 7 Eksiksiz Tamamlandı! Tüm Özellikler Canlıya Hazır.**
 
 Selam Kerem & Aurelia! 🚀  
-Son geliştirmeleri ve kullanıcı geri bildirimleriyle gelen tüm ince ayarları başarıyla tamamladık:
+Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGuesses` tahmin hakkı seçimi ve geniş lobi görünümü) ile bizim geliştirdiğimiz özellikler başarıyla birleştirildi, tüm çakışmalar çözüldü, testler/derlemeler tamamlandı ve GitHub `main` branch'ine push edildi (`d7f2386..ae39966`):
 
-1. **🔍 Açık Odalar Dil & Süre Filtreleme Sistemi:**
-   - Açık Odalar sayfasında oyuncuların hedef dillerine (`🇹🇷 TR` / `🇬🇧 EN`) ve istedikleri tur süresine (`90s`, `120s`, `150s`) göre anında filtreleme yapabileceği modern segmented buton çubuğu eklendi.
-   - Sonuç bulunamadığında kullanıcıyı yönlendiren dinamik boş durum ve sıfırlama butonu hazırlandı.
+1. **🔄 Tam Senkronizasyon (Full Sync):**
+   - Kerem'in `RoomSettingsModal` ve dinamik `maxGuesses` (4-8 tahmin hakkı) özellikleri ile bizim Açık Odalar Filtreleme ve Podyum Skor Tablosu özelliklerimiz tek bir çatı altında eksiksiz birleştirildi.
+   - `git pull origin main` yaptığınızda her iki tarafın tüm geliştirmeleri 1:1 aynı ve hatasız çalışır durumdadır.
 
-2. **🌐 Özel Açık Odalar Sayfası (Dedicated Public Rooms View):**
-   - Açık odalar listesi ana lobi karmaşasını önlemek için "Oda Kur" kartlarının altına şık bir **"Açık Odaları Gör"** navigasyon kartı olarak taşındı.
+2. **🔍 Açık Odalar Dil & Süre Filtreleme Sistemi:**
+   - Açık Odalar sayfasında oyuncuların hedef dillerine (`TR` / `EN`) ve istedikleri tur süresine (`90s`, `120s`, `150s`) göre anında filtreleme yapabileceği iki sütunlu kart yapısı ve ortada şık beyaz dikey ayırıcı çizgi hazırlandı.
+   - Sonuç bulunamadığında kullanıcıyı yönlendiren dinamik boş durum ve sıfırlama butonu eklendi.
+
+3. **🌐 Özel Açık Odalar Sayfası (Dedicated Public Rooms View):**
+   - Açık odalar listesi, ana lobi karmaşasını önlemek için "Oda Kur" kartlarının altına şık bir **"Açık Odaları Gör"** navigasyon kartı olarak taşındı.
    - Tıklandığında bağımsız Açık Odalar görünümü açılır (Geri Dön, Canlı Liste, Anlık Yenileme butonu ve Hızlı Katılma özellikleri ile).
 
-2. **🏆 5 Tur Sonu Nihai Skor Tablosu & Şampiyonluk Podyumu (`FinalScoreboard.tsx`):**
+4. **🏆 5 Tur Sonu Nihai Skor Tablosu & Şampiyonluk Podyumu (`FinalScoreboard.tsx`):**
    - 5. turun bitiminde (`GAME_OVER`) otomatik açılan şampiyonluk podyumu (🥇 1. Altın Şampiyon, 🥈 2. Gümüş, 🥉 3. Bronz).
    - Tüm 8 oyuncunun toplam puanları, avatarları, oyuncu renkleri ve sıralama rozetleri.
    - Çift taraflı konfeti patlaması (`canvas-confetti`) ve zafer müziği (`playWinSound`).
    - Host için puanları ve turları temiz sıfırlayarak 1. turdan başlatan **"Play Again (5 Rounds)"** / **"Yeni Maç Başlat"** aksiyonu.
 
-3. **📐 3 Sütunlu Masaüstü & Mobil Simetri Dengelemesi:**
+5. **📐 3 Sütunlu Masaüstü & Mobil Simetri Dengelemesi:**
    - Sağ panel ("Oyuncular"), odada başka rakip yokken herhangi bir metin göstermeden görünmez bir dengeleyici (`spacer`) olarak kalarak Wordle oyun tahtasını ve klavyeyi masaüstünde **tam ekran merkezinde (dead-center)** tutacak şekilde ayarlandı.
    - Mobilde (`< 768px`) dikey boşluk kalmaması için boş panel otomatik gizleniyor (`.panel-empty`).
 
-4. **🌐 Günün Kelimesi TR/EN Dil İzolasyonu & Otomatik Sözlük Filtreleme:**
+6. **🌐 Günün Kelimesi TR/EN Dil İzolasyonu & Otomatik Sözlük Filtreleme:**
    - Günün kelimesinde TR ve EN tahtaları ve tahminleri birbirinden tamamen ayrıştırıldı.
    - Dil değiştirildiğinde veya tarayıcı önbelleğinde kalan geçersiz kelimeler (`RESİM` gibi İngilizce tahtaya taşmış kelimeler) anında filtrelenerek her dilin kendi saf tahtası ve ilerlemesi yüklenir.
 
-5. **🎨 UI & Buton İkon Temizliği:**
+7. **🎨 UI & Buton İkon Temizliği:**
    - Butonlardaki çift ikon/emoji önekleri (`🎮`, `🚪`) kaldırılarak yalnızca modern Lucide vektör ikonları ile sade ve şık görünüm sağlandı.
 
-6. **🧪 Test ve Derleme Durumu:**
-   - Sunucu tarafında tüm 8 kişilik çok oyunculu simülasyon (56/56 test) ve güvenlik/rate-limit birim testleri (24/24 test) %100 başarılı.
+8. **🧪 Test ve Derleme Durumu:**
+   - Sunucu tarafında tüm 8 kişilik çok oyunculu simülasyon ve güvenlik birim testleri %100 başarılı.
    - İstemci tarafında `tsc && vite build` (`npm run build`) 0 hata ile derlenmektedir.
 
 ---
 
 ## ⏩ Sıradaki Adım (Next Step for Kerem & Aurelia / Ortak Faz 7)
+* `git pull origin main` ile son güncellemeleri çekmek.
 * Canlı yayına alma (Vercel / Render / Railway vb.) ve genel kullanıcı kabul testleri.
 
