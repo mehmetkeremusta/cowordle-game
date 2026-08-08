@@ -464,6 +464,7 @@ export class RoomManager {
       currentRound: room.currentRound,
       roundDuration: room.roundDuration || 90,
       timeRemaining: room.timeRemaining,
+      maxGuesses: room.maxGuesses,
       targetWord: revealTargetWord ? room.targetWord : '',
       availableColors: room.availableColors,
       players: serializedPlayers
