@@ -117,6 +117,22 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     };
   }, []);
 
+  // Yerel zamanlayıcı (Ağ gecikmelerinde sayacın donmasını engeller)
+  useEffect(() => {
+    if (room?.status !== 'PLAYING' || room?.timeRemaining === undefined || room.timeRemaining <= 0) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setRoom((prev: any) => {
+        if (!prev || prev.status !== 'PLAYING' || prev.timeRemaining <= 0) return prev;
+        return { ...prev, timeRemaining: prev.timeRemaining - 1 };
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [room?.status]);
+
   const myPlayer = room?.players?.[player.id];
   const hasSolved = myPlayer?.hasSolved;
 

@@ -332,7 +332,7 @@ export class RoomManager {
    */
   public endRound(roomId: string) {
     const room = this.rooms.get(roomId);
-    if (!room) return;
+    if (!room || room.status !== 'PLAYING') return;
 
     this.clearTimer(roomId);
 
