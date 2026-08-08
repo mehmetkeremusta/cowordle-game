@@ -111,6 +111,20 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     });
   };
 
+  if (modalState.isOpen) {
+    return (
+      <div className="glass-card lobby-container" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+        <RoomSettingsModal
+          isOpen={modalState.isOpen}
+          isPublic={modalState.isPublic}
+          isCreating={isCreating}
+          onClose={() => setModalState({ isOpen: false, isPublic: false })}
+          onCreate={handleCreateRoom}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="glass-card lobby-container" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
       <button
@@ -403,15 +417,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
           </div>
         )}
       </div>
-
-      {/* Room Settings Modal */}
-      <RoomSettingsModal
-        isOpen={modalState.isOpen}
-        isPublic={modalState.isPublic}
-        isCreating={isCreating}
-        onClose={() => setModalState({ isOpen: false, isPublic: false })}
-        onCreate={handleCreateRoom}
-      />
 
       <div style={{ textAlign: 'left', marginBottom: '32px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
