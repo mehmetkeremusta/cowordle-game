@@ -24,7 +24,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
   const [modalState, setModalState] = useState<{ isOpen: boolean; isPublic: boolean }>({ isOpen: false, isPublic: false });
 
   // Filtreleme State'leri
@@ -146,11 +145,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     }
     if (selectedDurationFilter !== 'ALL' && (room.roundDuration || 90) !== selectedDurationFilter) {
       return false;
-    }
-    if (searchQuery.trim() !== '') {
-      if (!room.id.toLowerCase().includes(searchQuery.toLowerCase().trim())) {
-        return false;
-      }
     }
     return true;
   });
@@ -387,30 +381,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
                 ))}
               </div>
             </div>
-          </div>
-
-          {/* 3. Arama Kutusu */}
-          <div style={{ marginTop: '16px' }}>
-            <input 
-              type="text" 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.searchRoom || 'Oda Kodu Ara (Örn: WDL-123)'}
-              style={{
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: '10px',
-                border: '2px solid var(--border-color)',
-                backgroundColor: 'var(--bg-primary)',
-                color: 'var(--text-primary)',
-                fontSize: '0.9rem',
-                outline: 'none',
-                textTransform: 'uppercase',
-                transition: 'border-color 0.2s'
-              }}
-              onFocus={(e) => e.currentTarget.style.borderColor = 'var(--color-accent)'}
-              onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
-            />
           </div>
         </div>
 
