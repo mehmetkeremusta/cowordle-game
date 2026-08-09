@@ -277,7 +277,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           justifyContent: 'space-between', 
           width: '100%', 
           alignItems: 'center',
-          backgroundColor: 'rgba(255, 255, 255, 0.04)',
+          backgroundColor: 'var(--bg-card-hover)',
           border: '1px solid var(--border-color)',
           borderRadius: '16px',
           padding: '12px 18px'
@@ -288,7 +288,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 {currentPlayer?.nickname || player.nickname}
               </h2>
               {currentPlayer?.isHost && (
-                <span style={{ fontSize: '0.7rem', backgroundColor: 'rgba(245, 158, 11, 0.2)', color: '#F59E0B', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
+                <span style={{ fontSize: '0.7rem', backgroundColor: 'var(--bg-card)', color: 'var(--color-present)', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold', border: '1px solid var(--border-card)' }}>
                   HOST
                 </span>
               )}
@@ -304,7 +304,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               gap: '6px',
               padding: '6px 14px',
               borderRadius: '20px',
-              backgroundColor: isTimeCritical ? 'rgba(244, 63, 94, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+              backgroundColor: 'var(--bg-card)',
               border: isTimeCritical ? '1px solid #F43F5E' : '1px solid #10B981',
               color: isTimeCritical ? '#F43F5E' : '#10B981',
               fontWeight: 'bold',
@@ -406,7 +406,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 display: 'flex', 
                 gap: '8px', 
                 marginBottom: '12px',
-                backgroundColor: 'rgba(255,255,255,0.05)',
+                backgroundColor: 'var(--bg-card-hover)',
                 padding: '6px 12px',
                 borderRadius: '20px',
                 flexWrap: 'wrap',

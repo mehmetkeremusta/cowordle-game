@@ -39,7 +39,7 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0 
     if (currentStatus === 'present') { bgColor = 'var(--color-present)'; borderColor = 'var(--color-present)'; }
     if (currentStatus === 'absent') { bgColor = 'var(--color-absent)'; borderColor = 'var(--color-absent)'; }
   } else if (hasLetter) {
-    borderColor = '#64748B'; // Slightly brighter border when filled
+    borderColor = '#565758'; // Slightly brighter border when filled
   }
 
   return (

@@ -49,7 +49,7 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
         </button>
 
         {/* Dil Değiştirici */}
-        <div style={{ display: 'flex', gap: '4px', backgroundColor: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+        <div style={{ display: 'flex', gap: '4px', backgroundColor: 'var(--bg-card-hover)', padding: '4px', borderRadius: '8px', border: '1px solid var(--border-card)' }}>
           <button
             onClick={() => handleLanguageChange('TR')}
             style={{
@@ -148,7 +148,7 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
           )}
 
           <div style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.05)',
+            backgroundColor: 'var(--bg-card-hover)',
             border: '1px solid var(--border-color)',
             borderRadius: '10px',
             padding: '12px',

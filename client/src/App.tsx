@@ -111,22 +111,21 @@ export const App: React.FC = () => {
         gap: '16px'
       }}>
         <div className="header-logo-group" style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={() => setViewMode('LOBBY')}>
-          <div style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, #22C55E 0%, #16A34A 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.4rem',
-            fontWeight: '900',
-            color: '#FFFFFF',
-            boxShadow: '0 4px 15px rgba(34, 197, 94, 0.4)',
-            flexShrink: 0
-          }}>
-            W
-          </div>
+            <div style={{
+              width: '42px',
+              height: '42px',
+              borderRadius: '10px',
+              background: 'var(--color-correct)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontWeight: '900',
+              fontSize: '1.6rem',
+              letterSpacing: '-1px'
+            }}>
+              W
+            </div>
           <div>
             <h1 style={{ fontSize: '1.5rem', fontWeight: '800', lineHeight: 1.2 }}>
               Co<span style={{ color: 'var(--color-accent)' }}>Wordle</span>

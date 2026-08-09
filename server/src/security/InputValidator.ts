@@ -70,8 +70,8 @@ export class InputValidator {
       return { isValid: false, index: -1, error: 'Geçersiz satır numarası.' };
     }
 
-    if (input < 0 || input > 5) {
-      return { isValid: false, index: -1, error: 'Satır numarası 0 ile 5 arasında olmalıdır.' };
+    if (input < 0 || input > 7) {
+      return { isValid: false, index: -1, error: 'Satır numarası 0 ile 7 arasında olmalıdır.' };
     }
 
     return { isValid: true, index: input };

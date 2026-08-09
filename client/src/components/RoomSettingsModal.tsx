@@ -68,7 +68,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           <div style={{ 
             width: '56px', height: '56px', 
             borderRadius: '16px', 
-            background: 'rgba(99, 102, 241, 0.1)', 
+            background: 'var(--bg-card-hover)', 
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: 'var(--color-primary)'
           }}>
