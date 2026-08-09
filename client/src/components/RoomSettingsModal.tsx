@@ -22,11 +22,12 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const t = translations[uiLanguage];
   const [language, setLanguage] = useState<'TR' | 'EN'>(() => (localStorage.getItem('wordle_language') as 'TR'|'EN') || 'TR');
   const [roundDuration, setRoundDuration] = useState<number>(90);
-  const [maxGuesses, setMaxGuesses] = useState<number>(5);
+  const [maxGuesses, setMaxGuesses] = useState<number>(() => parseInt(localStorage.getItem('wordle_max_guesses') || '6', 10));
 
   if (!isOpen) return null;
 
   const handleSubmit = () => {
+    localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
     onCreate({ isPublic, language, roundDuration, maxGuesses });
   };
 
