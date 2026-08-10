@@ -9,10 +9,11 @@ interface LeaderboardProps {
   awardedPlayers?: Set<string>;
   language?: string;
   gameMode?: string;
+  isTeamPlay?: boolean;
   teams?: any;
 }
 
-const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedPlayers = new Set(), language = 'TR', gameMode = 'CLASSIC', teams }) => {
+const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedPlayers = new Set(), language = 'TR', gameMode = 'CLASSIC', isTeamPlay = false, teams }) => {
   const t = translations[language as Language] || translations['TR'];
   
   if (gameMode === 'RELAY_RACE' && teams) {
@@ -137,6 +138,18 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                 transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
               }}
             >
+              {isTeamPlay && player.team && (
+                <div style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: '4px',
+                  backgroundColor: player.team === 'RED' ? '#EF4444' : '#3B82F6',
+                  borderTopLeftRadius: '8px',
+                  borderBottomLeftRadius: '8px'
+                }} />
+              )}
               <div style={{
                 width: '24px',
                 height: '24px',

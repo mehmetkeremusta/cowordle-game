@@ -6,7 +6,7 @@ interface RoomSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isPublic: boolean;
-  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' }) => void;
+  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean }) => void;
   isCreating: boolean;
   uiLanguage?: Language;
 }
@@ -22,8 +22,12 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const t = translations[uiLanguage];
   const [language, setLanguage] = useState<'TR' | 'EN'>(() => (localStorage.getItem('wordle_language') as 'TR'|'EN') || 'TR');
   const [roundDuration, setRoundDuration] = useState<number>(90);
-  const [maxGuesses, setMaxGuesses] = useState<number>(() => parseInt(localStorage.getItem('wordle_max_guesses') || '6', 10));
+  const [maxGuesses, setMaxGuesses] = useState<number>(() => {
+    const saved = localStorage.getItem('wordle_max_guesses');
+    return saved ? parseInt(saved, 10) : 6;
+  });
   const [isHardMode, setIsHardMode] = useState<boolean>(false);
+  const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
 
   if (!isOpen) return null;
@@ -67,7 +71,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 
   const handleSubmit = () => {
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
-    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode });
+    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay });
   };
 
   return (
@@ -278,6 +282,25 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
             {isHardMode ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
           </button>
         </div>
+
+        {/* Takımlı Oyun Modu (Sadece Klasik Modda Gösterilir) */}
+        {gameMode === 'CLASSIC' && (
+          <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', animation: 'fade-in 0.3s' }}>
+            <div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
+                <Users size={20} style={{ color: '#8B5CF6' }} /> Takımlı Oyun
+              </label>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Oyuncular Kırmızı ve Mavi olarak ayrılır. Ortak tahta olmaz ama takım puanı toplanır.</span>
+            </div>
+            <button 
+              className={`btn ${isTeamPlay ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setIsTeamPlay(!isTeamPlay)}
+              style={{ width: '80px', transition: 'background-color 0.2s', backgroundColor: isTeamPlay ? '#8B5CF6' : undefined }}
+            >
+              {isTeamPlay ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
+            </button>
+          </div>
+        )}
 
         <button 
           className="btn btn-primary" 

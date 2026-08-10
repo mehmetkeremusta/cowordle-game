@@ -41,8 +41,9 @@ export const setupSockets = (io: Server) => {
       const roundDuration = Number(data?.roundDuration) || 90;
       const maxGuesses = Number(data?.maxGuesses) || 6;
       const gameMode = (data?.gameMode === 'WORD_RUSH' || data?.gameMode === 'SURVIVAL' || data?.gameMode === 'RELAY_RACE') ? data.gameMode : 'CLASSIC';
+      const isTeamPlay = Boolean(data?.isTeamPlay);
 
-      const { room, player } = roomManager.createRoom(nickValidation.sanitized, socket.id, isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode);
+      const { room, player } = roomManager.createRoom(nickValidation.sanitized, socket.id, isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay);
       socket.join(room.id);
       
       if (typeof callback === 'function') {

@@ -63,7 +63,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
     setModalState({ isOpen: true, isPublic });
   };
 
-  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' }) => {
+  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean }) => {
     setIsCreating(true);
     socket.emit('create_room', { 
       nickname: nickname.trim(), 
@@ -72,7 +72,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
       roundDuration: settings.roundDuration,
       maxGuesses: settings.maxGuesses,
       isHardMode: settings.isHardMode,
-      gameMode: settings.gameMode
+      gameMode: settings.gameMode,
+      isTeamPlay: settings.isTeamPlay
     }, (response: any) => {
       setIsCreating(false);
       if (response.success) {

@@ -45,6 +45,7 @@ export interface Room {
   isPublic: boolean;
   language: 'EN' | 'TR';
   isHardMode?: boolean;
+  isTeamPlay?: boolean;    // Klasik modda takımlı oyun seçeneği
   gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5

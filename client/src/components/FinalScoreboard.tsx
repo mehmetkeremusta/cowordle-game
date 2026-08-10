@@ -16,6 +16,8 @@ interface FinalScoreboardProps {
   onLeaveRoom: () => void;
   language?: Language;
   gameMode?: string;
+  isTeamPlay?: boolean;
+  teams?: any;
 }
 
 export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
@@ -26,7 +28,9 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   onPlayAgain,
   onLeaveRoom,
   language = 'TR',
-  gameMode = 'CLASSIC'
+  gameMode = 'CLASSIC',
+  isTeamPlay = false,
+  teams
 }) => {
   const t = translations[language] || translations['TR'];
 
@@ -108,12 +112,25 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
           <Trophy size={36} color="#FACC15" />
         </div>
         
-        <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 6px 0', fontWeight: 800 }}>
-          {t.finalScoreboardTitle}
-        </h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0' }}>
-          {t.championDesc}
-        </p>
+        {((gameMode === 'RELAY_RACE' || isTeamPlay) && teams) ? (
+          <>
+            <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 6px 0', fontWeight: 800 }}>
+              {teams.RED.score > teams.BLUE.score ? 'KIRMIZI TAKIM KAZANDI!' : teams.BLUE.score > teams.RED.score ? 'MAVİ TAKIM KAZANDI!' : 'BERABERLİK!'}
+            </h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0' }}>
+              <span style={{ color: '#EF4444', fontWeight: 'bold' }}>Kırmızı: {teams.RED.score}</span> - <span style={{ color: '#3B82F6', fontWeight: 'bold' }}>Mavi: {teams.BLUE.score}</span>
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 6px 0', fontWeight: 800 }}>
+              {t.finalScoreboardTitle}
+            </h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0' }}>
+              {t.championDesc}
+            </p>
+          </>
+        )}
 
         {/* 5. Tur Hedef Kelime Gösterimi */}
         {solution && (

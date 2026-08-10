@@ -39,6 +39,8 @@ export interface Room {
   id: string;              // 6 haneli oda kodu (Örn: WDL-842)
   isPublic: boolean;
   language: 'EN' | 'TR';
+  isHardMode?: boolean;
+  isTeamPlay?: boolean;
   gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5

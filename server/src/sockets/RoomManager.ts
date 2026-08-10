@@ -33,7 +33,7 @@ export class RoomManager {
     return id;
   }
 
-  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6, isHardMode: boolean = false, gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' = 'CLASSIC'): { room: Room, player: Player } {
+  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6, isHardMode: boolean = false, gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' = 'CLASSIC', isTeamPlay: boolean = false): { room: Room, player: Player } {
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
@@ -62,7 +62,6 @@ export class RoomManager {
       isPublic,
       language,
       isHardMode,
-      gameMode,
       status: 'LOBBY',
       currentRound: 0,
       targetWord: '',
@@ -70,6 +69,10 @@ export class RoomManager {
       roundStartTime: 0,
       timeRemaining: validDuration,
       maxGuesses,
+      isHardMode,
+      gameMode,
+      isTeamPlay,
+      totalRounds: gameMode === 'WORD_RUSH' ? 1 : 5,
       players: new Map([[socketId, host]]),
       availableColors,
       lastActivity: Date.now(),
@@ -274,7 +277,7 @@ export class RoomManager {
         p.survivalTimeRemaining = room.gameMode === 'SURVIVAL' ? 60 : 0;
         p.survivalTotalTime = 0;
         p.isEliminated = false;
-        if (!p.team && room.gameMode === 'RELAY_RACE') {
+        if (!p.team && (room.gameMode === 'RELAY_RACE' || room.isTeamPlay)) {
           // If no team assigned, default them randomly or to RED
           p.team = Math.random() > 0.5 ? 'RED' : 'BLUE';
         }
@@ -286,11 +289,11 @@ export class RoomManager {
       p.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));
       p.guessedWords = [];
       
-      if (room.gameMode === 'RELAY_RACE' && p.team === 'RED') redPlayers.push(p.id);
-      if (room.gameMode === 'RELAY_RACE' && p.team === 'BLUE') bluePlayers.push(p.id);
+      if ((room.gameMode === 'RELAY_RACE' || room.isTeamPlay) && p.team === 'RED') redPlayers.push(p.id);
+      if ((room.gameMode === 'RELAY_RACE' || room.isTeamPlay) && p.team === 'BLUE') bluePlayers.push(p.id);
     }
     
-    if (room.gameMode === 'RELAY_RACE') {
+    if (room.gameMode === 'RELAY_RACE' || room.isTeamPlay) {
       const now = Date.now();
       room.teams = {
         RED: {
@@ -651,6 +654,9 @@ export class RoomManager {
             const awardedPoints = base + attemptBonus + timeBonus;
             p.roundScore = awardedPoints;
             p.score += awardedPoints;
+            if (room.isTeamPlay && p.team && room.teams) {
+              room.teams[p.team].score += awardedPoints;
+            }
           } else {
             const foundGreens = new Set<number>(); // Doğru bilinen pozisyon indeksleri
             const foundYellows = new Set<string>(); // Doğru bilinen ama yeri yanlış olan harfler
@@ -676,6 +682,9 @@ export class RoomManager {
             const awardedPoints = greenPoints + yellowPoints;
             p.roundScore = awardedPoints;
             p.score += awardedPoints;
+            if (room.isTeamPlay && p.team && room.teams) {
+              room.teams[p.team].score += awardedPoints;
+            }
           }
         }
       }

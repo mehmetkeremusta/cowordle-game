@@ -275,6 +275,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           awardedPlayers={awardedPlayers}
           language={room.language}
           gameMode={room.gameMode}
+          isTeamPlay={room.isTeamPlay}
           teams={room.teams}
         />
       </div>
@@ -392,6 +393,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             onPlayAgain={handleStartGame}
             onLeaveRoom={handleLeave}
             language={effectiveLang}
+            gameMode={room.gameMode}
+            isTeamPlay={room.isTeamPlay}
+            teams={room.teams}
           />
         ) : room.status === 'ROUND_END' ? (
           <div style={{ width: '100%' }}>
