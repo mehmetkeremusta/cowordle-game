@@ -7,10 +7,12 @@ import { MiniBoard } from './MiniBoard';
 import Leaderboard from './Leaderboard';
 import RoundResults from './RoundResults';
 import { FinalScoreboard } from './FinalScoreboard';
-import { LogOut, Timer, Flame, Play } from 'lucide-react';
+import { LogOut, Timer, Flame, Play, Users } from 'lucide-react';
 import { playPopSound, playShakeSound, playWinSound, playFlipSound, playTickSound } from '../services/audio';
 import { TileColor } from '../types';
 import { translations, Language } from '../utils/translations';
+import Avatar from 'boring-avatars';
+import { getAvatarColors } from '../utils/colors';
 
 interface MultiplayerGameProps {
   room: any;
@@ -272,6 +274,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           roomStatus={room.status} 
           awardedPlayers={awardedPlayers}
           language={room.language}
+          gameMode={room.gameMode}
+          teams={room.teams}
         />
       </div>
 
@@ -300,7 +304,26 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 </span>
               )}
             </div>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{t.roomPrefix} {room.id} ({room.language}) • {t.round} {room.currentRound}/5</span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+              <span>{t.roomPrefix} {room.id} ({room.language})</span>
+              <span>•</span>
+              {room.gameMode === 'WORD_RUSH' && <span>Skor: {currentPlayer?.wordRushScore || 0}</span>}
+              {room.gameMode === 'SURVIVAL' && <span>Hayatta Kalma</span>}
+              {room.gameMode === 'RELAY_RACE' && <span>Bayrak Yarışı (Tur: {room.currentRound}/5)</span>}
+              {(!room.gameMode || room.gameMode === 'CLASSIC') && <span>{t.round} {room.currentRound}/5</span>}
+              
+              {room.gameMode === 'RELAY_RACE' && room.teams && currentPlayer?.team && (
+                <span style={{ 
+                  backgroundColor: room.teams[currentPlayer.team].currentTurnPlayerId === player.id ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255, 255, 255, 0.1)',
+                  color: room.teams[currentPlayer.team].currentTurnPlayerId === player.id ? 'var(--color-correct)' : 'var(--text-muted)',
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                  fontWeight: 'bold'
+                }}>
+                   {room.teams[currentPlayer.team].currentTurnPlayerId === player.id ? 'SIRA SİZDE!' : 'Takım Arkadaşınızın Sırası'}
+                </span>
+              )}
+            </span>
           </div>
 
           {/* 90s Canlı Zamanlayıcı */}
@@ -377,6 +400,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               solution={revealedWord || room.targetWord || 'KALEM'}
               onPlayerAwarded={(playerId) => setAwardedPlayers(prev => new Set(prev).add(playerId))}
               nextRoundTime={nextRoundTime}
+              gameMode={room.gameMode}
+              teams={room.teams}
             />
           </div>
         ) : (
@@ -470,9 +495,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         )}
       </div>
       
-      {/* Sağ Panel: Rakiplerin Canlı 6x5 MiniBoard Matrisleri / Dengeleyici Spacer */}
+      {/* Sağ Panel: Rakiplerin Canlı 6x5 MiniBoard Matrisleri veya Takım Matrisleri */}
       <div 
-        className={`panel-right ${opponents.length === 0 ? 'panel-empty' : ''}`} 
+        className={`panel-right ${(room.gameMode !== 'RELAY_RACE' && opponents.length === 0) ? 'panel-empty' : ''}`} 
         style={{ 
           flex: '1', 
           minWidth: '220px', 
@@ -482,7 +507,96 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           gap: '16px' 
         }}
       >
-        {opponents.length > 0 && (
+        {room.gameMode === 'RELAY_RACE' && room.teams ? (
+          <>
+            <h3 style={{ 
+              borderBottom: '1px solid var(--border-color)', 
+              paddingBottom: '8px', 
+              margin: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}>
+              <Users size={20} color="#F43F5E" /> Takımlar
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              {(['RED', 'BLUE'] as const).map(teamName => {
+                const teamState = room.teams![teamName];
+                const teamPlayers = Object.values(room.players).filter((p: any) => p.team === teamName);
+                const isRed = teamName === 'RED';
+                const teamColor = isRed ? '#ef4444' : '#3b82f6';
+                const teamBg = isRed ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.1)';
+                
+                return (
+                  <div key={teamName} style={{ 
+                    backgroundColor: teamBg, 
+                    border: `1px solid ${teamColor}40`, 
+                    borderRadius: '12px', 
+                    padding: '16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '12px'
+                  }}>
+                    <h4 style={{ color: teamColor, margin: 0 }}>{isRed ? 'Kırmızı Takım' : 'Mavi Takım'}</h4>
+                    
+                    {/* Ortak Tahta */}
+                    <div style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '4px',
+                      backgroundColor: 'var(--bg-tile-empty)',
+                      padding: '8px',
+                      borderRadius: '8px'
+                    }}>
+                      {teamState.board.map((row: any[], rIdx: number) => (
+                        <div key={rIdx} style={{ display: 'flex', gap: '4px' }}>
+                          {row.map((color: string, cIdx: number) => (
+                            <div key={cIdx} style={{
+                              width: '16px',
+                              height: '16px',
+                              backgroundColor: color === 'correct' ? 'var(--color-correct)' :
+                                             color === 'present' ? 'var(--color-present)' :
+                                             color === 'absent' ? 'var(--color-absent)' : 'var(--bg-primary)',
+                              border: color === 'empty' ? '1px solid var(--border-color)' : 'none',
+                              borderRadius: '2px'
+                            }} />
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Takım Oyuncuları */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
+                      {teamPlayers.map((p: any) => {
+                        const isCurrentTurn = teamState.currentTurnPlayerId === p.id;
+                        return (
+                          <div key={p.id} style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '4px',
+                            opacity: isCurrentTurn ? 1 : 0.4,
+                            transform: isCurrentTurn ? 'scale(1.15)' : 'scale(1)',
+                            transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                            position: 'relative',
+                            filter: isCurrentTurn ? `drop-shadow(0 0 8px ${teamColor}80)` : 'none'
+                          }}>
+                            <Avatar size={28} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
+                            <span style={{ fontSize: '0.7rem', color: isCurrentTurn ? teamColor : 'var(--text-secondary)', fontWeight: isCurrentTurn ? 'bold' : 'normal', textAlign: 'center' }}>
+                              {p.nickname.substring(0, 8)}
+                              {isCurrentTurn && <div style={{ fontSize: '0.6rem', marginTop: '2px', opacity: 0.9 }}>Sıra Onda</div>}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        ) : opponents.length > 0 && (
           <>
             <h3 style={{ 
               borderBottom: '1px solid var(--border-color)', 

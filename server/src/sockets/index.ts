@@ -20,7 +20,7 @@ export const setupSockets = (io: Server) => {
     });
 
     // Lobby: Create room (Protected with RateLimiter & InputValidator)
-    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean }, callback?: (response: any) => void) => {
+    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' }, callback?: (response: any) => void) => {
       // 1. Rate Limit Koruması
       const limitCheck = rateLimiter.checkLimit(socket.id, 'create_room');
       if (!limitCheck.allowed) {
@@ -40,8 +40,9 @@ export const setupSockets = (io: Server) => {
       const isHardMode = Boolean(data?.isHardMode);
       const roundDuration = Number(data?.roundDuration) || 90;
       const maxGuesses = Number(data?.maxGuesses) || 6;
+      const gameMode = (data?.gameMode === 'WORD_RUSH' || data?.gameMode === 'SURVIVAL' || data?.gameMode === 'RELAY_RACE') ? data.gameMode : 'CLASSIC';
 
-      const { room, player } = roomManager.createRoom(nickValidation.sanitized, socket.id, isPublic, language, roundDuration, maxGuesses, isHardMode);
+      const { room, player } = roomManager.createRoom(nickValidation.sanitized, socket.id, isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode);
       socket.join(room.id);
       
       if (typeof callback === 'function') {
@@ -114,6 +115,15 @@ export const setupSockets = (io: Server) => {
     socket.on('change_color', (data: { roomId: string; color: string }) => {
       if (!data || typeof data.color !== 'string') return;
       const room = roomManager.changeColor(data.roomId, socket.id, data.color);
+      if (room) {
+        io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
+      }
+    });
+
+    // Room: Change Team (Relay Race)
+    socket.on('change_team', (data: { roomId: string; playerId: string; team: 'RED' | 'BLUE' }) => {
+      if (!data || !data.roomId || !data.playerId || !data.team) return;
+      const room = roomManager.changeTeam(data.roomId, socket.id, data.playerId, data.team);
       if (room) {
         io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
       }
@@ -200,7 +210,9 @@ export const setupSockets = (io: Server) => {
         callback({
           success: true,
           colors: result.validation.colors,
-          isSolved: result.validation.isSolved
+          isSolved: result.validation.isSolved,
+          shouldResetBoard: (result.validation as any).shouldResetBoard,
+          bonusTime: (result.validation as any).bonusTime
         });
       }
 

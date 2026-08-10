@@ -13,6 +13,31 @@ export interface Player {
   color: string;           // Neon Aura Rengi
   matrix: TileColor[][];   // 6x5 renk matrisi
   guessedWords: string[];  // Tahmin edilen kelimeler
+  
+  // Word Rush Mode
+  currentWordIndex?: number;
+  wordRushScore?: number;
+  wordRushTotalGuesses?: number;
+  lastWordRushSolveTime?: number;
+  
+  // Survival Mode
+  survivalTimeRemaining?: number; // Kalan hayatta kalma süresi (saniye)
+  survivalTotalTime?: number;    // Oyuncunun hayatta kaldığı toplam süre (elendiğinde sabitlenir)
+  isEliminated?: boolean;        // Survival modunda süresi bitip elendi mi?
+  
+  // Relay Race Mode
+  team?: 'RED' | 'BLUE';         // Hangi takımda olduğu
+}
+
+export interface RelayTeamState {
+  board: TileColor[][];          // Takımın ortak tahtası
+  guessedWords: string[];        // Takımın ortak tahminleri
+  currentTurnPlayerId: string | null; // Şu an kimin sırası
+  turnExpiresAt: number | null;  // Sıranın biteceği zaman (15 saniye)
+  hasSolved: boolean;            // Bu turda kelimeyi buldular mı?
+  finishTimestamp?: number;      // Ne zaman buldukları
+  score: number;                 // Takımın tur kazanma puanı
+  attemptsCount: number;         // Takımın toplam deneme sayısı
 }
 
 export interface Room {
@@ -20,14 +45,21 @@ export interface Room {
   isPublic: boolean;
   language: 'EN' | 'TR';
   isHardMode?: boolean;
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5
   targetWord: string;      
+  targetWords?: string[];  // Word Rush modundaki kelime listesi
   roundDuration: number;   // 90, 120 veya 150 saniye
   roundStartTime: number;
   timeRemaining: number;
   maxGuesses: number;      // Dinamik tahmin hakkı (örn: 4, 5, 6, 7, 8)
+  totalRounds?: number;    // Modlara özel toplam tur (Word Rush: sınırsız ama süreli)
   players: Map<string, Player>;
+  teams?: {
+    RED: RelayTeamState;
+    BLUE: RelayTeamState;
+  };
   availableColors: string[]; // Boşta olan renkler havuzu
   lastActivity: number;    // Garbage Collection için son aktivite zamanı
 }

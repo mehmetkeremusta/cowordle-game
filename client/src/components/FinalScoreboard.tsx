@@ -15,6 +15,7 @@ interface FinalScoreboardProps {
   onPlayAgain: () => void;
   onLeaveRoom: () => void;
   language?: Language;
+  gameMode?: string;
 }
 
 export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
@@ -24,12 +25,35 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   isHost,
   onPlayAgain,
   onLeaveRoom,
-  language = 'TR'
+  language = 'TR',
+  gameMode = 'CLASSIC'
 }) => {
   const t = translations[language] || translations['TR'];
 
-  // Puanı en yüksek olana göre sırala
-  const sortedPlayers = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+  // Puanı en yüksek olana göre sırala, Word Rush için eşitlikte tahmine bak
+  const sortedPlayers = [...players].sort((a, b) => {
+    if (gameMode === 'SURVIVAL') {
+      if (a.isEliminated !== b.isEliminated) {
+        return a.isEliminated ? 1 : -1;
+      }
+      if (!a.isEliminated) {
+        return (b.survivalTimeRemaining || 0) - (a.survivalTimeRemaining || 0);
+      } else {
+        return (b.survivalTotalTime || 0) - (a.survivalTotalTime || 0);
+      }
+    }
+
+    const scoreDiff = (b.score || 0) - (a.score || 0);
+    if (scoreDiff !== 0) return scoreDiff;
+    if (gameMode === 'WORD_RUSH') {
+      const guessDiff = (a.wordRushTotalGuesses || 0) - (b.wordRushTotalGuesses || 0);
+      if (guessDiff !== 0) return guessDiff;
+      
+      // 3. Eşitlik bozucu: Son kelimesini ilk bulan kazanır
+      return (a.lastWordRushSolveTime || 0) - (b.lastWordRushSolveTime || 0);
+    }
+    return 0;
+  });
   const winner = sortedPlayers[0];
   const second = sortedPlayers[1];
   const third = sortedPlayers[2];

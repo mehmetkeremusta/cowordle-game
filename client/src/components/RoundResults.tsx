@@ -10,10 +10,12 @@ interface RoundResultsProps {
   solution: string;
   onPlayerAwarded: (playerId: string) => void;
   nextRoundTime?: number | null;
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
+  teams?: any;
 }
 
 import { playDingSound } from '../services/audio';
-const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayerAwarded, nextRoundTime }) => {
+const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayerAwarded, nextRoundTime, gameMode, teams }) => {
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations['TR'];
   const [awardedIndex, setAwardedIndex] = useState(-1);
@@ -80,55 +82,107 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
         </p>
       </div>
 
-      <div className="glass-card" style={{ padding: '24px', width: '100%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        {sortedPlayers.map((player, index) => {
-          const isAwarded = index <= awardedIndex;
-          const isPopping = index === popIndex;
-          
-          return (
-            <div 
-              key={player.id}
-              style={{
+      {gameMode === 'RELAY_RACE' && teams ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '100%' }}>
+          {(['RED', 'BLUE'] as const).map(teamName => {
+            const teamState = teams[teamName];
+            const teamPlayers = players.filter(p => p.team === teamName);
+            const isRed = teamName === 'RED';
+            const teamColor = isRed ? '#ef4444' : '#3b82f6';
+            const teamBg = isRed ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.1)';
+            const borderCol = teamState.hasSolved ? (isRed ? 'rgba(239, 68, 68, 0.5)' : 'rgba(59, 130, 246, 0.5)') : 'rgba(255, 255, 255, 0.05)';
+            
+            // Highlight team if they solved it (or we can animate it)
+            return (
+              <div key={teamName} className="glass-card" style={{
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 20px',
-                backgroundColor: player.hasSolved ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.05)',
-                border: player.hasSolved ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.1)',
-                borderColor: isPopping && player.roundScore > 0 ? 'var(--color-correct)' : (player.hasSolved ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.1)'),
-                boxShadow: isPopping && player.roundScore > 0 ? '0 0 20px rgba(34, 197, 94, 0.4)' : 'none',
+                flexDirection: 'column',
+                gap: '12px',
+                padding: '20px',
+                backgroundColor: teamBg,
+                border: `1px solid ${borderCol}`,
                 borderRadius: '12px',
-                opacity: isAwarded ? 1 : 0,
-                transform: isPopping ? 'scale(1.05)' : 'scale(1)',
-                transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Avatar size={40} name={player.nickname} variant="beam" colors={getAvatarColors(player.color)} />
-                <div>
-                  <div style={{ fontWeight: 'bold', fontSize: '1.1rem', color: player.color }}>{player.nickname}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    {player.hasSolved ? `${player.attemptsCount} ${t.solvedIn}` : t.failed}
+                width: '100%'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 style={{ margin: 0, color: teamColor }}>{isRed ? 'Kırmızı Takım' : 'Mavi Takım'}</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                      {teamState.hasSolved ? 'Kelimeyi Buldu' : 'Bulamadı'}
+                    </span>
+                    <span style={{ 
+                      fontSize: '1.4rem', 
+                      fontWeight: 'bold', 
+                      color: teamState.hasSolved ? 'var(--color-correct)' : 'var(--text-muted)' 
+                    }}>
+                      +{teamState.score} Puan
+                    </span>
                   </div>
                 </div>
+                
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                  {teamPlayers.map(p => (
+                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'var(--bg-primary)', padding: '4px 8px', borderRadius: '8px' }}>
+                      <Avatar size={20} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
+                      <span style={{ fontSize: '0.8rem', color: p.color }}>{p.nickname}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="glass-card" style={{ padding: '24px', width: '100%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {sortedPlayers.map((player, index) => {
+            const isAwarded = index <= awardedIndex;
+            const isPopping = index === popIndex;
+            
+            return (
+              <div 
+                key={player.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 20px',
+                  backgroundColor: player.hasSolved ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.05)',
+                  border: player.hasSolved ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.1)',
+                  borderColor: isPopping && player.roundScore > 0 ? 'var(--color-correct)' : (player.hasSolved ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.1)'),
+                  boxShadow: isPopping && player.roundScore > 0 ? '0 0 20px rgba(34, 197, 94, 0.4)' : 'none',
+                  borderRadius: '12px',
+                  opacity: isAwarded ? 1 : 0,
+                  transform: isPopping ? 'scale(1.05)' : 'scale(1)',
+                  transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <Avatar size={40} name={player.nickname} variant="beam" colors={getAvatarColors(player.color)} />
+                  <div>
+                    <div style={{ fontWeight: 'bold', fontSize: '1.1rem', color: player.color }}>{player.nickname}</div>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                      {player.hasSolved ? `${player.attemptsCount} ${t.solvedIn}` : t.failed}
+                    </div>
+                  </div>
+                </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span 
-                  className={isPopping && player.roundScore > 0 ? 'score-animate' : ''}
-                  style={{ 
-                    fontSize: '1.2rem', 
-                    fontWeight: 'bold', 
-                    color: player.roundScore > 0 ? 'var(--color-correct)' : 'var(--text-muted)',
-                    display: 'inline-block'
-                  }}>
-                  +{player.roundScore}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span 
+                    className={isPopping && player.roundScore > 0 ? 'score-animate' : ''}
+                    style={{ 
+                      fontSize: '1.2rem', 
+                      fontWeight: 'bold', 
+                      color: player.roundScore > 0 ? 'var(--color-correct)' : 'var(--text-muted)',
+                      display: 'inline-block'
+                    }}>
+                    +{player.roundScore}
+                  </span>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
         {nextRoundTime ? (

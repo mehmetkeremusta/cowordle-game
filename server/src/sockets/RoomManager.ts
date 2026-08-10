@@ -33,7 +33,7 @@ export class RoomManager {
     return id;
   }
 
-  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6, isHardMode: boolean = false): { room: Room, player: Player } {
+  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6, isHardMode: boolean = false, gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' = 'CLASSIC'): { room: Room, player: Player } {
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
@@ -52,13 +52,17 @@ export class RoomManager {
       color,
       matrix: Array.from({ length: maxGuesses }, () => Array(5).fill('empty')),
       guessedWords: [],
+      wordRushScore: 0,
+      wordRushTotalGuesses: 0,
+      lastWordRushSolveTime: 0,
     };
 
     const room: Room = {
       id: roomId,
       isPublic,
-      isHardMode,
       language,
+      isHardMode,
+      gameMode,
       status: 'LOBBY',
       currentRound: 0,
       targetWord: '',
@@ -155,7 +159,8 @@ export class RoomManager {
           id: room.id,
           playersCount: room.players.size,
           language: room.language,
-          roundDuration: room.roundDuration || 90
+          roundDuration: room.roundDuration || 90,
+          gameMode: room.gameMode
         });
       }
     }
@@ -194,6 +199,24 @@ export class RoomManager {
     return null;
   }
 
+  public changeTeam(roomId: string, requesterId: string, targetPlayerId: string, newTeam: 'RED' | 'BLUE'): Room | null {
+    const room = this.rooms.get(roomId);
+    if (!room || room.status !== 'LOBBY' || room.gameMode !== 'RELAY_RACE') return null;
+    
+    const requester = room.players.get(requesterId);
+    if (!requester) return null;
+    
+    // Sadece host başkasının takımını değiştirebilir. Kendi takımı ise değiştirebilir.
+    if (requesterId !== targetPlayerId && !requester.isHost) return null;
+    
+    const targetPlayer = room.players.get(targetPlayerId);
+    if (!targetPlayer) return null;
+    
+    targetPlayer.team = newTeam;
+    room.lastActivity = Date.now();
+    return room;
+  }
+
   /**
    * Turu Başlat (Host tarafından tetiklenir)
    */
@@ -213,22 +236,48 @@ export class RoomManager {
     // Yeni tur veya Yeni Maç ayarları
     const isNewMatch = room.status === 'GAME_OVER' || room.currentRound >= 5;
     room.status = 'PLAYING';
-    if (isNewMatch) {
+    
+    if (room.gameMode === 'WORD_RUSH') {
+      // Kelime Yağmuru: Sadece 1 tur, sabit 3 dakika (veya ayarlanan süre)
       room.currentRound = 1;
+      room.roundDuration = 180; // 3 dakika sabitleyelim
+      room.timeRemaining = 180;
+      // Çok sayıda hedef kelime oluştur (örneğin 100 tane, ki kimse bitiremesin)
+      room.targetWords = Array.from({ length: 100 }, () => this.dictionaryEngine.getRandomTargetWord(room.language));
+      room.targetWord = room.targetWords[0];
     } else {
-      room.currentRound += 1;
+      if (isNewMatch) {
+        room.currentRound = 1;
+      } else {
+        room.currentRound += 1;
+      }
+      room.targetWord = this.dictionaryEngine.getRandomTargetWord(room.language);
+      room.timeRemaining = room.roundDuration || 90;
     }
-    room.targetWord = this.dictionaryEngine.getRandomTargetWord(room.language);
+    
     room.roundStartTime = Date.now();
-    room.timeRemaining = room.roundDuration || 90;
     room.lastActivity = Date.now();
 
-    console.log(`[RoomManager] 🎮 ${isNewMatch ? 'New Match Round 1' : `Round ${room.currentRound}`} started for room ${roomId}. Secret Target: [HIDDEN]`);
+    console.log(`[RoomManager] 🎯 ${isNewMatch ? 'New Match Round 1' : `Round ${room.currentRound}`} started for room ${roomId}. Secret Target: [HIDDEN]`);
 
     // Oyuncu tur durumlarını sıfırla (yeni maçsa toplam puanı da sıfırla)
+    const redPlayers: string[] = [];
+    const bluePlayers: string[] = [];
+    
     for (const p of room.players.values()) {
-      if (isNewMatch) {
+      if (isNewMatch || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL' || room.gameMode === 'RELAY_RACE') {
         p.score = 0;
+        p.wordRushScore = 0;
+        p.wordRushTotalGuesses = 0;
+        p.lastWordRushSolveTime = 0;
+        p.currentWordIndex = 0;
+        p.survivalTimeRemaining = room.gameMode === 'SURVIVAL' ? 60 : 0;
+        p.survivalTotalTime = 0;
+        p.isEliminated = false;
+        if (!p.team && room.gameMode === 'RELAY_RACE') {
+          // If no team assigned, default them randomly or to RED
+          p.team = Math.random() > 0.5 ? 'RED' : 'BLUE';
+        }
       }
       p.hasSolved = false;
       p.finishTimestamp = null;
@@ -236,9 +285,36 @@ export class RoomManager {
       p.roundScore = 0;
       p.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));
       p.guessedWords = [];
+      
+      if (room.gameMode === 'RELAY_RACE' && p.team === 'RED') redPlayers.push(p.id);
+      if (room.gameMode === 'RELAY_RACE' && p.team === 'BLUE') bluePlayers.push(p.id);
+    }
+    
+    if (room.gameMode === 'RELAY_RACE') {
+      const now = Date.now();
+      room.teams = {
+        RED: {
+          board: Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty')),
+          guessedWords: [],
+          currentTurnPlayerId: redPlayers.length > 0 ? redPlayers[0] : null,
+          turnExpiresAt: redPlayers.length > 0 ? now + 15000 : null,
+          hasSolved: false,
+          score: isNewMatch ? 0 : (room.teams?.RED.score || 0),
+          attemptsCount: 0
+        },
+        BLUE: {
+          board: Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty')),
+          guessedWords: [],
+          currentTurnPlayerId: bluePlayers.length > 0 ? bluePlayers[0] : null,
+          turnExpiresAt: bluePlayers.length > 0 ? now + 15000 : null,
+          hasSolved: false,
+          score: isNewMatch ? 0 : (room.teams?.BLUE.score || 0),
+          attemptsCount: 0
+        }
+      };
     }
 
-    // 90 saniyelik senkron sayaç başlat
+    // Senkron sayaç başlat
     const timer = setInterval(() => {
       const currentRoom = this.rooms.get(roomId);
       if (!currentRoom || currentRoom.status !== 'PLAYING') {
@@ -246,18 +322,83 @@ export class RoomManager {
         return;
       }
 
-      currentRoom.timeRemaining -= 1;
+      if (currentRoom.gameMode === 'SURVIVAL') {
+        let aliveCount = 0;
+        for (const p of currentRoom.players.values()) {
+          if (!p.isEliminated) {
+            p.survivalTotalTime = (p.survivalTotalTime || 0) + 1;
+            p.survivalTimeRemaining = (p.survivalTimeRemaining || 0) - 1;
+            if (p.survivalTimeRemaining <= 0) {
+              p.isEliminated = true;
+              p.survivalTimeRemaining = 0;
+            } else {
+              aliveCount++;
+            }
+          }
+        }
+        
+        if (this.io) {
+          // Oyunculara bireysel süreleri de gönder
+          this.io.to(roomId).emit('room_updated', this.serializeRoom(currentRoom));
+        }
 
-      if (currentRoom.timeRemaining <= 0) {
-        console.log(`[RoomManager] ⏰ Time up for room ${roomId}`);
-        this.endRound(roomId);
-      } else if (this.io) {
-        this.io.to(roomId).emit('time_tick', { timeRemaining: currentRoom.timeRemaining });
+        // Sadece 1 kişi (veya hiç kimse) hayatta kaldıysa oyunu bitir
+        if (aliveCount <= (currentRoom.players.size > 1 ? 1 : 0)) {
+           console.log(`[RoomManager] ⏱️ Survival over for room ${roomId}`);
+           this.endRound(roomId);
+        }
+      } else {
+        currentRoom.timeRemaining -= 1;
+        
+        if (currentRoom.gameMode === 'RELAY_RACE' && currentRoom.teams) {
+          const now = Date.now();
+          let teamUpdated = false;
+          // Check RED team turn timeout
+          if (currentRoom.teams.RED.turnExpiresAt && now >= currentRoom.teams.RED.turnExpiresAt && !currentRoom.teams.RED.hasSolved) {
+            this.passRelayTurn(currentRoom, 'RED');
+            teamUpdated = true;
+          }
+          // Check BLUE team turn timeout
+          if (currentRoom.teams.BLUE.turnExpiresAt && now >= currentRoom.teams.BLUE.turnExpiresAt && !currentRoom.teams.BLUE.hasSolved) {
+            this.passRelayTurn(currentRoom, 'BLUE');
+            teamUpdated = true;
+          }
+          
+          if (teamUpdated && this.io) {
+            this.io.to(roomId).emit('room_updated', this.serializeRoom(currentRoom));
+          }
+        }
+
+        if (currentRoom.timeRemaining <= 0) {
+          console.log(`[RoomManager] ⏱️ Time up for room ${roomId}`);
+          this.endRound(roomId);
+        } else if (this.io) {
+          this.io.to(roomId).emit('time_tick', { timeRemaining: currentRoom.timeRemaining });
+        }
       }
     }, 1000);
 
     this.timers.set(roomId, timer);
     return { room };
+  }
+
+  public passRelayTurn(room: Room, teamName: 'RED' | 'BLUE') {
+    if (!room.teams) return;
+    const team = room.teams[teamName];
+    if (team.hasSolved) return;
+
+    // Bul takımdaki tüm oyuncuları sıraya diz (id'ye veya array'e göre)
+    const teamPlayers = Array.from(room.players.values()).filter(p => p.team === teamName);
+    if (teamPlayers.length === 0) return;
+
+    const currentIndex = teamPlayers.findIndex(p => p.id === team.currentTurnPlayerId);
+    let nextIndex = 0;
+    if (currentIndex !== -1 && currentIndex + 1 < teamPlayers.length) {
+      nextIndex = currentIndex + 1;
+    }
+
+    team.currentTurnPlayerId = teamPlayers[nextIndex].id;
+    team.turnExpiresAt = Date.now() + 15000;
   }
 
   /**
@@ -275,12 +416,43 @@ export class RoomManager {
 
     const player = room.players.get(socketId);
     if (!player) return { success: false, error: 'Oyuncu bulunamadı.' };
-    if (player.finishTimestamp !== null) return { success: false, error: 'Bu tur için tahmin hakkınız tamamlandı.' };
+    
+    // Relay Race Mode kontrolleri
+    let teamState = null;
+    let actualAttemptsCount = player.attemptsCount;
+    let actualGuessedWords = player.guessedWords;
+    let actualMatrix = player.matrix;
+
+    if (room.gameMode === 'RELAY_RACE') {
+      if (!player.team || !room.teams) return { success: false, error: 'Takım bulunamadı.' };
+      teamState = room.teams[player.team];
+      
+      if (teamState.currentTurnPlayerId !== socketId) {
+        return { success: false, error: 'Şu an sizin sıranız değil.' };
+      }
+      if (teamState.hasSolved) {
+        return { success: false, error: 'Takımınız bu kelimeyi zaten buldu.' };
+      }
+      
+      actualAttemptsCount = teamState.attemptsCount;
+      actualGuessedWords = teamState.guessedWords;
+      actualMatrix = teamState.board;
+      
+      // Tahmin edilen index kontrolü (takım tahtasında rowIndex)
+      if (rowIndex !== actualAttemptsCount) {
+         return { success: false, error: 'Senkronizasyon hatası.' };
+      }
+    } else {
+      if (player.finishTimestamp !== null) return { success: false, error: 'Bu tur için tahmin hakkınız tamamlandı.' };
+      if (rowIndex !== player.attemptsCount) {
+         return { success: false, error: 'Senkronizasyon hatası.' };
+      }
+    }
 
     // Hard Mode Validation
-    if (room.isHardMode && player.attemptsCount > 0) {
-      const prevWord = player.guessedWords[player.attemptsCount - 1];
-      const prevColors = player.matrix[player.attemptsCount - 1];
+    if (room.isHardMode && actualAttemptsCount > 0) {
+      const prevWord = actualGuessedWords[actualAttemptsCount - 1];
+      const prevColors = actualMatrix[actualAttemptsCount - 1];
       
       const currentNorm = InputValidator.validateGuessWord(guessWord, room.language).normalized;
       const prevNorm = InputValidator.validateGuessWord(prevWord, room.language).normalized;
@@ -295,33 +467,98 @@ export class RoomManager {
       }
     }
 
-    // Anti-Cheat: Sunucu tarafında iki geçişli renk doğrulaması
-    const validation = this.validator.evaluateGuess(room.targetWord, guessWord, room.language);
+    // Word Rush ve Survival için hedef kelime farklı (havuzdan)
+    let targetWord = room.targetWord;
+    if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
+      const wIndex = player.currentWordIndex || 0;
+      targetWord = room.targetWords ? room.targetWords[wIndex] : room.targetWord;
+    }  
+    const validation = this.validator.evaluateGuess(targetWord, guessWord, room.language);
     if (!validation.isValidWord) {
       return { success: false, error: validation.errorMessage || 'Geçersiz kelime.' };
     }
 
     // Matrisi ve deneme sayısını güncelle
-    player.matrix[rowIndex] = validation.colors;
-    player.guessedWords[rowIndex] = guessWord;
-    player.attemptsCount = rowIndex + 1;
+    if (room.gameMode === 'RELAY_RACE' && teamState) {
+      teamState.board[rowIndex] = validation.colors;
+      teamState.guessedWords[rowIndex] = guessWord;
+      teamState.attemptsCount += 1;
+    } else {
+      player.matrix[rowIndex] = validation.colors;
+      player.guessedWords[rowIndex] = guessWord;
+      player.attemptsCount += 1;
+      if (room.gameMode === 'WORD_RUSH') {
+        player.wordRushTotalGuesses = (player.wordRushTotalGuesses || 0) + 1;
+      }
+    }
+    
+    // Survival bonus time
+    let bonusTime = 0;
+    if (room.gameMode === 'SURVIVAL' && !player.isEliminated) {
+      for (const color of validation.colors) {
+        if (color === 'correct') bonusTime += 3;
+        else if (color === 'present') bonusTime += 1;
+      }
+      player.survivalTimeRemaining = (player.survivalTimeRemaining || 0) + bonusTime;
+    }
+
     room.lastActivity = Date.now();
 
+    let shouldResetBoard = false;
+
     if (validation.isSolved) {
-      player.hasSolved = true;
-      player.finishTimestamp = Date.now();
+      if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
+        if (room.gameMode === 'WORD_RUSH') player.wordRushScore = (player.wordRushScore || 0) + 1;
+        else player.score = (player.score || 0) + 1;
+        
+        player.currentWordIndex = (player.currentWordIndex || 0) + 1;
+        player.lastWordRushSolveTime = Date.now();
+        player.attemptsCount = 0;
+        player.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));
+        player.guessedWords = [];
+        shouldResetBoard = true;
+      } else if (room.gameMode === 'RELAY_RACE' && teamState) {
+        teamState.hasSolved = true;
+        teamState.finishTimestamp = Date.now();
+        // Tur sonu kontrolü
+      } else {
+        player.hasSolved = true;
+        player.finishTimestamp = Date.now();
+      }
     } else if (rowIndex === room.maxGuesses - 1) {
       // hak doldu ve bilinemedi
-      player.hasSolved = false;
-      player.finishTimestamp = Date.now();
+      if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
+        player.currentWordIndex = (player.currentWordIndex || 0) + 1;
+        player.attemptsCount = 0;
+        player.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));
+        player.guessedWords = [];
+        shouldResetBoard = true;
+      } else if (room.gameMode === 'RELAY_RACE' && teamState) {
+        teamState.hasSolved = false; // Bulunamadı ama bitti
+        teamState.finishTimestamp = Date.now();
+      } else {
+        player.hasSolved = false;
+        player.finishTimestamp = Date.now();
+      }
+    }
+    
+    // Relay Race sırasını geçir
+    if (room.gameMode === 'RELAY_RACE' && player.team) {
+      this.passRelayTurn(room, player.team);
     }
 
     // Tüm oyuncuların bitirip bitirmediğini kontrol et
-    this.checkAllPlayersFinished(roomId);
+    if (room.gameMode === 'RELAY_RACE') {
+       if (room.teams?.RED.hasSolved || room.teams?.BLUE.hasSolved || (room.teams?.RED.attemptsCount === room.maxGuesses && room.teams?.BLUE.attemptsCount === room.maxGuesses)) {
+           this.endRound(roomId);
+       }
+    } else if (room.gameMode !== 'WORD_RUSH' && room.gameMode !== 'SURVIVAL') {
+      this.checkAllPlayersFinished(roomId);
+    }
 
     return {
       success: true,
-      validation,
+      validation: { ...validation, shouldResetBoard, bonusTime },
       room
     };
   }
@@ -356,53 +593,96 @@ export class RoomManager {
 
     this.clearTimer(roomId);
 
-    // YENİ PUANLAMA ALGORİTMASI
-    // 1. Kelimeyi Bilenler: Base (40) + Attempt Bonus (max 30) + Time Bonus (max 30)
-    // 2. Bilemeyenler: Yeşil Harf (5) + Sarı Harf (2)
+    if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
+      room.status = 'GAME_OVER';
+      for (const p of room.players.values()) {
+        if (room.gameMode === 'WORD_RUSH') {
+           p.score = p.wordRushScore || 0;
+        }
+      }
+    } else {
+      if (room.gameMode === 'RELAY_RACE' && room.teams) {
+        for (const team of Object.values(room.teams)) {
+          if (team.hasSolved) {
+            const base = 40;
+            const attemptBonus = Math.max(0, (room.maxGuesses - team.attemptsCount + 1) * 5); 
+            
+            const timeTakenMs = (team.finishTimestamp || Date.now()) - room.roundStartTime;
+            const timeTakenSec = Math.floor(timeTakenMs / 1000);
+            const timeRemainingSec = Math.max(0, room.roundDuration - timeTakenSec);
+            const timeBonus = Math.round((timeRemainingSec / room.roundDuration) * 30);
+            
+            const awardedPoints = base + attemptBonus + timeBonus;
+            team.score += awardedPoints;
+          } else {
+            const foundGreens = new Set<number>();
+            const foundYellows = new Set<string>();
 
-    for (const p of room.players.values()) {
-      if (p.hasSolved) {
-        const base = 40;
-        const attemptBonus = Math.max(0, (room.maxGuesses - p.attemptsCount + 1) * 5); 
-        
-        const timeTakenMs = (p.finishTimestamp || Date.now()) - room.roundStartTime;
-        const timeTakenSec = Math.floor(timeTakenMs / 1000);
-        const timeRemainingSec = Math.max(0, room.roundDuration - timeTakenSec);
-        const timeBonus = Math.round((timeRemainingSec / room.roundDuration) * 30);
-        
-        const awardedPoints = base + attemptBonus + timeBonus;
-        p.roundScore = awardedPoints;
-        p.score += awardedPoints;
-      } else {
-        const foundGreens = new Set<number>(); // Doğru bilinen pozisyon indeksleri
-        const foundYellows = new Set<string>(); // Doğru bilinen ama yeri yanlış olan harfler
-
-        for (let i = 0; i < p.attemptsCount; i++) {
-          const guess = p.guessedWords[i];
-          const colors = p.matrix[i];
-          
-          if (!guess || !colors) continue;
-          
-          for (let j = 0; j < 5; j++) {
-            if (colors[j] === 'correct') {
-              foundGreens.add(j);
-            } else if (colors[j] === 'present') {
-              foundYellows.add(guess[j]);
+            for (let i = 0; i < team.attemptsCount; i++) {
+              const guess = team.guessedWords[i];
+              const colors = team.board[i];
+              if (!guess || !colors) continue;
+              for (let j = 0; j < 5; j++) {
+                if (colors[j] === 'correct') {
+                  foundGreens.add(j);
+                } else if (colors[j] === 'present') {
+                  foundYellows.add(guess[j]);
+                }
+              }
             }
+
+            const greenPoints = foundGreens.size * 5;
+            const yellowPoints = foundYellows.size * 2;
+            const awardedPoints = greenPoints + yellowPoints;
+            team.score += awardedPoints;
           }
         }
+      } else {
+        for (const p of room.players.values()) {
+          if (p.hasSolved) {
+            const base = 40;
+            const attemptBonus = Math.max(0, (room.maxGuesses - p.attemptsCount + 1) * 5); 
+            
+            const timeTakenMs = (p.finishTimestamp || Date.now()) - room.roundStartTime;
+            const timeTakenSec = Math.floor(timeTakenMs / 1000);
+            const timeRemainingSec = Math.max(0, room.roundDuration - timeTakenSec);
+            const timeBonus = Math.round((timeRemainingSec / room.roundDuration) * 30);
+            
+            const awardedPoints = base + attemptBonus + timeBonus;
+            p.roundScore = awardedPoints;
+            p.score += awardedPoints;
+          } else {
+            const foundGreens = new Set<number>(); // Doğru bilinen pozisyon indeksleri
+            const foundYellows = new Set<string>(); // Doğru bilinen ama yeri yanlış olan harfler
 
-        const greenPoints = foundGreens.size * 5;
-        const yellowPoints = foundYellows.size * 2;
-        
-        const awardedPoints = greenPoints + yellowPoints;
-        p.roundScore = awardedPoints;
-        p.score += awardedPoints;
+            for (let i = 0; i < p.attemptsCount; i++) {
+              const guess = p.guessedWords[i];
+              const colors = p.matrix[i];
+              
+              if (!guess || !colors) continue;
+              
+              for (let j = 0; j < 5; j++) {
+                if (colors[j] === 'correct') {
+                  foundGreens.add(j);
+                } else if (colors[j] === 'present') {
+                  foundYellows.add(guess[j]);
+                }
+              }
+            }
+
+            const greenPoints = foundGreens.size * 5;
+            const yellowPoints = foundYellows.size * 2;
+            
+            const awardedPoints = greenPoints + yellowPoints;
+            p.roundScore = awardedPoints;
+            p.score += awardedPoints;
+          }
+        }
       }
     }
 
     // 5 tur tamamlandıysa GAME_OVER, aksi halde ROUND_END
-    room.status = room.currentRound >= 5 ? 'GAME_OVER' : 'ROUND_END';
+    room.status = (room.currentRound >= 5 || room.gameMode === 'WORD_RUSH') ? 'GAME_OVER' : 'ROUND_END';
     room.lastActivity = Date.now();
 
     console.log(`[RoomManager] 🏆 Round ${room.currentRound} ended. Revealed solution: ${room.targetWord}`);
@@ -469,7 +749,14 @@ export class RoomManager {
         isHost: val.isHost,
         color: val.color,
         matrix: val.matrix,
-        guessedWords: val.guessedWords
+        guessedWords: val.guessedWords,
+        wordRushScore: val.wordRushScore,
+        wordRushTotalGuesses: val.wordRushTotalGuesses,
+        lastWordRushSolveTime: val.lastWordRushSolveTime,
+        survivalTimeRemaining: val.survivalTimeRemaining,
+        survivalTotalTime: val.survivalTotalTime,
+        isEliminated: val.isEliminated,
+        team: val.team
       };
     }
 
@@ -480,6 +767,7 @@ export class RoomManager {
       id: room.id,
       isPublic: room.isPublic,
       language: room.language,
+      gameMode: room.gameMode,
       status: room.status,
       currentRound: room.currentRound,
       roundDuration: room.roundDuration || 90,
@@ -487,7 +775,8 @@ export class RoomManager {
       maxGuesses: room.maxGuesses,
       targetWord: revealTargetWord ? room.targetWord : '',
       availableColors: room.availableColors,
-      players: serializedPlayers
+      players: serializedPlayers,
+      teams: room.teams
     };
   }
 }

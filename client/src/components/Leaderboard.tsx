@@ -8,10 +8,77 @@ interface LeaderboardProps {
   roomStatus?: string;
   awardedPlayers?: Set<string>;
   language?: string;
+  gameMode?: string;
+  teams?: any;
 }
 
-const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedPlayers = new Set(), language = 'TR' }) => {
+const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedPlayers = new Set(), language = 'TR', gameMode = 'CLASSIC', teams }) => {
   const t = translations[language as Language] || translations['TR'];
+  
+  if (gameMode === 'RELAY_RACE' && teams) {
+    const sortedTeams = Object.entries(teams).sort((a: any, b: any) => b[1].score - a[1].score);
+    return (
+      <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', maxHeight: '600px', overflowY: 'auto' }}>
+        <h3 style={{ margin: 0, textAlign: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          Takım Skorları
+        </h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {sortedTeams.map(([teamName, teamData]: [string, any], index) => {
+            const isRed = teamName === 'RED';
+            return (
+              <div 
+                key={teamName}
+                style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '12px',
+                  padding: '12px',
+                  backgroundColor: isRed ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.1)',
+                  border: isRed ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(59, 130, 246, 0.3)',
+                  borderRadius: '8px',
+                  position: 'relative'
+                }}
+              >
+                <div style={{
+                  width: '24px',
+                  height: '24px',
+                  borderRadius: '50%',
+                  backgroundColor: index === 0 ? '#FACC15' : 'var(--bg-secondary)',
+                  color: index === 0 ? '#000' : 'var(--text-muted)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.8rem',
+                  fontWeight: 'bold',
+                  flexShrink: 0
+                }}>
+                  {index + 1}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                  <span style={{ fontWeight: 'bold', color: isRed ? '#ef4444' : '#3b82f6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {isRed ? 'Kırmızı Takım' : 'Mavi Takım'}
+                  </span>
+                  <div style={{ display: 'flex', gap: '4px', marginTop: '4px', flexWrap: 'wrap' }}>
+                    {players.filter(p => p.team === teamName).map(p => (
+                      <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
+                        <Avatar size={16} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                  <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: isRed ? '#ef4444' : '#3b82f6' }}>
+                    {teamData.score || 0}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   const getDisplayScore = (p: any) => {
     if (roomStatus === 'ROUND_END' && !awardedPlayers.has(p.id)) {
       return p.score - (p.roundScore || 0);
@@ -19,8 +86,30 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
     return p.score;
   };
 
-  // Puanı en yüksek olana göre sırala
-  const sortedPlayers = [...players].sort((a, b) => getDisplayScore(b) - getDisplayScore(a));
+  // Puanı en yüksek olana göre sırala, eğer Word Rush ise eşitlikte tahmin sayısına bak
+  const sortedPlayers = [...players].sort((a, b) => {
+    if (gameMode === 'SURVIVAL') {
+      if (a.isEliminated !== b.isEliminated) {
+        return a.isEliminated ? 1 : -1; // Hayatta olanlar üstte
+      }
+      if (!a.isEliminated) {
+        return (b.survivalTimeRemaining || 0) - (a.survivalTimeRemaining || 0); // Kalan süresi çok olan üstte
+      } else {
+        return (b.survivalTotalTime || 0) - (a.survivalTotalTime || 0); // Daha uzun dayanan üstte
+      }
+    }
+
+    const scoreDiff = getDisplayScore(b) - getDisplayScore(a);
+    if (scoreDiff !== 0) return scoreDiff;
+    if (gameMode === 'WORD_RUSH') {
+      const guessDiff = (a.wordRushTotalGuesses || 0) - (b.wordRushTotalGuesses || 0); // Az tahmin yapan önde
+      if (guessDiff !== 0) return guessDiff;
+      
+      // 3. Eşitlik bozucu: Son kelimesini ilk bulan kazanır (Zaman damgası küçük olan önde)
+      return (a.lastWordRushSolveTime || 0) - (b.lastWordRushSolveTime || 0);
+    }
+    return 0;
+  });
 
   return (
     <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', maxHeight: '600px', overflowY: 'auto' }}>

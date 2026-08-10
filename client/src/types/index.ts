@@ -12,12 +12,34 @@ export interface Player {
   isHost: boolean;
   color: string;           // Neon Aura Rengi
   matrix: TileColor[][];   // 6x5 renk matrisi
+  wordRushScore?: number;
+  wordRushTotalGuesses?: number;
+  lastWordRushSolveTime?: number;
+  
+  // Survival Mode
+  survivalTimeRemaining?: number;
+  survivalTotalTime?: number;
+  isEliminated?: boolean;
+  
+  // Relay Race Mode
+  team?: 'RED' | 'BLUE';
+}
+
+export interface RelayTeamState {
+  board: TileColor[][];
+  guessedWords: string[];
+  currentTurnPlayerId: string | null;
+  turnExpiresAt: number | null;
+  hasSolved: boolean;
+  score: number;
+  attemptsCount: number;
 }
 
 export interface Room {
-  id: string;              // 6 haneli oda kodu (örn: WDL-842)
+  id: string;              // 6 haneli oda kodu (Örn: WDL-842)
   isPublic: boolean;
   language: 'EN' | 'TR';
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5
   targetWord?: string;      
@@ -26,6 +48,12 @@ export interface Room {
   timeRemaining: number;   
   players: Record<string, Player>;
   availableColors: string[]; // Boşta olan renkler havuzu
+  
+  // Relay Race
+  teams?: {
+    RED: RelayTeamState;
+    BLUE: RelayTeamState;
+  };
 }
 
 export interface GameState {

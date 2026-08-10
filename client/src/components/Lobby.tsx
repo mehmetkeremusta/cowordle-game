@@ -29,6 +29,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
   // Filtreleme State'leri
   const [selectedLangFilter, setSelectedLangFilter] = useState<'ALL' | 'TR' | 'EN'>('ALL');
   const [selectedDurationFilter, setSelectedDurationFilter] = useState<'ALL' | number>('ALL');
+  const [selectedGameModeFilter, setSelectedGameModeFilter] = useState<'ALL' | 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('ALL');
 
   const fetchPublicRooms = () => {
     setIsRefreshing(true);
@@ -62,7 +63,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
     setModalState({ isOpen: true, isPublic });
   };
 
-  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean }) => {
+  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' }) => {
     setIsCreating(true);
     socket.emit('create_room', { 
       nickname: nickname.trim(), 
@@ -70,7 +71,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
       language: settings.language, 
       roundDuration: settings.roundDuration,
       maxGuesses: settings.maxGuesses,
-      isHardMode: settings.isHardMode
+      isHardMode: settings.isHardMode,
+      gameMode: settings.gameMode
     }, (response: any) => {
       setIsCreating(false);
       if (response.success) {
@@ -139,6 +141,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
       return false;
     }
     if (selectedDurationFilter !== 'ALL' && (room.roundDuration || 90) !== selectedDurationFilter) {
+      return false;
+    }
+    if (selectedGameModeFilter !== 'ALL' && (room.gameMode || 'CLASSIC') !== selectedGameModeFilter) {
       return false;
     }
     return true;
@@ -377,6 +382,56 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
               </div>
             </div>
           </div>
+
+          {/* 3. Oyun Modu Filtresi (Yeni Satır) */}
+          <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <span style={{ 
+              fontSize: '0.85rem', 
+              color: 'var(--text-secondary)', 
+              fontWeight: 'bold', 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '6px' 
+            }}>
+              <Filter size={15} color="var(--color-accent)" />
+              Oyun Modu
+            </span>
+            <div style={{ 
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: '6px', 
+              width: '100%',
+              backgroundColor: 'var(--bg-primary)', 
+              padding: '6px', 
+              borderRadius: '10px', 
+              border: '1px solid var(--border-color)' 
+            }}>
+              {(['ALL', 'CLASSIC', 'WORD_RUSH', 'SURVIVAL', 'RELAY_RACE'] as const).map(mode => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setSelectedGameModeFilter(mode)}
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: '7px',
+                    fontSize: '0.85rem',
+                    fontWeight: 'bold',
+                    border: 'none',
+                    cursor: 'pointer',
+                    backgroundColor: selectedGameModeFilter === mode ? 'var(--color-primary)' : 'transparent',
+                    color: selectedGameModeFilter === mode ? '#fff' : 'var(--text-muted)',
+                    transition: 'all 0.15s ease',
+                    textAlign: 'center',
+                    flex: '1 1 auto',
+                    minWidth: '70px'
+                  }}
+                >
+                  {mode === 'ALL' ? t.filterAll : mode === 'CLASSIC' ? 'Klasik' : mode === 'WORD_RUSH' ? 'Word Rush' : mode === 'SURVIVAL' ? 'Hayatta Kalma' : 'Bayrak Yarışı'}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Açık Odalar Listesi */}
@@ -436,6 +491,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                 onClick={() => {
                   setSelectedLangFilter('ALL');
                   setSelectedDurationFilter('ALL');
+                  setSelectedGameModeFilter('ALL');
                 }}
               >
                 {t.clearFilters}
@@ -472,6 +528,17 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                         fontWeight: 'bold' 
                       }}>
                         {room.language}
+                      </span>
+                      <span style={{ 
+                        fontSize: '0.75rem', 
+                        padding: '2px 8px', 
+                        borderRadius: '6px', 
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        color: '#10b981',
+                        fontWeight: 'bold',
+                        marginLeft: '4px'
+                      }}>
+                        {(room.gameMode || 'CLASSIC') === 'CLASSIC' ? 'Klasik' : (room.gameMode === 'WORD_RUSH' ? 'Word Rush' : (room.gameMode === 'SURVIVAL' ? 'Hayatta Kalma' : 'Bayrak Yarışı'))}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '10px' }}>

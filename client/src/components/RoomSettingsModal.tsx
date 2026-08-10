@@ -6,7 +6,7 @@ interface RoomSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isPublic: boolean;
-  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean }) => void;
+  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' }) => void;
   isCreating: boolean;
   uiLanguage?: Language;
 }
@@ -24,12 +24,13 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [roundDuration, setRoundDuration] = useState<number>(90);
   const [maxGuesses, setMaxGuesses] = useState<number>(() => parseInt(localStorage.getItem('wordle_max_guesses') || '6', 10));
   const [isHardMode, setIsHardMode] = useState<boolean>(false);
+  const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
 
   if (!isOpen) return null;
 
   const handleSubmit = () => {
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
-    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode });
+    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode });
   };
 
   return (
@@ -79,6 +80,47 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           <h2 style={{ margin: 0, fontSize: '1.8rem', color: 'var(--text-primary)' }}>
             {isPublic ? t.createPublicRoomTitle : t.createPrivateRoomTitle}
           </h2>
+        </div>
+
+        {/* Oyun Modu */}
+        <div style={{ marginBottom: '32px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
+            <Globe size={20} /> Oyun Modu
+          </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <button 
+                className={`btn ${gameMode === 'CLASSIC' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
+                onClick={() => setGameMode('CLASSIC')}
+              >
+                <span style={{ fontWeight: 'bold' }}>Klasik Mod</span>
+                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Normal tur sistemi</span>
+              </button>
+              <button 
+                className={`btn ${gameMode === 'WORD_RUSH' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
+                onClick={() => setGameMode('WORD_RUSH')}
+              >
+                <span style={{ fontWeight: 'bold' }}>Kelime Yağmuru</span>
+                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Sürekli yeni kelime gelir</span>
+              </button>
+              <button 
+                className={`btn ${gameMode === 'SURVIVAL' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
+                onClick={() => setGameMode('SURVIVAL')}
+              >
+                <span style={{ fontWeight: 'bold' }}>Hayatta Kalma</span>
+                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Süreyi bitirmeden dayan</span>
+              </button>
+              <button 
+                className={`btn ${gameMode === 'RELAY_RACE' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
+                onClick={() => setGameMode('RELAY_RACE')}
+              >
+                <span style={{ fontWeight: 'bold' }}>Bayrak Yarışı</span>
+                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Kırmızı vs Mavi Takım</span>
+              </button>
+            </div>
         </div>
 
         {/* Oyun Dili */}
