@@ -10,11 +10,11 @@ const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4
 interface LobbyProps {
   onJoinRoom: (room: any, player: any) => void;
   onPlaySinglePlayer: () => void;
+  uiLanguage: Language;
 }
 
-export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) => {
-  const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
-  const t = translations[language];
+export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, uiLanguage }) => {
+  const t = translations[uiLanguage];
 
   const [viewMode, setViewMode] = useState<'MAIN' | 'PUBLIC_ROOMS'>('MAIN');
   const [nickname, setNickname] = useState(() => localStorage.getItem('wordle_nickname') || '');
@@ -29,12 +29,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
   // Filtreleme State'leri
   const [selectedLangFilter, setSelectedLangFilter] = useState<'ALL' | 'TR' | 'EN'>('ALL');
   const [selectedDurationFilter, setSelectedDurationFilter] = useState<'ALL' | number>('ALL');
-
-  const toggleLanguage = () => {
-    const newLang = language === 'TR' ? 'EN' : 'TR';
-    setLanguage(newLang);
-    localStorage.setItem('wordle_language', newLang);
-  };
 
   const fetchPublicRooms = () => {
     setIsRefreshing(true);
@@ -68,14 +62,15 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
     setModalState({ isOpen: true, isPublic });
   };
 
-  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number }) => {
+  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean }) => {
     setIsCreating(true);
     socket.emit('create_room', { 
       nickname: nickname.trim(), 
       isPublic: settings.isPublic, 
       language: settings.language, 
       roundDuration: settings.roundDuration,
-      maxGuesses: settings.maxGuesses
+      maxGuesses: settings.maxGuesses,
+      isHardMode: settings.isHardMode
     }, (response: any) => {
       setIsCreating(false);
       if (response.success) {
@@ -104,7 +99,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
         setError(t.errJoinFailed);
         return;
       }
-      if (checkRes.language && checkRes.language !== language) {
+      if (checkRes.language && checkRes.language !== uiLanguage) {
         const warningMsg = t.langWarning.replace('{roomLang}', checkRes.language);
         if (!window.confirm(warningMsg)) {
           return;
@@ -130,7 +125,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
           isOpen={modalState.isOpen}
           isPublic={modalState.isPublic}
           isCreating={isCreating}
-          uiLanguage={language}
+          uiLanguage={uiLanguage}
           onClose={() => setModalState({ isOpen: false, isPublic: false })}
           onCreate={handleCreateRoom}
         />
@@ -547,33 +542,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer }) 
   // --- 🏠 ANA LOBİ EKRANI (Main Lobby View) ---
   return (
     <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
-      <button
-        className="lang-toggle"
-        onClick={toggleLanguage}
-        style={{
-          position: 'absolute',
-          top: '24px',
-          right: '24px',
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-color)',
-          color: 'var(--text-primary)',
-          borderRadius: '20px',
-          padding: '8px 16px',
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          transition: 'all 0.2s',
-          fontSize: '0.9rem'
-        }}
-        onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--color-accent)'}
-        onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
-      >
-        <Globe size={18} />
-        {language === 'TR' ? 'Türkçe (TR)' : 'English (EN)'}
-      </button>
-
       <h2 style={{ fontSize: '2rem', marginBottom: '8px' }}>{t.lobbyTitle}</h2>
       <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
         {t.lobbySubtitle}

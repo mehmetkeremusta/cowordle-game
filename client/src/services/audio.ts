@@ -1,6 +1,14 @@
 let audioCtx: AudioContext | null = null;
 let isMuted = false;
 
+// Initialize mute state from localStorage if available
+if (typeof window !== 'undefined') {
+  const storedMute = localStorage.getItem('cowordle_muted');
+  if (storedMute !== null) {
+    isMuted = storedMute === 'true';
+  }
+}
+
 const initAudio = () => {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -28,10 +36,16 @@ if (typeof window !== 'undefined') {
 
 export const setMuted = (mute: boolean) => {
   isMuted = mute;
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('cowordle_muted', String(mute));
+  }
 };
 
 export const toggleMute = () => {
   isMuted = !isMuted;
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('cowordle_muted', String(isMuted));
+  }
   return isMuted;
 };
 

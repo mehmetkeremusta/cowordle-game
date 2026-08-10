@@ -6,7 +6,7 @@ interface RoomSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isPublic: boolean;
-  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number }) => void;
+  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean }) => void;
   isCreating: boolean;
   uiLanguage?: Language;
 }
@@ -23,12 +23,13 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [language, setLanguage] = useState<'TR' | 'EN'>(() => (localStorage.getItem('wordle_language') as 'TR'|'EN') || 'TR');
   const [roundDuration, setRoundDuration] = useState<number>(90);
   const [maxGuesses, setMaxGuesses] = useState<number>(() => parseInt(localStorage.getItem('wordle_max_guesses') || '6', 10));
+  const [isHardMode, setIsHardMode] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
   const handleSubmit = () => {
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
-    onCreate({ isPublic, language, roundDuration, maxGuesses });
+    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode });
   };
 
   return (
@@ -123,7 +124,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         </div>
 
         {/* Tahmin Hakkı */}
-        <div style={{ marginBottom: '40px' }}>
+        <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
             <Hash size={20} /> {t.maxGuessesText}
           </label>
@@ -139,6 +140,23 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Zor Mod */}
+        <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
+              Zor Mod
+            </label>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Açığa çıkan ipuçları sonraki tahminlerde kullanılmalıdır.</span>
+          </div>
+          <button 
+            className={`btn ${isHardMode ? 'btn-danger' : 'btn-secondary'}`}
+            onClick={() => setIsHardMode(!isHardMode)}
+            style={{ width: '80px', transition: 'background-color 0.2s' }}
+          >
+            {isHardMode ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
+          </button>
         </div>
 
         <button 

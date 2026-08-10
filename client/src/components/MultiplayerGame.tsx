@@ -33,6 +33,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [nextRoundTime, setNextRoundTime] = useState<number | null>(null);
   const [reactions, setReactions] = useState<{ [playerId: string]: { emoji: string; id: string } }>({});
   const [showScores, setShowScores] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const effectiveLang = (room.language || uiLanguage) as Language;
@@ -191,9 +192,13 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         if (!res || !res.success) {
           playShakeSound();
           setInvalidRow(guesses.length);
+          if (res?.error) {
+            setErrorMessage(res.error);
+          }
           setTimeout(() => {
             setInvalidRow(null);
-          }, 1200);
+            setErrorMessage(null);
+          }, 2000);
           return;
         }
 
@@ -204,7 +209,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         }
 
         if (res.isSolved) {
-          setTimeout(playWinSound, WORD_LENGTH * 100 + 100);
+          playWinSound();
+        } else if (guesses.length + 1 >= (room.maxGuesses || 6)) {
+          // Game Over (Lost)
         }
 
         setGuesses(prev => [...prev, currentGuess]);
@@ -374,6 +381,25 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           </div>
         ) : (
           <>
+            {errorMessage && (
+              <div style={{
+                position: 'absolute',
+                top: '80px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                backgroundColor: 'var(--color-absent)',
+                color: '#fff',
+                padding: '12px 24px',
+                borderRadius: '8px',
+                fontWeight: 'bold',
+                zIndex: 1000,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                animation: 'fadeIn 0.2s ease-out',
+                pointerEvents: 'none'
+              }}>
+                {errorMessage}
+              </div>
+            )}
             <div style={{ position: 'relative' }}>
               <Board
                 guesses={guesses}

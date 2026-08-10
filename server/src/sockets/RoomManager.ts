@@ -2,6 +2,7 @@ import { Room, Player, TileColor } from '../models/types';
 import { v4 as uuidv4 } from 'uuid';
 import { DictionaryEngine } from '../engines/DictionaryEngine';
 import { WordleValidator, ValidationResult } from '../engines/WordleValidator';
+import { InputValidator } from '../security/InputValidator';
 import { Server } from 'socket.io';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
@@ -32,7 +33,7 @@ export class RoomManager {
     return id;
   }
 
-  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6): { room: Room, player: Player } {
+  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6, isHardMode: boolean = false): { room: Room, player: Player } {
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
@@ -56,6 +57,7 @@ export class RoomManager {
     const room: Room = {
       id: roomId,
       isPublic,
+      isHardMode,
       language,
       status: 'LOBBY',
       currentRound: 0,
@@ -274,6 +276,24 @@ export class RoomManager {
     const player = room.players.get(socketId);
     if (!player) return { success: false, error: 'Oyuncu bulunamadı.' };
     if (player.finishTimestamp !== null) return { success: false, error: 'Bu tur için tahmin hakkınız tamamlandı.' };
+
+    // Hard Mode Validation
+    if (room.isHardMode && player.attemptsCount > 0) {
+      const prevWord = player.guessedWords[player.attemptsCount - 1];
+      const prevColors = player.matrix[player.attemptsCount - 1];
+      
+      const currentNorm = InputValidator.validateGuessWord(guessWord, room.language).normalized;
+      const prevNorm = InputValidator.validateGuessWord(prevWord, room.language).normalized;
+
+      for (let i = 0; i < 5; i++) {
+        if (prevColors[i] === 'correct' && currentNorm[i] !== prevNorm[i]) {
+          return { success: false, error: `${i + 1}. harf '${prevNorm[i]}' olmalıdır (Zor Mod).` };
+        }
+        if (prevColors[i] === 'present' && !currentNorm.includes(prevNorm[i])) {
+          return { success: false, error: `Tahmininiz '${prevNorm[i]}' harfini içermelidir (Zor Mod).` };
+        }
+      }
+    }
 
     // Anti-Cheat: Sunucu tarafında iki geçişli renk doğrulaması
     const validation = this.validator.evaluateGuess(room.targetWord, guessWord, room.language);

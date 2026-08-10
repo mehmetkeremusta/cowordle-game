@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { socket, measureLatency } from './services/socket';
-import { Wifi, WifiOff, Zap, Volume2, VolumeX } from 'lucide-react';
+import { Wifi, WifiOff, Zap } from 'lucide-react';
 import { Lobby } from './components/Lobby';
 import { RoomLobby } from './components/RoomLobby';
 import { MultiplayerGame } from './components/MultiplayerGame';
 import { SinglePlayerGame } from './components/SinglePlayerGame';
 import { toggleMute, getMuted } from './services/audio';
 import { translations, Language } from './utils/translations';
+import { SettingsModal } from './components/SettingsModal';
+import { Settings } from 'lucide-react';
 
 type ViewMode = 'LOBBY' | 'ROOM_LOBBY' | 'GAME_SINGLE' | 'GAME_MULTI';
 
@@ -18,8 +20,16 @@ export const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('LOBBY');
   const [currentRoom, setCurrentRoom] = useState<any>(null);
   const [currentPlayer, setCurrentPlayer] = useState<any>(null);
+  
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
+  const [uiLanguage, setUiLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
+  
+  const handleSetUiLanguage = (lang: Language) => {
+    setUiLanguage(lang);
+    localStorage.setItem('wordle_language', lang);
+  };
+
   const effectiveLang = (currentRoom?.language || uiLanguage) as Language;
   const t = translations[effectiveLang] || translations['TR'];
 
@@ -137,8 +147,8 @@ export const App: React.FC = () => {
         </div>
 
         <div className="header-badges-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <button onClick={handleMuteToggle} className="btn btn-secondary" style={{ padding: '6px 10px' }}>
-            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          <button onClick={() => setIsSettingsOpen(true)} className="btn btn-secondary" style={{ padding: '6px 10px', color: 'var(--text-primary)' }}>
+            <Settings size={18} />
           </button>
           {isConnected ? (
             <div className="badge badge-success animate-pulse-glow">
@@ -165,7 +175,11 @@ export const App: React.FC = () => {
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '24px' }}>
         
         {viewMode === 'LOBBY' && (
-          <Lobby onJoinRoom={handleJoinRoom} onPlaySinglePlayer={handlePlaySinglePlayer} />
+          <Lobby 
+            onJoinRoom={handleJoinRoom} 
+            onPlaySinglePlayer={handlePlaySinglePlayer}
+            uiLanguage={uiLanguage}
+          />
         )}
 
         {viewMode === 'ROOM_LOBBY' && (
@@ -178,7 +192,9 @@ export const App: React.FC = () => {
         )}
 
         {viewMode === 'GAME_SINGLE' && (
-          <SinglePlayerGame onBackToLobby={() => setViewMode('LOBBY')} />
+          <SinglePlayerGame 
+            onBackToLobby={() => setViewMode('LOBBY')}
+          />
         )}
 
         {viewMode === 'GAME_MULTI' && (
@@ -189,6 +205,15 @@ export const App: React.FC = () => {
           />
         )}
 
+      <SettingsModal 
+        isOpen={isSettingsOpen} 
+        onClose={() => setIsSettingsOpen(false)} 
+        uiLanguage={uiLanguage}
+        setUiLanguage={handleSetUiLanguage}
+        isMuted={isMuted}
+        toggleMute={handleMuteToggle}
+      />
+      
       </main>
     </div>
   );

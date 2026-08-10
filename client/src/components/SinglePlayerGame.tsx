@@ -11,7 +11,7 @@ interface SinglePlayerGameProps {
 
 export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobby }) => {
   const [language, setLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
-  const { gameState, invalidRow, evaluateGuess, onKeyPress, resetGame, MAX_GUESSES, WORD_LENGTH } = useWordle({ language });
+  const { gameState, invalidRow, errorMessage, evaluateGuess, onKeyPress, resetGame, MAX_GUESSES, WORD_LENGTH } = useWordle({ language });
   const t = translations[language] || translations['TR'];
 
   const handleLanguageChange = (newLang: Language) => {
@@ -102,7 +102,27 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
       </div>
 
       {/* Oyun Tahtası */}
-      <Board
+      <div style={{ position: 'relative' }}>
+        {errorMessage && (
+          <div style={{
+            position: 'absolute',
+            top: '20px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            backgroundColor: 'var(--color-absent)',
+            color: '#fff',
+            padding: '12px 24px',
+            borderRadius: '8px',
+            fontWeight: 'bold',
+            zIndex: 1000,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+            animation: 'fadeIn 0.2s ease-out',
+            pointerEvents: 'none'
+          }}>
+            {errorMessage}
+          </div>
+        )}
+        <Board
         guesses={gameState.guesses}
         currentGuess={gameState.currentGuess}
         solution={gameState.solution}
@@ -111,6 +131,7 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
         maxGuesses={MAX_GUESSES}
         wordLength={WORD_LENGTH}
       />
+      </div>
 
       {/* Sanal Klavye */}
       <div style={{ marginTop: '8px' }}>
