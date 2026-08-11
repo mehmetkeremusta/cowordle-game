@@ -348,8 +348,8 @@ export class RoomManager {
           this.io.to(roomId).emit('room_updated', this.serializeRoom(currentRoom));
         }
 
-        // Sadece 1 kişi (veya hiç kimse) hayatta kaldıysa oyunu bitir
-        if (aliveCount <= (currentRoom.players.size > 1 ? 1 : 0)) {
+        // Sadece hiç kimse hayatta kalmadıysa oyunu bitir
+        if (aliveCount === 0) {
            console.log(`[RoomManager] ⏱️ Survival over for room ${roomId}`);
            this.endRound(roomId);
         }

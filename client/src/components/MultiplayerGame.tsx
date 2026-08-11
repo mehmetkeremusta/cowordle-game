@@ -190,7 +190,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
     const currentPl = room.players[player.id];
     const maxGuesses = room.maxGuesses || 6;
-    if (currentPl?.hasSolved || currentPl?.attemptsCount >= maxGuesses) {
+    if (currentPl?.hasSolved || currentPl?.attemptsCount >= maxGuesses || currentPl?.isEliminated) {
       return;
     }
 
@@ -527,13 +527,20 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 ))}
               </div>
 
-              <Keyboard
-                onKeyPress={handleKeyPress}
-                guesses={guesses}
-                solution={revealedWord || ''}
-                evaluateGuess={evaluateGuessForBoard}
-                language={room.language || 'TR'}
-              />
+              {currentPlayer?.isEliminated ? (
+                <div style={{ textAlign: 'center', padding: '24px', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                  <h3 style={{ margin: 0, color: '#ef4444' }}>Elendiniz!</h3>
+                  <p style={{ margin: '8px 0 0 0', color: 'var(--text-muted)' }}>Diğer oyuncuları izliyorsunuz.</p>
+                </div>
+              ) : (
+                <Keyboard
+                  onKeyPress={handleKeyPress}
+                  guesses={guesses}
+                  solution={revealedWord || ''}
+                  evaluateGuess={evaluateGuessForBoard}
+                  language={room.language || 'TR'}
+                />
+              )}
             </div>
           </>
         )}
