@@ -436,6 +436,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             gameMode={room.gameMode}
             isTeamPlay={room.isTeamPlay}
             teams={room.teams}
+            targetWords={room.targetWords}
           />
         ) : room.status === 'ROUND_END' ? (
           <div style={{ width: '100%' }}>
@@ -547,17 +548,18 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       </div>
       
       {/* Sağ Panel: Rakiplerin Canlı 6x5 MiniBoard Matrisleri veya Takım Matrisleri */}
-      <div 
-        className={`panel-right ${(room.gameMode !== 'RELAY_RACE' && opponents.length === 0) ? 'panel-empty' : ''}`} 
-        style={{ 
-          flex: '1', 
-          minWidth: '220px', 
-          maxWidth: window.innerWidth < 768 ? '100%' : '300px', 
-          display: 'flex', 
-          flexDirection: 'column', 
-          gap: '16px' 
-        }}
-      >
+      {room.status !== 'GAME_OVER' && (
+        <div 
+          className={`panel-right ${(room.gameMode !== 'RELAY_RACE' && opponents.length === 0) ? 'panel-empty' : ''}`} 
+          style={{ 
+            flex: '1', 
+            minWidth: '220px', 
+            maxWidth: window.innerWidth < 768 ? '100%' : '300px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            gap: '16px' 
+          }}
+        >
         {room.gameMode === 'RELAY_RACE' && room.teams ? (
           <>
             <h3 style={{ 
@@ -679,8 +681,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             </div>
           </>
         )}
-      </div>
-
+        </div>
+      )}
     </div>
   );
 };

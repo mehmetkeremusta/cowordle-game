@@ -18,6 +18,7 @@ interface FinalScoreboardProps {
   gameMode?: string;
   isTeamPlay?: boolean;
   teams?: any;
+  targetWords?: string[];
 }
 
 export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
@@ -30,7 +31,8 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   language = 'TR',
   gameMode = 'CLASSIC',
   isTeamPlay = false,
-  teams
+  teams,
+  targetWords
 }) => {
   const t = translations[language] || translations['TR'];
 
@@ -50,14 +52,28 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
     const scoreDiff = (b.score || 0) - (a.score || 0);
     if (scoreDiff !== 0) return scoreDiff;
     if (gameMode === 'WORD_RUSH') {
-      const guessDiff = (a.wordRushTotalGuesses || 0) - (b.wordRushTotalGuesses || 0);
-      if (guessDiff !== 0) return guessDiff;
+      // Eşitlik bozucu: Son kelimesini ilk bulan kazanır
+      const timeDiff = (a.lastWordRushSolveTime || 0) - (b.lastWordRushSolveTime || 0);
+      if (timeDiff !== 0) return timeDiff;
       
-      // 3. Eşitlik bozucu: Son kelimesini ilk bulan kazanır
-      return (a.lastWordRushSolveTime || 0) - (b.lastWordRushSolveTime || 0);
+      const guessDiff = (a.wordRushTotalGuesses || 0) - (b.wordRushTotalGuesses || 0);
+      return guessDiff;
     }
     return 0;
   });
+
+  let maxWordsSeen = 0;
+  if (gameMode === 'WORD_RUSH' || gameMode === 'SURVIVAL') {
+    players.forEach(p => {
+      if (p.currentWordIndex && p.currentWordIndex > maxWordsSeen) {
+        maxWordsSeen = p.currentWordIndex;
+      }
+    });
+  } else {
+    maxWordsSeen = targetWords?.length || 0;
+  }
+  const wordsToDisplay = targetWords ? targetWords.slice(0, maxWordsSeen) : [];
+
   const winner = sortedPlayers[0];
   const second = sortedPlayers[1];
   const third = sortedPlayers[2];
@@ -168,7 +184,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
                 {second.nickname} {second.id === currentPlayerId && t.you}
               </span>
               <div style={{ width: '100%', backgroundColor: 'rgba(148, 163, 184, 0.15)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
-                <div style={{ fontSize: '0.75rem', color: '#94A3B8', fontWeight: 'bold' }}>2. {t.secondPlace}</div>
+                <div style={{ fontSize: '0.9rem', color: '#94A3B8', fontWeight: 'bold' }}>2.</div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{second.score || 0}p</div>
               </div>
             </div>
@@ -209,7 +225,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
                 {third.nickname} {third.id === currentPlayerId && t.you}
               </span>
               <div style={{ width: '100%', backgroundColor: 'rgba(180, 83, 9, 0.15)', border: '1px solid rgba(180, 83, 9, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '10px 4px', textAlign: 'center' }}>
-                <div style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 'bold' }}>3. {t.thirdPlace}</div>
+                <div style={{ fontSize: '0.9rem', color: '#D97706', fontWeight: 'bold' }}>3.</div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{third.score || 0}p</div>
               </div>
             </div>
@@ -217,7 +233,19 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         </div>
       )}
 
-
+      {wordsToDisplay.length > 0 && (
+        <div style={{ marginTop: '16px', width: '100%', marginBottom: '8px' }}>
+          <h4 style={{ color: 'var(--text-muted)', margin: '0 0 12px 0', textAlign: 'center', fontSize: '0.95rem' }}>Oynanan Kelimeler</h4>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
+            {wordsToDisplay.map((word, idx) => (
+              <span key={idx} style={{ padding: '6px 12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <span style={{ color: 'var(--text-muted)', marginRight: '6px', fontSize: '0.8rem' }}>{idx + 1}.</span>
+                {word}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Aksiyon Butonları */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '4px' }}>

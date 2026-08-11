@@ -15,11 +15,10 @@ export interface Player {
   wordRushScore?: number;
   wordRushTotalGuesses?: number;
   lastWordRushSolveTime?: number;
-  
-  // Survival Mode
+  currentWordIndex?: number;
+  isEliminated?: boolean;
   survivalTimeRemaining?: number;
   survivalTotalTime?: number;
-  isEliminated?: boolean;
   
   // Relay Race Mode
   team?: 'RED' | 'BLUE';

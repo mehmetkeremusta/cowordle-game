@@ -254,10 +254,13 @@ export class RoomManager {
     } else {
       if (isNewMatch) {
         room.currentRound = 1;
+        room.targetWords = [];
       } else {
         room.currentRound += 1;
       }
       room.targetWord = this.dictionaryEngine.getRandomTargetWord(room.language);
+      if (!room.targetWords) room.targetWords = [];
+      room.targetWords.push(room.targetWord);
       room.timeRemaining = room.roundDuration || 90;
     }
     
@@ -788,6 +791,7 @@ export class RoomManager {
       timeRemaining: room.timeRemaining,
       maxGuesses: room.maxGuesses,
       targetWord: revealTargetWord ? room.targetWord : '',
+      targetWords: room.status === 'GAME_OVER' ? room.targetWords : undefined,
       availableColors: room.availableColors,
       players: serializedPlayers,
       teams: room.teams
