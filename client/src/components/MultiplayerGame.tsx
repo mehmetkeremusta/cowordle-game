@@ -172,7 +172,16 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   };
 
   const handleStartGame = () => {
-    socket.emit('start_game', room.id);
+    if (room.gameMode === 'SURVIVAL' && Object.keys(room.players || {}).length < 2) {
+      alert('Hayatta Kalma modunu başlatmak için en az 2 oyuncu olmalıdır.');
+      return;
+    }
+    
+    socket.emit('start_game', room.id, (res: { success: boolean; error?: string }) => {
+      if (!res.success && res.error) {
+        alert(res.error);
+      }
+    });
   };
 
   // Harf veya Tuş Girişi

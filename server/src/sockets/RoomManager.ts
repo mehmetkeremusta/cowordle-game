@@ -233,6 +233,10 @@ export class RoomManager {
       }
     }
 
+    if (room.gameMode === 'SURVIVAL' && room.players.size < 2) {
+      return { room: null, error: 'Hayatta Kalma modunu başlatmak için en az 2 oyuncu olmalıdır.' };
+    }
+
     this.clearTimer(roomId);
 
     // Yeni tur veya Yeni Maç ayarları
