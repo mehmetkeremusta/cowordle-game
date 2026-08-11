@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Globe, Lock, Timer, Hash } from 'lucide-react';
+import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
 
 interface RoomSettingsModalProps {
@@ -85,42 +85,91 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         {/* Oyun Modu */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Globe size={20} /> Oyun Modu
+            <Gamepad2 size={20} /> Oyun Modu
           </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <button 
-                className={`btn ${gameMode === 'CLASSIC' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                onClick={() => setGameMode('CLASSIC')}
-              >
-                <span style={{ fontWeight: 'bold' }}>Klasik Mod</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Normal tur sistemi</span>
-              </button>
-              <button 
-                className={`btn ${gameMode === 'WORD_RUSH' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                onClick={() => setGameMode('WORD_RUSH')}
-              >
-                <span style={{ fontWeight: 'bold' }}>Kelime Yağmuru</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Sürekli yeni kelime gelir</span>
-              </button>
-              <button 
-                className={`btn ${gameMode === 'SURVIVAL' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                onClick={() => setGameMode('SURVIVAL')}
-              >
-                <span style={{ fontWeight: 'bold' }}>Hayatta Kalma</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Süreyi bitirmeden dayan</span>
-              </button>
-              <button 
-                className={`btn ${gameMode === 'RELAY_RACE' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                onClick={() => setGameMode('RELAY_RACE')}
-              >
-                <span style={{ fontWeight: 'bold' }}>Bayrak Yarışı</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Kırmızı vs Mavi Takım</span>
-              </button>
-            </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            {[
+              { id: 'CLASSIC', name: 'Klasik Mod', desc: 'Normal tur sistemi', icon: <Gamepad2 size={28} />, color: '#10B981', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))' },
+              { id: 'WORD_RUSH', name: 'Kelime Yağmuru', desc: 'Sürekli yeni kelime', icon: <Zap size={28} />, color: '#F59E0B', gradient: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05))' },
+              { id: 'SURVIVAL', name: 'Hayatta Kalma', desc: 'Süreyi bitirmeden dayan', icon: <Shield size={28} />, color: '#EC4899', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(236,72,153,0.05))' },
+              { id: 'RELAY_RACE', name: 'Bayrak Yarışı', desc: 'Kırmızı vs Mavi Takım', icon: <Flag size={28} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' }
+            ].map(mode => {
+              const isSelected = gameMode === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  onClick={() => setGameMode(mode.id as any)}
+                  style={{
+                    position: 'relative',
+                    padding: '20px 16px',
+                    borderRadius: '16px',
+                    background: isSelected ? mode.gradient : 'var(--bg-secondary)',
+                    border: `2px solid ${isSelected ? mode.color : 'transparent'}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '12px',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    transform: isSelected ? 'translateY(-4px)' : 'translateY(0)',
+                    boxShadow: isSelected ? `0 12px 24px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,0.05) inset` : '0 4px 12px rgba(0,0,0,0.05)',
+                    overflow: 'hidden'
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isSelected) {
+                      e.currentTarget.style.transform = 'translateY(-2px)';
+                      e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)';
+                      e.currentTarget.style.background = 'var(--bg-card-hover)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isSelected) {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.05)';
+                      e.currentTarget.style.background = 'var(--bg-secondary)';
+                    }
+                  }}
+                >
+                  <div style={{ 
+                    color: isSelected ? mode.color : 'var(--text-muted)',
+                    transition: 'color 0.3s',
+                    filter: isSelected ? `drop-shadow(0 0 8px ${mode.color})` : 'none'
+                  }}>
+                    {mode.icon}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ 
+                      fontWeight: '800', 
+                      fontSize: '1.15rem', 
+                      color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      letterSpacing: '0.02em'
+                    }}>
+                      {mode.name}
+                    </span>
+                    <span style={{ 
+                      fontSize: '0.85rem', 
+                      color: isSelected ? 'var(--text-secondary)' : 'var(--text-muted)',
+                      fontWeight: isSelected ? '500' : 'normal'
+                    }}>
+                      {mode.desc}
+                    </span>
+                  </div>
+                  
+                  {isSelected && (
+                    <div style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: '4px',
+                      background: mode.color,
+                      boxShadow: `0 0 12px ${mode.color}`
+                    }} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Oyun Dili */}
