@@ -153,9 +153,9 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                     right: 0,
                     marginTop: '8px',
                     borderRadius: '16px',
-                    background: 'var(--bg-secondary)',
-                    border: '1px solid var(--border-color)',
-                    boxShadow: '0 12px 32px rgba(0,0,0,0.4)',
+                    background: 'var(--bg-main)', // or #121213 so it sits opaquely over other elements
+                    border: '1px solid var(--border-card)',
+                    boxShadow: '0 12px 32px rgba(0,0,0,0.8)',
                     zIndex: 20,
                     overflow: 'hidden',
                     animation: 'fade-in-up 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
@@ -172,7 +172,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                           padding: '16px 20px',
                           background: gameMode === mode.id ? 'var(--bg-card-hover)' : 'transparent',
                           border: 'none',
-                          borderBottom: index < gameModes.length - 1 ? '1px solid var(--border-color)' : 'none',
+                          borderBottom: index < gameModes.length - 1 ? '1px solid var(--border-card)' : 'none',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '16px',
