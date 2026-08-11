@@ -69,7 +69,6 @@ export class RoomManager {
       roundStartTime: 0,
       timeRemaining: validDuration,
       maxGuesses,
-      isHardMode,
       gameMode,
       isTeamPlay,
       totalRounds: gameMode === 'WORD_RUSH' ? 1 : 5,

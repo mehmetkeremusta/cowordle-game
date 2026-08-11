@@ -20,7 +20,7 @@ export const setupSockets = (io: Server) => {
     });
 
     // Lobby: Create room (Protected with RateLimiter & InputValidator)
-    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' }, callback?: (response: any) => void) => {
+    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay?: boolean }, callback?: (response: any) => void) => {
       // 1. Rate Limit Koruması
       const limitCheck = rateLimiter.checkLimit(socket.id, 'create_room');
       if (!limitCheck.allowed) {

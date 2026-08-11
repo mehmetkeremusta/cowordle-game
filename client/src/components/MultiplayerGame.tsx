@@ -122,14 +122,30 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
   // Yerel zamanlayıcı (Ağ gecikmelerinde sayacın donmasını engeller)
   useEffect(() => {
-    if (room?.status !== 'PLAYING' || room?.timeRemaining === undefined || room.timeRemaining <= 0) {
+    if (room?.status !== 'PLAYING') {
       return;
     }
 
     const interval = setInterval(() => {
       setRoom((prev: any) => {
-        if (!prev || prev.status !== 'PLAYING' || prev.timeRemaining <= 0) return prev;
-        return { ...prev, timeRemaining: prev.timeRemaining - 1 };
+        if (!prev || prev.status !== 'PLAYING') return prev;
+
+        const updatedRoom = { ...prev };
+        
+        if (updatedRoom.gameMode === 'SURVIVAL') {
+           if (updatedRoom.players && updatedRoom.players[player.id]) {
+               const p = updatedRoom.players[player.id];
+               if (!p.isEliminated && p.survivalTimeRemaining > 0) {
+                   p.survivalTimeRemaining -= 1;
+               }
+           }
+        } else {
+           if (updatedRoom.timeRemaining > 0) {
+               updatedRoom.timeRemaining -= 1;
+           }
+        }
+
+        return updatedRoom;
       });
     }, 1000);
 
@@ -188,7 +204,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         roomId: room.id,
         guessWord: currentGuess,
         rowIndex: guesses.length
-      }, (res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string }) => {
+      }, (res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string; shouldResetBoard?: boolean; bonusTime?: number }) => {
         setIsSubmitting(false);
 
         if (!res || !res.success) {
@@ -219,6 +235,15 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         setGuesses(prev => [...prev, currentGuess]);
         setGuessesColors(prev => [...prev, returnedColors]);
         setCurrentGuess('');
+
+        if (res.shouldResetBoard) {
+          // Eğer Word Rush veya Survival moduysa ve kelime bilindiyse (veya hak bittiyse), 
+          // ufak bir gecikme ile tahtayı temizle ki animasyon gözüksün
+          setTimeout(() => {
+            setGuesses([]);
+            setGuessesColors([]);
+          }, 1500); // 1.5 saniye sonra yeni kelime için tahtayı temizle
+        }
       });
 
     } else if (key === 'Backspace') {
@@ -261,7 +286,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const opponents = Object.values(room.players || {}).filter((p: any) => p.id !== player.id);
   const currentPlayer = room.players ? room.players[player.id] : null;
   const roundDuration = room.roundDuration || 90;
-  const timeRemaining = room.timeRemaining !== undefined ? room.timeRemaining : roundDuration;
+  let timeRemaining = room.timeRemaining !== undefined ? room.timeRemaining : roundDuration;
+  if (room.gameMode === 'SURVIVAL' && myPlayer?.survivalTimeRemaining !== undefined) {
+    timeRemaining = myPlayer.survivalTimeRemaining;
+  }
   const isTimeCritical = timeRemaining <= 15;
 
   return (

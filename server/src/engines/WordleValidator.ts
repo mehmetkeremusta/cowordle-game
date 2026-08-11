@@ -6,6 +6,8 @@ export interface ValidationResult {
   colors: TileColor[];
   isSolved: boolean;
   errorMessage?: string;
+  shouldResetBoard?: boolean;
+  bonusTime?: number;
 }
 
 export class WordleValidator {
