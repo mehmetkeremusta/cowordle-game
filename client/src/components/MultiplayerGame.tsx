@@ -213,7 +213,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         roomId: room.id,
         guessWord: currentGuess,
         rowIndex: guesses.length
-      }, (res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string; shouldResetBoard?: boolean; bonusTime?: number }) => {
+      }, (res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string; shouldResetBoard?: boolean; bonusTime?: number; failedWord?: string }) => {
         setIsSubmitting(false);
 
         if (!res || !res.success) {
@@ -237,6 +237,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
         if (res.isSolved) {
           playWinSound();
+        } else if (res.failedWord) {
+          setErrorMessage(`Kelime: ${res.failedWord}`);
+          setTimeout(() => setErrorMessage(null), 2500);
         } else if (guesses.length + 1 >= (room.maxGuesses || 6)) {
           // Game Over (Lost)
         }

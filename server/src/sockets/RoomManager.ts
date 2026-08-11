@@ -534,6 +534,7 @@ export class RoomManager {
     } else if (rowIndex === room.maxGuesses - 1) {
       // hak doldu ve bilinemedi
       if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
+        validation.failedWord = targetWord;
         player.currentWordIndex = (player.currentWordIndex || 0) + 1;
         player.attemptsCount = 0;
         player.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));

@@ -8,6 +8,7 @@ export interface ValidationResult {
   errorMessage?: string;
   shouldResetBoard?: boolean;
   bonusTime?: number;
+  failedWord?: string;
 }
 
 export class WordleValidator {

@@ -133,7 +133,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         )}
 
         {/* 5. Tur Hedef Kelime Gösterimi */}
-        {solution && (
+        {solution && gameMode === 'CLASSIC' && (
           <div style={{ display: 'inline-block', backgroundColor: 'rgba(0, 0, 0, 0.3)', padding: '6px 16px', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.1)', fontSize: '0.9rem' }}>
             <span style={{ color: 'var(--text-muted)' }}>{t.finalRoundSolution} </span>
             <strong style={{ color: 'var(--color-correct)', letterSpacing: '2px', fontSize: '1.05rem' }}>{solution}</strong>
@@ -217,92 +217,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         </div>
       )}
 
-      {/* Tüm Oyuncuların Sıralama Listesi */}
-      <div className="glass-card" style={{ padding: '20px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <h4 style={{ margin: '0 0 8px 0', fontSize: '1rem', color: 'var(--text-muted)', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Trophy size={16} /> {t.finalStandings} ({sortedPlayers.length} {t.players})
-        </h4>
 
-        {sortedPlayers.map((p, idx) => {
-          const isCurrentUser = p.id === currentPlayerId;
-          const isRank1 = idx === 0;
-          const isRank2 = idx === 1;
-          const isRank3 = idx === 2;
-
-          return (
-            <div
-              key={p.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 16px',
-                backgroundColor: isRank1 
-                  ? 'rgba(250, 204, 21, 0.1)' 
-                  : isCurrentUser 
-                  ? 'rgba(99, 102, 241, 0.1)' 
-                  : 'rgba(255, 255, 255, 0.03)',
-                border: isRank1 
-                  ? '1px solid rgba(250, 204, 21, 0.4)' 
-                  : isCurrentUser 
-                  ? '1px solid rgba(99, 102, 241, 0.4)' 
-                  : '1px solid rgba(255, 255, 255, 0.05)',
-                borderRadius: '12px',
-                transition: 'transform 0.2s ease'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div
-                  style={{
-                    width: '28px',
-                    height: '28px',
-                    borderRadius: '50%',
-                    backgroundColor: isRank1 ? '#FACC15' : isRank2 ? '#94A3B8' : isRank3 ? '#B45309' : 'var(--bg-secondary)',
-                    color: isRank1 || isRank2 ? '#000' : '#FFF',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '0.85rem',
-                    fontWeight: 800,
-                    flexShrink: 0
-                  }}
-                >
-                  {idx + 1}
-                </div>
-
-                <Avatar size={38} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
-
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '1.05rem', color: p.color }}>
-                      {p.nickname}
-                    </span>
-                    {isCurrentUser && (
-                      <span style={{ fontSize: '0.75rem', backgroundColor: 'rgba(99, 102, 241, 0.25)', color: '#818CF8', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
-                        {t.you}
-                      </span>
-                    )}
-                    {p.isHost && (
-                      <span style={{ fontSize: '0.7rem', backgroundColor: 'rgba(245, 158, 11, 0.2)', color: '#F59E0B', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
-                        HOST
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '1.25rem', fontWeight: 900, color: isRank1 ? '#FACC15' : 'var(--color-correct)' }}>
-                  {p.score || 0}
-                </span>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginLeft: '4px' }}>
-                  {t.points}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
 
       {/* Aksiyon Butonları */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '4px' }}>

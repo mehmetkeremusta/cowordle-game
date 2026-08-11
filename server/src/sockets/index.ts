@@ -213,7 +213,8 @@ export const setupSockets = (io: Server) => {
           colors: result.validation.colors,
           isSolved: result.validation.isSolved,
           shouldResetBoard: (result.validation as any).shouldResetBoard,
-          bonusTime: (result.validation as any).bonusTime
+          bonusTime: (result.validation as any).bonusTime,
+          failedWord: (result.validation as any).failedWord
         });
       }
 

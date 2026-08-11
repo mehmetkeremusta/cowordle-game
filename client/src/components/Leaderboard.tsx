@@ -84,6 +84,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
     if (roomStatus === 'ROUND_END' && !awardedPlayers.has(p.id)) {
       return p.score - (p.roundScore || 0);
     }
+    if (gameMode === 'WORD_RUSH') return p.wordRushScore || 0;
     return p.score;
   };
 
