@@ -543,6 +543,10 @@ export class RoomManager {
         player.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));
         player.guessedWords = [];
         shouldResetBoard = true;
+        
+        if (room.gameMode === 'SURVIVAL' && player.survivalTimeRemaining !== undefined) {
+          player.survivalTimeRemaining = Math.max(0, player.survivalTimeRemaining - 15);
+        }
       } else if (room.gameMode === 'RELAY_RACE' && teamState) {
         teamState.hasSolved = false; // Bulunamadı ama bitti
         teamState.finishTimestamp = Date.now();
@@ -697,8 +701,8 @@ export class RoomManager {
       }
     }
 
-    // 5 tur tamamlandıysa GAME_OVER, aksi halde ROUND_END
-    room.status = (room.currentRound >= 5 || room.gameMode === 'WORD_RUSH') ? 'GAME_OVER' : 'ROUND_END';
+    // 5 tur tamamlandıysa veya sonsuz modlar ise GAME_OVER, aksi halde ROUND_END
+    room.status = (room.currentRound >= 5 || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') ? 'GAME_OVER' : 'ROUND_END';
     room.lastActivity = Date.now();
 
     console.log(`[RoomManager] 🏆 Round ${room.currentRound} ended. Revealed solution: ${room.targetWord}`);

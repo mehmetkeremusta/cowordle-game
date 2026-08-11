@@ -85,7 +85,11 @@ export class DictionaryEngine {
     if (!pool || pool.length === 0) {
       return Array(count).fill(language === 'TR' ? 'KALEM' : 'WORDS');
     }
-    const shuffled = [...pool].sort(() => 0.5 - Math.random());
+    const shuffled = [...pool];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     return shuffled.slice(0, count);
   }
 
