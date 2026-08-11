@@ -203,7 +203,7 @@ export class RoomManager {
 
   public changeTeam(roomId: string, requesterId: string, targetPlayerId: string, newTeam: 'RED' | 'BLUE'): Room | null {
     const room = this.rooms.get(roomId);
-    if (!room || room.status !== 'LOBBY' || room.gameMode !== 'RELAY_RACE') return null;
+    if (!room || room.status !== 'LOBBY' || (room.gameMode !== 'RELAY_RACE' && !room.isTeamPlay)) return null;
     
     const requester = room.players.get(requesterId);
     if (!requester) return null;

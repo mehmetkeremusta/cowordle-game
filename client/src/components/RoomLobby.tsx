@@ -97,7 +97,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           <span>{t.opponents} ({players.length}/8)</span>
         </h3>
         
-        {room.gameMode === 'RELAY_RACE' ? (
+        {(room.gameMode === 'RELAY_RACE' || room.isTeamPlay) ? (
           <div style={{ display: 'flex', gap: '16px' }}>
             <div style={{ flex: 1, backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
               <h4 style={{ color: '#ef4444', marginBottom: '12px' }}>Kırmızı Takım</h4>
