@@ -86,15 +86,15 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         {/* Oyun Modu */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Gamepad2 size={20} /> Oyun Modu
+            <Gamepad2 size={20} /> {t.gameMode}
           </label>
           
           {(() => {
             const gameModes = [
-              { id: 'CLASSIC', name: 'Klasik Mod', desc: 'Normal tur sistemi', icon: <Gamepad2 size={24} />, color: '#10B981', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))' },
-              { id: 'WORD_RUSH', name: 'Kelime Yağmuru', desc: 'Sürekli yeni kelime', icon: <Zap size={24} />, color: '#F59E0B', gradient: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05))' },
-              { id: 'SURVIVAL', name: 'Hayatta Kalma', desc: 'Süreyi bitirmeden dayan', icon: <Shield size={24} />, color: '#EC4899', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(236,72,153,0.05))' },
-              { id: 'RELAY_RACE', name: 'Bayrak Yarışı', desc: 'Kırmızı vs Mavi Takım', icon: <Flag size={24} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' }
+              { id: 'CLASSIC', name: t.classicMode, desc: t.classicModeDesc, icon: <Gamepad2 size={24} />, color: '#10B981', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))' },
+              { id: 'WORD_RUSH', name: t.wordRushMode, desc: t.wordRushModeDesc, icon: <Zap size={24} />, color: '#F59E0B', gradient: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05))' },
+              { id: 'SURVIVAL', name: t.survivalMode, desc: t.survivalModeDesc, icon: <Shield size={24} />, color: '#EC4899', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(236,72,153,0.05))' },
+              { id: 'RELAY_RACE', name: t.relayRaceMode, desc: t.relayRaceModeDesc, icon: <Flag size={24} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' }
             ];
             
             const selected = gameModes.find(m => m.id === gameMode) || gameModes[0];
@@ -237,7 +237,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         {/* Tur Süresi */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Timer size={20} /> {t.roundDuration}
+            <Timer size={20} /> {t.roundDurationTitle}
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
             {[60, 90, 120, 150].map((dur) => (
@@ -276,16 +276,16 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
-              Zor Mod
+              {t.hardMode}
             </label>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Açığa çıkan ipuçları sonraki tahminlerde kullanılmalıdır.</span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t.hardModeDesc}</span>
           </div>
           <button 
             className={`btn ${isHardMode ? 'btn-danger' : 'btn-secondary'}`}
             onClick={() => setIsHardMode(!isHardMode)}
             style={{ width: '80px', transition: 'background-color 0.2s' }}
           >
-            {isHardMode ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
+            {isHardMode ? t.on : t.off}
           </button>
         </div>
 
