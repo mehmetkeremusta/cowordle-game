@@ -78,6 +78,18 @@ export class DictionaryEngine {
   }
 
   /**
+   * Belirtilen sayıda, birbirinden farklı (unique) rastgele kelimeler seçer
+   */
+  public getRandomTargetWords(language: 'EN' | 'TR', count: number): string[] {
+    const pool = language === 'TR' ? this.trTargetWords : this.enTargetWords;
+    if (!pool || pool.length === 0) {
+      return Array(count).fill(language === 'TR' ? 'KALEM' : 'WORDS');
+    }
+    const shuffled = [...pool].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, count);
+  }
+
+  /**
    * Günün kelimesi için deterministik kelime üretir (tarihe bağlı)
    */
   public getDailyWord(language: 'EN' | 'TR', date: Date = new Date()): string {

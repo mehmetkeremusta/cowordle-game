@@ -249,7 +249,7 @@ export class RoomManager {
       room.roundDuration = 180; // 3 dakika sabitleyelim
       room.timeRemaining = 180;
       // Çok sayıda hedef kelime oluştur (örneğin 100 tane, ki kimse bitiremesin)
-      room.targetWords = Array.from({ length: 100 }, () => this.dictionaryEngine.getRandomTargetWord(room.language));
+      room.targetWords = this.dictionaryEngine.getRandomTargetWords(room.language, 100);
       room.targetWord = room.targetWords[0];
     } else {
       if (isNewMatch) {
@@ -280,9 +280,9 @@ export class RoomManager {
         p.wordRushTotalGuesses = 0;
         p.lastWordRushSolveTime = 0;
         p.currentWordIndex = 0;
-        p.survivalTimeRemaining = room.gameMode === 'SURVIVAL' ? 60 : 0;
-        p.survivalTotalTime = 0;
         p.isEliminated = false;
+        p.survivalTimeRemaining = room.roundDuration || 60;
+        p.survivalTotalTime = 0;
         if (!p.team && (room.gameMode === 'RELAY_RACE' || room.isTeamPlay)) {
           // If no team assigned, default them randomly or to RED
           p.team = Math.random() > 0.5 ? 'RED' : 'BLUE';
@@ -351,8 +351,8 @@ export class RoomManager {
           this.io.to(roomId).emit('room_updated', this.serializeRoom(currentRoom));
         }
 
-        // Sadece hiç kimse hayatta kalmadıysa oyunu bitir
-        if (aliveCount === 0) {
+        // Sadece 1 kişi (veya hiç kimse) hayatta kaldıysa oyunu bitir
+        if (aliveCount <= (currentRoom.players.size > 1 ? 1 : 0)) {
            console.log(`[RoomManager] ⏱️ Survival over for room ${roomId}`);
            this.endRound(roomId);
         }

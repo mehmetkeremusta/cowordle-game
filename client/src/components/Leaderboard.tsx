@@ -94,10 +94,14 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
       if (a.isEliminated !== b.isEliminated) {
         return a.isEliminated ? 1 : -1; // Hayatta olanlar üstte
       }
+      
+      const scoreDiff = getDisplayScore(b) - getDisplayScore(a);
+      if (scoreDiff !== 0) return scoreDiff;
+
       if (!a.isEliminated) {
-        return (b.survivalTimeRemaining || 0) - (a.survivalTimeRemaining || 0); // Kalan süresi çok olan üstte
+        return a.id.localeCompare(b.id);
       } else {
-        return (b.survivalTotalTime || 0) - (a.survivalTotalTime || 0); // Daha uzun dayanan üstte
+        return (b.survivalTotalTime || 0) - (a.survivalTotalTime || 0);
       }
     }
 
