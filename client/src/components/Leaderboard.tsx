@@ -182,9 +182,17 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                   fontSize: '0.85rem', 
                   color: isJustAwarded ? 'var(--color-correct)' : 'var(--text-muted)',
                   fontWeight: isJustAwarded ? 'bold' : 'normal',
-                  transition: 'color 0.3s ease'
+                  transition: 'color 0.3s ease',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
                 }}>
-                  {displayScore} {t.points}
+                  <span>{displayScore} {t.points}</span>
+                  {(gameMode === 'WORD_RUSH' || gameMode === 'SURVIVAL') && (
+                    <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', color: '#cbd5e1' }}>
+                      {(player.currentWordIndex || 0) + 1}. Kelime
+                    </span>
+                  )}
                 </span>
               </div>
               
