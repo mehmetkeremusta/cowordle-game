@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag } from 'lucide-react';
+import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag, ChevronDown } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
 
 interface RoomSettingsModalProps {
@@ -25,6 +25,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [maxGuesses, setMaxGuesses] = useState<number>(() => parseInt(localStorage.getItem('wordle_max_guesses') || '6', 10));
   const [isHardMode, setIsHardMode] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   if (!isOpen) return null;
 
@@ -87,89 +88,127 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
             <Gamepad2 size={20} /> Oyun Modu
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            {[
-              { id: 'CLASSIC', name: 'Klasik Mod', desc: 'Normal tur sistemi', icon: <Gamepad2 size={28} />, color: '#10B981', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))' },
-              { id: 'WORD_RUSH', name: 'Kelime Yağmuru', desc: 'Sürekli yeni kelime', icon: <Zap size={28} />, color: '#F59E0B', gradient: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05))' },
-              { id: 'SURVIVAL', name: 'Hayatta Kalma', desc: 'Süreyi bitirmeden dayan', icon: <Shield size={28} />, color: '#EC4899', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(236,72,153,0.05))' },
-              { id: 'RELAY_RACE', name: 'Bayrak Yarışı', desc: 'Kırmızı vs Mavi Takım', icon: <Flag size={28} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' }
-            ].map(mode => {
-              const isSelected = gameMode === mode.id;
-              return (
+          
+          {(() => {
+            const gameModes = [
+              { id: 'CLASSIC', name: 'Klasik Mod', desc: 'Normal tur sistemi', icon: <Gamepad2 size={24} />, color: '#10B981', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))' },
+              { id: 'WORD_RUSH', name: 'Kelime Yağmuru', desc: 'Sürekli yeni kelime', icon: <Zap size={24} />, color: '#F59E0B', gradient: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05))' },
+              { id: 'SURVIVAL', name: 'Hayatta Kalma', desc: 'Süreyi bitirmeden dayan', icon: <Shield size={24} />, color: '#EC4899', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(236,72,153,0.05))' },
+              { id: 'RELAY_RACE', name: 'Bayrak Yarışı', desc: 'Kırmızı vs Mavi Takım', icon: <Flag size={24} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' }
+            ];
+            
+            const selected = gameModes.find(m => m.id === gameMode) || gameModes[0];
+
+            return (
+              <div style={{ position: 'relative' }}>
                 <button
-                  key={mode.id}
-                  onClick={() => setGameMode(mode.id as any)}
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   style={{
-                    position: 'relative',
-                    padding: '20px 16px',
+                    width: '100%',
+                    padding: '16px 20px',
                     borderRadius: '16px',
-                    background: isSelected ? mode.gradient : 'var(--bg-secondary)',
-                    border: `2px solid ${isSelected ? mode.color : 'transparent'}`,
+                    background: selected.gradient,
+                    border: `2px solid ${selected.color}`,
                     display: 'flex',
-                    flexDirection: 'column',
                     alignItems: 'center',
-                    gap: '12px',
+                    justifyContent: 'space-between',
                     cursor: 'pointer',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    transform: isSelected ? 'translateY(-4px)' : 'translateY(0)',
-                    boxShadow: isSelected ? `0 12px 24px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,0.05) inset` : '0 4px 12px rgba(0,0,0,0.05)',
-                    overflow: 'hidden'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isSelected) {
-                      e.currentTarget.style.transform = 'translateY(-2px)';
-                      e.currentTarget.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)';
-                      e.currentTarget.style.background = 'var(--bg-card-hover)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isSelected) {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.05)';
-                      e.currentTarget.style.background = 'var(--bg-secondary)';
-                    }
+                    transition: 'all 0.2s',
+                    boxShadow: isDropdownOpen 
+                      ? `0 0 0 4px rgba(255,255,255,0.05), 0 12px 24px rgba(0,0,0,0.2)` 
+                      : `0 8px 24px rgba(0,0,0,0.1), 0 0 0 1px rgba(255,255,255,0.05) inset`
                   }}
                 >
-                  <div style={{ 
-                    color: isSelected ? mode.color : 'var(--text-muted)',
-                    transition: 'color 0.3s',
-                    filter: isSelected ? `drop-shadow(0 0 8px ${mode.color})` : 'none'
-                  }}>
-                    {mode.icon}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ 
-                      fontWeight: '800', 
-                      fontSize: '1.15rem', 
-                      color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      letterSpacing: '0.02em'
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <div style={{ 
+                      color: selected.color,
+                      filter: `drop-shadow(0 0 8px ${selected.color})`
                     }}>
-                      {mode.name}
-                    </span>
-                    <span style={{ 
-                      fontSize: '0.85rem', 
-                      color: isSelected ? 'var(--text-secondary)' : 'var(--text-muted)',
-                      fontWeight: isSelected ? '500' : 'normal'
-                    }}>
-                      {mode.desc}
-                    </span>
+                      {selected.icon}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                      <span style={{ fontWeight: '800', fontSize: '1.2rem', color: 'var(--text-primary)', letterSpacing: '0.02em' }}>
+                        {selected.name}
+                      </span>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                        {selected.desc}
+                      </span>
+                    </div>
                   </div>
-                  
-                  {isSelected && (
-                    <div style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: '4px',
-                      background: mode.color,
-                      boxShadow: `0 0 12px ${mode.color}`
-                    }} />
-                  )}
+                  <ChevronDown 
+                    size={24} 
+                    color="var(--text-secondary)" 
+                    style={{ 
+                      transform: isDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }} 
+                  />
                 </button>
-              );
-            })}
-          </div>
+
+                {isDropdownOpen && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    marginTop: '8px',
+                    borderRadius: '16px',
+                    background: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-color)',
+                    boxShadow: '0 12px 32px rgba(0,0,0,0.4)',
+                    zIndex: 20,
+                    overflow: 'hidden',
+                    animation: 'fade-in-up 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+                  }}>
+                    {gameModes.map((mode, index) => (
+                      <button
+                        key={mode.id}
+                        onClick={() => {
+                          setGameMode(mode.id as any);
+                          setIsDropdownOpen(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '16px 20px',
+                          background: gameMode === mode.id ? 'var(--bg-card-hover)' : 'transparent',
+                          border: 'none',
+                          borderBottom: index < gameModes.length - 1 ? '1px solid var(--border-color)' : 'none',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '16px',
+                          cursor: 'pointer',
+                          transition: 'background 0.2s',
+                          textAlign: 'left'
+                        }}
+                        onMouseEnter={(e) => {
+                          if (gameMode !== mode.id) e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                        }}
+                        onMouseLeave={(e) => {
+                          if (gameMode !== mode.id) e.currentTarget.style.background = 'transparent';
+                        }}
+                      >
+                        <div style={{ color: mode.color, opacity: gameMode === mode.id ? 1 : 0.7 }}>
+                          {mode.icon}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <span style={{ 
+                            fontWeight: 'bold', 
+                            fontSize: '1.1rem', 
+                            color: gameMode === mode.id ? 'var(--text-primary)' : 'var(--text-secondary)'
+                          }}>
+                            {mode.name}
+                          </span>
+                          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                            {mode.desc}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Oyun Dili */}
