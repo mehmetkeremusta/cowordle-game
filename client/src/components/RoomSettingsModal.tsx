@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag, ChevronDown, Users, Flame } from 'lucide-react';
+import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag, ChevronDown, Users } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
 
 interface RoomSettingsModalProps {
@@ -33,40 +33,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 
   if (!isOpen) return null;
 
-  const modeDetails = {
-    CLASSIC: {
-      icon: <Gamepad2 size={24} style={{ color: 'var(--color-primary)' }} />,
-      title: uiLanguage === 'TR' ? 'Klasik Mod' : 'Classic Mode',
-      desc: uiLanguage === 'TR' ? 'Her oyuncu kendi kelimesini bulmaya çalışır. Standart kurallar geçerlidir.' : 'Every player tries to find their own word. Standard rules apply.',
-      rules: uiLanguage === 'TR' ? ['Tur Süresi ve Tahmin Hakkı geçerlidir', 'Bilen oyuncu zaman ve deneme bonusu alır', 'Bilemeyenler sarı/yeşil harflerden teselli puanı alır'] : ['Round Duration and Max Guesses apply', 'Solving players receive time and attempt bonuses', 'Partial points for yellow/green letters'],
-      color: 'rgba(99, 102, 241, 0.15)',
-      borderColor: 'rgba(99, 102, 241, 0.4)'
-    },
-    WORD_RUSH: {
-      icon: <Zap size={24} style={{ color: '#F59E0B' }} />,
-      title: uiLanguage === 'TR' ? 'Kelime Yağmuru' : 'Word Rush',
-      desc: uiLanguage === 'TR' ? 'Zamana karşı yarış! Doğru bildikçe yeni kelimeler gelmeye devam eder.' : 'Race against time! Correct guesses bring new words constantly.',
-      rules: uiLanguage === 'TR' ? ['Tur süresi dolana kadar devam eder', 'Her bilinen kelime 10 puan kazandırır', 'Hızlı düşünen ve daha çok kelime bulan kazanır!'] : ['Continues until round time is up', 'Each solved word grants 10 points', 'Fastest thinker wins!'],
-      color: 'rgba(245, 158, 11, 0.15)',
-      borderColor: 'rgba(245, 158, 11, 0.4)'
-    },
-    SURVIVAL: {
-      icon: <Flame size={24} style={{ color: '#EF4444' }} />,
-      title: uiLanguage === 'TR' ? 'Hayatta Kalma' : 'Survival',
-      desc: uiLanguage === 'TR' ? 'Her saniye eriyor! Doğru tahminler yaparak süreni uzat ve sona kalan ol.' : 'Time is ticking! Make correct guesses to extend your time and be the last one standing.',
-      rules: uiLanguage === 'TR' ? ['Oyuncular kısıtlı süreyle başlar', 'Kelime bildikçe süre kazanılır', 'Süresi biten elenir, en sona kalan kazanır!'] : ['Players start with limited time', 'Solving words grants extra time', 'Players whose time runs out are eliminated!'],
-      color: 'rgba(239, 68, 68, 0.15)',
-      borderColor: 'rgba(239, 68, 68, 0.4)'
-    },
-    RELAY_RACE: {
-      icon: <Users size={24} style={{ color: '#8B5CF6' }} />,
-      title: uiLanguage === 'TR' ? 'Bayrak Yarışı' : 'Relay Race',
-      desc: uiLanguage === 'TR' ? 'Takım çalışması başrolde! Kırmızı ve Mavi takım karşı karşıya.' : 'Teamwork is key! Red Team vs Blue Team.',
-      rules: uiLanguage === 'TR' ? ['Aynı tahta üzerinde sırayla hamle yapılır', 'Her oyuncunun hamle için 15 saniyesi vardır', 'Kelimeyi ilk bulan veya daha çok harf bilen takım puanı kapar!'] : ['Turns are taken sequentially on a shared board', 'Each player has 15 seconds to make a move', 'The team that solves it first wins points!'],
-      color: 'rgba(139, 92, 246, 0.15)',
-      borderColor: 'rgba(139, 92, 246, 0.4)'
-    }
-  };
+
 
   const handleSubmit = () => {
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
