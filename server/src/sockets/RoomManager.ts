@@ -789,6 +789,7 @@ export class RoomManager {
       isPublic: room.isPublic,
       language: room.language,
       gameMode: room.gameMode,
+      isTeamPlay: room.isTeamPlay,
       status: room.status,
       currentRound: room.currentRound,
       roundDuration: room.roundDuration || 90,
