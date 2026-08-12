@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Flame, Users, Info } from 'lucide-react';
+import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag, ChevronDown, Users } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
 
 interface RoomSettingsModalProps {
@@ -29,6 +29,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [isHardMode, setIsHardMode] = useState<boolean>(false);
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   if (!isOpen) return null;
 
@@ -126,83 +127,128 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         {/* Oyun Modu */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Globe size={20} /> Oyun Modu
+            <Gamepad2 size={20} /> {t.gameMode}
           </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <button 
-                className={`btn ${gameMode === 'CLASSIC' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                onClick={() => setGameMode('CLASSIC')}
-              >
-                <span style={{ fontWeight: 'bold' }}>Klasik Mod</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Normal tur sistemi</span>
-              </button>
-              <button 
-                className={`btn ${gameMode === 'WORD_RUSH' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                onClick={() => setGameMode('WORD_RUSH')}
-              >
-                <span style={{ fontWeight: 'bold' }}>Kelime Yağmuru</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Sürekli yeni kelime gelir</span>
-              </button>
-              <button 
-                className={`btn ${gameMode === 'SURVIVAL' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                onClick={() => setGameMode('SURVIVAL')}
-              >
-                <span style={{ fontWeight: 'bold' }}>Hayatta Kalma</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Süreyi bitirmeden dayan</span>
-              </button>
-              <button 
-                className={`btn ${gameMode === 'RELAY_RACE' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '4px' }}
-                onClick={() => setGameMode('RELAY_RACE')}
-              >
-                <span style={{ fontWeight: 'bold' }}>Bayrak Yarışı</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.8, fontWeight: 'normal' }}>Kırmızı vs Mavi Takım</span>
-              </button>
-            </div>
+          {(() => {
+            const gameModes = [
+              { id: 'CLASSIC', name: t.classicMode, desc: t.classicModeDesc, icon: <Gamepad2 size={24} />, color: '#10B981', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))' },
+              { id: 'WORD_RUSH', name: t.wordRushMode, desc: t.wordRushModeDesc, icon: <Zap size={24} />, color: '#F59E0B', gradient: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05))' },
+              { id: 'SURVIVAL', name: t.survivalMode, desc: t.survivalModeDesc, icon: <Shield size={24} />, color: '#EC4899', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(236,72,153,0.05))' },
+              { id: 'RELAY_RACE', name: t.relayRaceMode, desc: t.relayRaceModeDesc, icon: <Flag size={24} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' }
+            ];
+            
+            const selected = gameModes.find(m => m.id === gameMode) || gameModes[0];
 
-            {/* Dinamik Bilgi Kartı */}
-            <div style={{
-              marginTop: '16px',
-              padding: '16px',
-              borderRadius: '12px',
-              backgroundColor: selectedModeData.color,
-              border: `1px solid ${selectedModeData.borderColor}`,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              animation: 'fade-in 0.3s ease-out'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ 
-                  padding: '10px', 
-                  borderRadius: '10px', 
-                  backgroundColor: 'rgba(0,0,0,0.2)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  {selectedModeData.icon}
-                </div>
-                <div>
-                  <h4 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-primary)' }}>{selectedModeData.title}</h4>
-                  <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: '4px', lineHeight: 1.4 }}>
-                    {selectedModeData.desc}
-                  </p>
-                </div>
-              </div>
-              
-              <div style={{ marginTop: '4px', paddingLeft: '8px', borderLeft: `2px solid ${selectedModeData.borderColor}` }}>
-                {selectedModeData.rules.map((rule, idx) => (
-                  <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '6px' }}>
-                    <Info size={14} style={{ color: selectedModeData.borderColor, flexShrink: 0, marginTop: '2px' }} />
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{rule}</span>
+            return (
+              <div style={{ position: 'relative' }}>
+                <button
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  style={{
+                    width: '100%',
+                    padding: '16px 20px',
+                    borderRadius: '16px',
+                    background: selected.gradient,
+                    border: `2px solid ${selected.color}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                    boxShadow: isDropdownOpen 
+                      ? `0 0 0 4px rgba(255,255,255,0.05), 0 12px 24px rgba(0,0,0,0.2)` 
+                      : `0 8px 24px rgba(0,0,0,0.1), 0 0 0 1px rgba(255,255,255,0.05) inset`
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <div style={{ 
+                      color: selected.color,
+                      filter: `drop-shadow(0 0 8px ${selected.color})`
+                    }}>
+                      {selected.icon}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                      <span style={{ fontWeight: '800', fontSize: '1.2rem', color: 'var(--text-primary)', letterSpacing: '0.02em' }}>
+                        {selected.name}
+                      </span>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                        {selected.desc}
+                      </span>
+                    </div>
                   </div>
-                ))}
+                  <ChevronDown 
+                    size={24} 
+                    color="var(--text-secondary)" 
+                    style={{ 
+                      transform: isDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }} 
+                  />
+                </button>
+
+                {isDropdownOpen && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    marginTop: '8px',
+                    borderRadius: '16px',
+                    background: 'var(--bg-main)', // or #121213 so it sits opaquely over other elements
+                    border: '1px solid var(--border-card)',
+                    boxShadow: '0 12px 32px rgba(0,0,0,0.8)',
+                    zIndex: 20,
+                    overflow: 'hidden',
+                    animation: 'fade-in-up 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+                  }}>
+                    {gameModes.map((mode, index) => (
+                      <button
+                        key={mode.id}
+                        onClick={() => {
+                          setGameMode(mode.id as any);
+                          setIsDropdownOpen(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          padding: '16px 20px',
+                          background: gameMode === mode.id ? 'var(--bg-card-hover)' : 'transparent',
+                          border: 'none',
+                          borderBottom: index < gameModes.length - 1 ? '1px solid var(--border-card)' : 'none',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '16px',
+                          cursor: 'pointer',
+                          transition: 'background 0.2s',
+                          textAlign: 'left'
+                        }}
+                        onMouseEnter={(e) => {
+                          if (gameMode !== mode.id) e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                        }}
+                        onMouseLeave={(e) => {
+                          if (gameMode !== mode.id) e.currentTarget.style.background = 'transparent';
+                        }}
+                      >
+                        <div style={{ color: mode.color, opacity: gameMode === mode.id ? 1 : 0.7 }}>
+                          {mode.icon}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <span style={{ 
+                            fontWeight: 'bold', 
+                            fontSize: '1.1rem', 
+                            color: gameMode === mode.id ? 'var(--text-primary)' : 'var(--text-secondary)'
+                          }}>
+                            {mode.name}
+                          </span>
+                          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                            {mode.desc}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
+            );
+          })()}
         </div>
 
         {/* Oyun Dili */}
@@ -231,7 +277,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         {/* Tur Süresi */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Timer size={20} /> {t.roundDuration}
+            <Timer size={20} /> {t.roundDurationTitle}
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
             {[60, 90, 120, 150].map((dur) => (
@@ -270,16 +316,16 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
-              Zor Mod
+              {t.hardMode}
             </label>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Açığa çıkan ipuçları sonraki tahminlerde kullanılmalıdır.</span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t.hardModeDesc}</span>
           </div>
           <button 
             className={`btn ${isHardMode ? 'btn-danger' : 'btn-secondary'}`}
             onClick={() => setIsHardMode(!isHardMode)}
             style={{ width: '80px', transition: 'background-color 0.2s' }}
           >
-            {isHardMode ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
+            {isHardMode ? t.on : t.off}
           </button>
         </div>
 
