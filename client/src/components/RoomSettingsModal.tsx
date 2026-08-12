@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag, ChevronDown, Users } from 'lucide-react';
+import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag, ChevronDown, Users, Flame } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
 
 interface RoomSettingsModalProps {
@@ -67,8 +67,6 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
       borderColor: 'rgba(139, 92, 246, 0.4)'
     }
   };
-
-  const selectedModeData = modeDetails[gameMode];
 
   const handleSubmit = () => {
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
