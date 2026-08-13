@@ -73,16 +73,6 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0,
       }}
     >
       {letter}
-      {isActive && (
-        <div style={{
-          position: 'absolute',
-          bottom: '4px',
-          width: '50%',
-          height: '4px',
-          backgroundColor: 'var(--text-primary)',
-          animation: 'blink 1s step-end infinite'
-        }} />
-      )}
     </div>
   );
 };
