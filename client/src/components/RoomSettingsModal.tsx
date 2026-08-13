@@ -26,18 +26,17 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     const saved = localStorage.getItem('wordle_max_guesses');
     return saved ? parseInt(saved, 10) : 6;
   });
-  const [isHardMode, setIsHardMode] = useState<boolean>(false);
+  const [playStyle, setPlayStyle] = useState<'CLASSIC' | 'STRICT' | 'HARDCORE'>('CLASSIC');
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
-  const [difficulty, setDifficulty] = useState<'NORMAL' | 'HARDCORE'>('NORMAL');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   if (!isOpen) return null;
 
-
-
   const handleSubmit = () => {
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
+    const isHardMode = playStyle === 'STRICT';
+    const difficulty = playStyle === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
     onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay, difficulty });
   };
 
@@ -278,22 +277,44 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           </div>
         </div>
 
-        {/* Zor Mod */}
-        <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
-              {t.hardMode}
+        {/* Oyun Tarzı (Sadece Klasik Modda) */}
+        {gameMode === 'CLASSIC' && (
+          <div style={{ marginBottom: '40px', animation: 'fade-in 0.3s' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem', marginBottom: '16px' }}>
+              <Zap size={20} style={{ color: '#EF4444' }} /> {uiLanguage === 'TR' ? 'Oyun Tarzı' : 'Play Style'}
             </label>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t.hardModeDesc}</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+              <button 
+                className={`btn ${playStyle === 'CLASSIC' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setPlayStyle('CLASSIC')}
+                style={{ transition: 'background-color 0.2s', padding: '12px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}
+              >
+                <span style={{ fontWeight: 'bold' }}>{uiLanguage === 'TR' ? 'Klasik' : 'Classic'}</span>
+                <span style={{ fontSize: '0.7rem', color: playStyle === 'CLASSIC' ? 'rgba(255,255,255,0.8)' : 'var(--text-muted)' }}>{uiLanguage === 'TR' ? 'Normal' : 'Normal'}</span>
+              </button>
+              <button 
+                className={`btn ${playStyle === 'STRICT' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setPlayStyle('STRICT')}
+                style={{ transition: 'background-color 0.2s', padding: '12px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', backgroundColor: playStyle === 'STRICT' ? '#F59E0B' : undefined }}
+              >
+                <span style={{ fontWeight: 'bold' }}>{uiLanguage === 'TR' ? 'Katı' : 'Strict'}</span>
+                <span style={{ fontSize: '0.7rem', color: playStyle === 'STRICT' ? 'rgba(255,255,255,0.8)' : 'var(--text-muted)', textAlign: 'center' }}>
+                  {uiLanguage === 'TR' ? 'İpuçları zorunlu' : 'Forced hints'}
+                </span>
+              </button>
+              <button 
+                className={`btn ${playStyle === 'HARDCORE' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setPlayStyle('HARDCORE')}
+                style={{ transition: 'background-color 0.2s', padding: '12px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', backgroundColor: playStyle === 'HARDCORE' ? '#EF4444' : undefined }}
+              >
+                <span style={{ fontWeight: 'bold' }}>Hardcore</span>
+                <span style={{ fontSize: '0.7rem', color: playStyle === 'HARDCORE' ? 'rgba(255,255,255,0.8)' : 'var(--text-muted)', textAlign: 'center' }}>
+                  {uiLanguage === 'TR' ? 'Renkler gizli' : 'Hidden colors'}
+                </span>
+              </button>
+            </div>
           </div>
-          <button 
-            className={`btn ${isHardMode ? 'btn-danger' : 'btn-secondary'}`}
-            onClick={() => setIsHardMode(!isHardMode)}
-            style={{ width: '80px', transition: 'background-color 0.2s' }}
-          >
-            {isHardMode ? t.on : t.off}
-          </button>
-        </div>
+        )}
 
         {/* Takımlı Oyun Modu (Sadece Klasik Modda Gösterilir) */}
         {gameMode === 'CLASSIC' && (
@@ -311,34 +332,6 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
             >
               {isTeamPlay ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
             </button>
-          </div>
-        )}
-
-        {/* Zorluk (Hardcore) Sadece Klasik Modda */}
-        {gameMode === 'CLASSIC' && (
-          <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', animation: 'fade-in 0.3s' }}>
-            <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
-                <Zap size={20} style={{ color: '#EF4444' }} /> Zorluk Seviyesi
-              </label>
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Hardcore modunda renkler verilmez, sayılarla tahmin yürütürsünüz.</span>
-            </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button 
-                className={`btn ${difficulty === 'NORMAL' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setDifficulty('NORMAL')}
-                style={{ transition: 'background-color 0.2s', padding: '8px 16px' }}
-              >
-                Normal
-              </button>
-              <button 
-                className={`btn ${difficulty === 'HARDCORE' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setDifficulty('HARDCORE')}
-                style={{ transition: 'background-color 0.2s', padding: '8px 16px', backgroundColor: difficulty === 'HARDCORE' ? '#EF4444' : undefined }}
-              >
-                Hardcore
-              </button>
-            </div>
           </div>
         )}
 
