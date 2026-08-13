@@ -4,12 +4,14 @@ import { TileColor } from '../types';
 
 interface BoardProps {
   guesses: string[];
-  currentGuess: string;
+  currentGuess: string | string[];
   solution: string;
   invalidRow: number | null;
   evaluateGuess: (guess: string, solution: string) => TileColor[];
   maxGuesses: number;
   wordLength: number;
+  activeTileIndex?: number;
+  onTileClick?: (index: number) => void;
 }
 
 export const Board: React.FC<BoardProps> = ({
@@ -20,6 +22,8 @@ export const Board: React.FC<BoardProps> = ({
   evaluateGuess,
   maxGuesses,
   wordLength,
+  activeTileIndex,
+  onTileClick
 }) => {
   const emptyRowsCount = Math.max(0, maxGuesses - 1 - guesses.length);
   const emptyRows = Array.from({ length: emptyRowsCount });
@@ -42,8 +46,11 @@ export const Board: React.FC<BoardProps> = ({
           guess={currentGuess}
           isInvalid={invalidRow === guesses.length}
           wordLength={wordLength}
+          activeTileIndex={activeTileIndex}
+          onTileClick={onTileClick}
         />
       )}
+
       
       {emptyRows.map((_, i) => (
         <Row key={`empty-row-${i}`} wordLength={wordLength} />

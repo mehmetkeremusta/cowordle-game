@@ -3,12 +3,14 @@ import { Tile } from './Tile';
 import { TileColor } from '../types';
 
 interface RowProps {
-  guess?: string;
+  guess?: string | string[];
   solution?: string;
   isInvalid?: boolean;
   isCompleted?: boolean;
   evaluateGuess?: (guess: string, solution: string) => TileColor[];
   wordLength: number;
+  activeTileIndex?: number;
+  onTileClick?: (index: number) => void;
 }
 
 export const Row: React.FC<RowProps> = ({
@@ -17,14 +19,16 @@ export const Row: React.FC<RowProps> = ({
   isInvalid = false,
   isCompleted = false,
   evaluateGuess,
-  wordLength
+  wordLength,
+  activeTileIndex = -1,
+  onTileClick
 }) => {
-  const letters = guess.split('');
-  const emptyCount = wordLength - letters.length;
+  const letters = Array.isArray(guess) ? guess : guess.split('');
+  const emptyCount = Math.max(0, wordLength - letters.length);
   const emptyTiles = Array.from({ length: emptyCount });
 
   let statuses: TileColor[] = Array(wordLength).fill('empty');
-  if (isCompleted && evaluateGuess) {
+  if (isCompleted && evaluateGuess && typeof guess === 'string') {
     statuses = evaluateGuess(guess, solution);
   }
 
@@ -38,11 +42,25 @@ export const Row: React.FC<RowProps> = ({
       }}
     >
       {letters.map((letter, i) => (
-        <Tile key={i} letter={letter} status={statuses[i]} delay={i * 200} />
+        <Tile 
+          key={i} 
+          letter={letter} 
+          status={statuses[i]} 
+          delay={i * 200}
+          isActive={i === activeTileIndex}
+          onClick={onTileClick ? () => onTileClick(i) : undefined}
+        />
       ))}
-      {emptyTiles.map((_, i) => (
-        <Tile key={`empty-${i}`} />
-      ))}
+      {emptyTiles.map((_, i) => {
+        const index = letters.length + i;
+        return (
+          <Tile 
+            key={`empty-${i}`}
+            isActive={index === activeTileIndex}
+            onClick={onTileClick ? () => onTileClick(index) : undefined}
+          />
+        );
+      })}
     </div>
   );
 };

@@ -5,9 +5,11 @@ interface TileProps {
   letter?: string;
   status?: TileColor;
   delay?: number;
+  isActive?: boolean;
+  onClick?: () => void;
 }
 
-export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0 }) => {
+export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0, isActive = false, onClick }) => {
   const [isFlipping, setIsFlipping] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<TileColor>('empty');
 
@@ -48,7 +50,9 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0 
         tile
         ${hasLetter && !isFilled ? 'animate-pop' : ''}
         ${isFlipping ? 'animate-flipIn' : ''}
+        ${isActive ? 'active-tile' : ''}
       `}
+      onClick={onClick}
       style={{
         width: '52px',
         height: '52px',
@@ -58,15 +62,27 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0 
         fontSize: '1.75rem',
         fontWeight: 'bold',
         textTransform: 'uppercase',
-        border: `2px solid ${borderColor}`,
+        border: `2px solid ${isActive ? 'var(--text-primary)' : borderColor}`,
         backgroundColor: bgColor,
         borderRadius: 'var(--radius-sm)',
         color: 'var(--text-primary)',
         userSelect: 'none',
+        cursor: onClick ? 'pointer' : 'default',
         transition: 'background-color 0.1s, border-color 0.1s',
+        position: 'relative'
       }}
     >
       {letter}
+      {isActive && (
+        <div style={{
+          position: 'absolute',
+          bottom: '4px',
+          width: '50%',
+          height: '4px',
+          backgroundColor: 'var(--text-primary)',
+          animation: 'blink 1s step-end infinite'
+        }} />
+      )}
     </div>
   );
 };

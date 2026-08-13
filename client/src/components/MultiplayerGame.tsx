@@ -27,7 +27,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [room, setRoom] = useState(initialRoom);
   const [guesses, setGuesses] = useState<string[]>([]);
   const [guessesColors, setGuessesColors] = useState<TileColor[][]>([]);
-  const [currentGuess, setCurrentGuess] = useState('');
+  const [currentGuess, setCurrentGuess] = useState<string[]>(Array(WORD_LENGTH).fill(''));
+  const [activeTileIndex, setActiveTileIndex] = useState(0);
   const [invalidRow, setInvalidRow] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [revealedWord, setRevealedWord] = useState<string>('');
@@ -82,7 +83,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     const onGameStarted = () => {
       setGuesses([]);
       setGuessesColors([]);
-      setCurrentGuess('');
+      setCurrentGuess(Array(WORD_LENGTH).fill(''));
+      setActiveTileIndex(0);
       setInvalidRow(null);
       setRevealedWord('');
       setAwardedPlayers(new Set());
@@ -197,7 +199,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     if (key === 'Enter') {
       if (isSubmitting) return;
 
-      if (currentGuess.length !== WORD_LENGTH) {
+      if (currentGuess.some(char => char === '')) {
         playShakeSound();
         setInvalidRow(guesses.length);
         setTimeout(() => {
@@ -206,12 +208,14 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         return;
       }
 
+      const guessString = currentGuess.join('');
       setIsSubmitting(true);
 
       // Anti-Cheat: Tahmini sunucuya gönder ve renklendirmeyi al
       socket.emit('submit_guess', {
         roomId: room.id,
-        guessWord: currentGuess,
+        playerId: player.id,
+        guessWord: guessString,
         rowIndex: guesses.length
       }, (res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string; shouldResetBoard?: boolean; bonusTime?: number; failedWord?: string }) => {
         setIsSubmitting(false);
@@ -244,9 +248,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           // Game Over (Lost)
         }
 
-        setGuesses(prev => [...prev, currentGuess]);
+        setGuesses(prev => [...prev, guessString]);
         setGuessesColors(prev => [...prev, returnedColors]);
-        setCurrentGuess('');
+        setCurrentGuess(Array(WORD_LENGTH).fill(''));
+        setActiveTileIndex(0);
 
         if (res.shouldResetBoard) {
           // Eğer Word Rush veya Survival moduysa ve kelime bilindiyse (veya hak bittiyse), 
@@ -258,8 +263,23 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         }
       });
 
+    } else if (key === 'ArrowLeft') {
+      setActiveTileIndex(prev => Math.max(0, prev - 1));
+    } else if (key === 'ArrowRight') {
+      setActiveTileIndex(prev => Math.min(WORD_LENGTH - 1, prev + 1));
     } else if (key === 'Backspace') {
-      setCurrentGuess(prev => prev.slice(0, -1));
+      setCurrentGuess(prev => {
+        const newGuess = [...prev];
+        if (newGuess[activeTileIndex] !== '') {
+          newGuess[activeTileIndex] = '';
+          return newGuess;
+        } else if (activeTileIndex > 0) {
+          newGuess[activeTileIndex - 1] = '';
+          setActiveTileIndex(activeTileIndex - 1);
+          return newGuess;
+        }
+        return newGuess;
+      });
     } else {
       const char = room.language === 'TR'
         ? key.toLocaleUpperCase('tr-TR')
@@ -268,10 +288,27 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       const regex = room.language === 'TR' ? /^[A-ZÇĞIİÖŞÜ]$/ : /^[A-Z]$/;
 
       if (regex.test(char)) {
-        if (currentGuess.length < WORD_LENGTH) {
-          playPopSound();
-          setCurrentGuess(prev => prev + char);
-        }
+        setCurrentGuess(prev => {
+          const newGuess = [...prev];
+          newGuess[activeTileIndex] = char;
+          
+          let nextIndex = activeTileIndex;
+          for (let i = 1; i < WORD_LENGTH; i++) {
+            const checkIndex = (activeTileIndex + i) % WORD_LENGTH;
+            if (newGuess[checkIndex] === '') {
+              nextIndex = checkIndex;
+              break;
+            }
+          }
+          if (nextIndex !== activeTileIndex || newGuess.includes('')) {
+             setActiveTileIndex(nextIndex);
+          } else {
+             setActiveTileIndex(Math.min(WORD_LENGTH - 1, activeTileIndex + 1));
+          }
+
+          return newGuess;
+        });
+        playPopSound();
       }
     }
   }, [room, player.id, currentGuess, guesses.length, isSubmitting]);
@@ -479,6 +516,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 evaluateGuess={evaluateGuessForBoard}
                 maxGuesses={room.maxGuesses || 6}
                 wordLength={WORD_LENGTH}
+                activeTileIndex={activeTileIndex}
+                onTileClick={setActiveTileIndex}
               />
               {/* Floating Reaction for Current Player */}
               {reactions[player.id] && (
