@@ -83,15 +83,28 @@ export const Row: React.FC<RowProps> = ({
         <div style={{
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: '2px 4px',
-          marginLeft: '4px',
-          fontSize: '0.75rem',
-          fontWeight: 'bold'
+          justifyContent: 'center',
+          gap: '4px',
+          marginLeft: '8px',
+          padding: '4px 6px',
+          backgroundColor: 'rgba(255, 255, 255, 0.03)',
+          borderRadius: '8px',
+          border: '1px solid var(--border-tile)',
+          height: '52px', // Match tile height
+          boxSizing: 'border-box'
         }}>
-          <span style={{ color: 'var(--color-correct)' }}>{hardcoreCount.correct}</span>
-          <span style={{ color: 'var(--color-present)' }}>{hardcoreCount.present}</span>
-          <span style={{ color: 'var(--color-absent)' }}>{hardcoreCount.absent}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 'bold', lineHeight: 1 }}>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-correct)', boxShadow: '0 0 4px var(--color-correct)' }} />
+            <span style={{ color: 'var(--text-primary)', width: '10px', textAlign: 'center' }}>{hardcoreCount.correct}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 'bold', lineHeight: 1 }}>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-present)', boxShadow: '0 0 4px var(--color-present)' }} />
+            <span style={{ color: 'var(--text-primary)', width: '10px', textAlign: 'center' }}>{hardcoreCount.present}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 'bold', lineHeight: 1 }}>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-absent)', boxShadow: '0 0 4px var(--color-absent)' }} />
+            <span style={{ color: 'var(--text-primary)', width: '10px', textAlign: 'center' }}>{hardcoreCount.absent}</span>
+          </div>
         </div>
       )}
     </div>

@@ -862,6 +862,8 @@ export class RoomManager {
       roundDuration: room.roundDuration || 90,
       timeRemaining: room.timeRemaining,
       maxGuesses: room.maxGuesses,
+      isHardMode: room.isHardMode,
+      difficulty: room.difficulty,
       targetWord: revealTargetWord ? room.targetWord : '',
       targetWords: room.status === 'GAME_OVER' ? room.targetWords : undefined,
       availableColors: room.availableColors,
