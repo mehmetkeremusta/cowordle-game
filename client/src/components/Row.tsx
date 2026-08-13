@@ -54,8 +54,9 @@ export const Row: React.FC<RowProps> = ({
           key={i} 
           letter={letter} 
           status={statuses[i]} 
-          delay={i * 200}
+          delay={isHardcore ? 0 : i * 200}
           isActive={i === activeTileIndex}
+          instant={isHardcore}
           onClick={() => {
             if (isCompleted && isHardcore && onColorToggle) {
               onColorToggle(rowIndex, i);
