@@ -534,9 +534,11 @@ export class RoomManager {
     let returnedColors = validation.colors;
     let counts = undefined;
 
+    const actualColors = [...validation.colors];
+
     if (room.difficulty === 'HARDCORE') {
       counts = { correct: 0, present: 0, absent: 0 };
-      for (const color of validation.colors) {
+      for (const color of actualColors) {
         if (color === 'correct') counts.correct++;
         else if (color === 'present') counts.present++;
         else if (color === 'absent') counts.absent++;
@@ -544,19 +546,19 @@ export class RoomManager {
       player.hardcoreCounts = player.hardcoreCounts || [];
       player.hardcoreCounts[rowIndex] = counts;
       
-      // Override colors to empty so they aren't broadcasted to opponents or returned to the guesser
+      // Sadece istemciye döndürülen cevabı maskele
       returnedColors = Array(5).fill('empty');
-      validation.colors = returnedColors;
+      (validation as any).colors = returnedColors; // Client response için
       (validation as any).hardcoreCounts = counts;
     }
 
-    // Matrisi ve deneme sayısını güncelle
+    // Matrisi ve deneme sayısını güncelle (Sunucuda GERÇEK renkleri sakla)
     if (room.gameMode === 'RELAY_RACE' && teamState) {
-      teamState.board[rowIndex] = returnedColors;
+      teamState.board[rowIndex] = actualColors;
       teamState.guessedWords[rowIndex] = guessWord;
       teamState.attemptsCount += 1;
     } else {
-      player.matrix[rowIndex] = returnedColors;
+      player.matrix[rowIndex] = actualColors;
       player.guessedWords[rowIndex] = guessWord;
       player.attemptsCount += 1;
       if (room.gameMode === 'WORD_RUSH') {
@@ -564,10 +566,10 @@ export class RoomManager {
       }
     }
     
-    // Survival bonus time
+    // Survival bonus time (Gerçek renklerle hesapla)
     let bonusTime = 0;
     if (room.gameMode === 'SURVIVAL' && !player.isEliminated) {
-      for (const color of validation.colors) {
+      for (const color of actualColors) {
         if (color === 'correct') bonusTime += 3;
         else if (color === 'present') bonusTime += 1;
       }
@@ -731,11 +733,6 @@ export class RoomManager {
             const awardedPoints = base + attemptBonus + timeBonus;
             p.roundScore = awardedPoints;
             p.score += awardedPoints;
-            if (room.isTeamPlay && p.team && room.teams) {
-              const teamPlayersCount = room.teams[p.team].players.length || 1;
-              const pointsToAdd = Math.round(awardedPoints / teamPlayersCount);
-              room.teams[p.team].score += pointsToAdd;
-            }
           } else {
             const foundGreens = new Set<number>(); // Doğru bilinen pozisyon indeksleri
             const foundYellows = new Set<string>(); // Doğru bilinen ama yeri yanlış olan harfler
@@ -761,10 +758,21 @@ export class RoomManager {
             const awardedPoints = greenPoints + yellowPoints;
             p.roundScore = awardedPoints;
             p.score += awardedPoints;
-            if (room.isTeamPlay && p.team && room.teams) {
-              const teamPlayersCount = room.teams[p.team].players.length || 1;
-              const pointsToAdd = Math.round(awardedPoints / teamPlayersCount);
-              room.teams[p.team].score += pointsToAdd;
+          }
+        }
+        
+        // Klasik takım modunda takımın toplam puanı, oyuncularının toplam puanlarının ortalamasıdır
+        if (room.isTeamPlay && room.teams) {
+          for (const team of Object.values(room.teams)) {
+            if (team.players.length > 0) {
+              let teamTotalScore = 0;
+              for (const pId of team.players) {
+                const player = room.players.get(pId);
+                if (player) {
+                  teamTotalScore += player.score;
+                }
+              }
+              team.score = Math.round(teamTotalScore / team.players.length);
             }
           }
         }
@@ -838,7 +846,9 @@ export class RoomManager {
         finishTimestamp: val.finishTimestamp,
         isHost: val.isHost,
         color: val.color,
-        matrix: val.matrix,
+        matrix: (room.difficulty === 'HARDCORE' && room.status === 'PLAYING') 
+          ? val.matrix.map(row => Array(5).fill('empty')) 
+          : val.matrix,
         guessedWords: val.guessedWords,
         wordRushScore: val.wordRushScore,
         wordRushTotalGuesses: val.wordRushTotalGuesses,
@@ -872,6 +882,18 @@ export class RoomManager {
       availableColors: room.availableColors,
       players: serializedPlayers,
       teams: room.teams
+        ? Object.fromEntries(
+            Object.entries(room.teams).map(([teamName, tState]) => [
+              teamName,
+              {
+                ...tState,
+                board: (room.difficulty === 'HARDCORE' && room.status === 'PLAYING') 
+                  ? tState.board.map(row => Array(5).fill('empty')) 
+                  : tState.board
+              }
+            ])
+          )
+        : undefined
     };
   }
 }
