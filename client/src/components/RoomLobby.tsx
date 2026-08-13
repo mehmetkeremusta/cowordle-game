@@ -98,50 +98,44 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
         </h3>
         
         {(room.gameMode === 'RELAY_RACE' || room.isTeamPlay) ? (
-          <div style={{ display: 'flex', gap: '16px' }}>
-            <div style={{ flex: 1, backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-              <h4 style={{ color: '#ef4444', marginBottom: '12px' }}>Kırmızı Takım</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {players.filter(p => p.team === 'RED').map(p => (
-                  <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', backgroundColor: 'var(--bg-primary)', borderRadius: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Avatar size={24} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
-                      <span style={{ fontSize: '0.9rem', color: p.color }}>{p.nickname}</span>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            {[
+              { id: 'RED', label: 'Kırmızı Takım', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)', border: 'rgba(239, 68, 68, 0.3)' },
+              { id: 'BLUE', label: 'Mavi Takım', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.1)', border: 'rgba(59, 130, 246, 0.3)' },
+              { id: 'GREEN', label: 'Yeşil Takım', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.1)', border: 'rgba(34, 197, 94, 0.3)' },
+              { id: 'YELLOW', label: 'Sarı Takım', color: '#eab308', bg: 'rgba(234, 179, 8, 0.1)', border: 'rgba(234, 179, 8, 0.3)' }
+            ].map(team => (
+              <div key={team.id} style={{ backgroundColor: team.bg, padding: '12px', borderRadius: '8px', border: `1px solid ${team.border}` }}>
+                <h4 style={{ color: team.color, marginBottom: '12px' }}>{team.label}</h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {players.filter(p => p.team === team.id).map(p => (
+                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', backgroundColor: 'var(--bg-primary)', borderRadius: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Avatar size={24} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
+                        <span style={{ fontSize: '0.9rem', color: p.color }}>{p.nickname}</span>
+                      </div>
+                      {isHost && p.id !== player.id && (
+                        <select 
+                          style={{ padding: '2px 4px', fontSize: '0.7rem', backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+                          onChange={(e) => socket.emit('change_team', { roomId: room.id, playerId: p.id, team: e.target.value })}
+                          value={team.id}
+                        >
+                          <option value="RED">Kırmızı</option>
+                          <option value="BLUE">Mavi</option>
+                          <option value="GREEN">Yeşil</option>
+                          <option value="YELLOW">Sarı</option>
+                        </select>
+                      )}
                     </div>
-                    {isHost && p.id !== player.id && (
-                      <button className="btn btn-secondary" style={{ padding: '4px', fontSize: '0.7rem' }} onClick={() => socket.emit('change_team', { roomId: room.id, playerId: p.id, team: 'BLUE' })}>Maviye Al</button>
-                    )}
-                  </div>
-                ))}
+                  ))}
+                </div>
+                {currentPlayer?.team !== team.id && (
+                  <button className="btn btn-secondary" style={{ marginTop: '12px', width: '100%', fontSize: '0.8rem' }} onClick={() => socket.emit('change_team', { roomId: room.id, playerId: player.id, team: team.id })}>
+                    Katıl
+                  </button>
+                )}
               </div>
-              {currentPlayer?.team !== 'RED' && (
-                <button className="btn btn-secondary" style={{ marginTop: '12px', width: '100%', fontSize: '0.8rem' }} onClick={() => socket.emit('change_team', { roomId: room.id, playerId: player.id, team: 'RED' })}>
-                  Kırmızıya Katıl
-                </button>
-              )}
-            </div>
-            
-            <div style={{ flex: 1, backgroundColor: 'rgba(59, 130, 246, 0.1)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
-              <h4 style={{ color: '#3b82f6', marginBottom: '12px' }}>Mavi Takım</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {players.filter(p => p.team === 'BLUE').map(p => (
-                  <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', backgroundColor: 'var(--bg-primary)', borderRadius: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Avatar size={24} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
-                      <span style={{ fontSize: '0.9rem', color: p.color }}>{p.nickname}</span>
-                    </div>
-                    {isHost && p.id !== player.id && (
-                      <button className="btn btn-secondary" style={{ padding: '4px', fontSize: '0.7rem' }} onClick={() => socket.emit('change_team', { roomId: room.id, playerId: p.id, team: 'RED' })}>Kırmızıya Al</button>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {currentPlayer?.team !== 'BLUE' && (
-                <button className="btn btn-secondary" style={{ marginTop: '12px', width: '100%', fontSize: '0.8rem' }} onClick={() => socket.emit('change_team', { roomId: room.id, playerId: player.id, team: 'BLUE' })}>
-                  Maviye Katıl
-                </button>
-              )}
-            </div>
+            ))}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>

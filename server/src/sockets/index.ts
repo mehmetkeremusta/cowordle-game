@@ -122,7 +122,7 @@ export const setupSockets = (io: Server) => {
     });
 
     // Room: Change Team (Relay Race)
-    socket.on('change_team', (data: { roomId: string; playerId: string; team: 'RED' | 'BLUE' }) => {
+    socket.on('change_team', (data: { roomId: string; playerId: string; team: 'RED' | 'BLUE' | 'GREEN' | 'YELLOW' }) => {
       if (!data || !data.roomId || !data.playerId || !data.team) return;
       const room = roomManager.changeTeam(data.roomId, socket.id, data.playerId, data.team);
       if (room) {

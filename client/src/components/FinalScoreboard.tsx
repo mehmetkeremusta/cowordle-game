@@ -62,11 +62,40 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
     return 0;
   });
 
+  let sortedTeams: [string, any][] = [];
+  if ((gameMode === 'RELAY_RACE' || isTeamPlay) && teams) {
+    sortedTeams = Object.entries(teams)
+      .filter(([_, teamData]: [string, any]) => teamData.players && teamData.players.length > 0)
+      .sort((a: any, b: any) => b[1].score - a[1].score);
+  }
+
+  const getTeamName = (id: string) => {
+    if (id === 'RED') return 'KIRMIZI TAKIM';
+    if (id === 'BLUE') return 'MAVİ TAKIM';
+    if (id === 'GREEN') return 'YEŞİL TAKIM';
+    if (id === 'YELLOW') return 'SARI TAKIM';
+    return 'TAKIM';
+  };
+  
+  const getTeamColor = (id: string) => {
+    if (id === 'RED') return '#EF4444';
+    if (id === 'BLUE') return '#3B82F6';
+    if (id === 'GREEN') return '#22C55E';
+    if (id === 'YELLOW') return '#EAB308';
+    return '#FFF';
+  };
+
+  const winnerTeam = sortedTeams[0];
+  const secondTeam = sortedTeams[1];
+  const isDraw = winnerTeam && secondTeam && winnerTeam[1].score === secondTeam[1].score;
+
   let maxWordsSeen = 0;
   if (gameMode === 'WORD_RUSH' || gameMode === 'SURVIVAL') {
     players.forEach(p => {
-      if (p.currentWordIndex && p.currentWordIndex > maxWordsSeen) {
-        maxWordsSeen = p.currentWordIndex;
+      if (p.currentWordIndex !== undefined && p.currentWordIndex + 1 > maxWordsSeen) {
+        maxWordsSeen = p.currentWordIndex + 1;
+      } else if (p.currentWordIndex === undefined && maxWordsSeen === 0) {
+        maxWordsSeen = 1;
       }
     });
   } else {
@@ -128,22 +157,26 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
           <Trophy size={36} color="#FACC15" />
         </div>
         
-        {((gameMode === 'RELAY_RACE' || isTeamPlay) && teams) ? (
+        {sortedTeams.length > 0 ? (
           <>
             <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 6px 0', fontWeight: 800 }}>
-              {teams.RED.score > teams.BLUE.score ? 'KIRMIZI TAKIM KAZANDI!' : teams.BLUE.score > teams.RED.score ? 'MAVİ TAKIM KAZANDI!' : 'BERABERLİK!'}
+              {isDraw ? 'BERABERLİK!' : `${getTeamName(winnerTeam[0])} KAZANDI!`}
             </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0' }}>
-              <span style={{ color: '#EF4444', fontWeight: 'bold' }}>Kırmızı: {teams.RED.score}</span> - <span style={{ color: '#3B82F6', fontWeight: 'bold' }}>Mavi: {teams.BLUE.score}</span>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0', display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              {sortedTeams.map(([teamId, data]) => (
+                <span key={teamId} style={{ color: getTeamColor(teamId), fontWeight: 'bold' }}>
+                  {getTeamName(teamId).split(' ')[0]}: {data.score}
+                </span>
+              ))}
             </p>
           </>
         ) : (
           <>
             <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 6px 0', fontWeight: 800 }}>
-              {t.finalScoreboardTitle}
+              {gameMode === 'SURVIVAL' ? t.survivalScoreboardTitle : t.finalScoreboardTitle}
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0' }}>
-              {t.championDesc}
+              {gameMode === 'SURVIVAL' ? t.survivalChampionDesc : t.championDesc}
             </p>
           </>
         )}
@@ -158,7 +191,78 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
       </div>
 
       {/* Şampiyonluk Podyumu (Top 3) */}
-      {sortedPlayers.length > 0 && (
+      {sortedTeams.length > 0 ? (
+        <div 
+          className="glass-card" 
+          style={{ 
+            padding: '24px 16px 20px 16px', 
+            borderRadius: '16px',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'flex-end',
+            gap: '12px',
+            minHeight: '210px'
+          }}
+        >
+          {/* 2. Sıra (Gümüş) */}
+          {sortedTeams[1] && (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+              <div style={{ position: 'relative' }}>
+                <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[1][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold' }}>2.</div>
+                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#94A3B8', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
+                  <Medal size={14} color="#000" />
+                </div>
+              </div>
+              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: getTeamColor(sortedTeams[1][0]), maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {getTeamName(sortedTeams[1][0])}
+              </span>
+              <div style={{ width: '100%', backgroundColor: 'rgba(148, 163, 184, 0.15)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{sortedTeams[1][1].score || 0}p</div>
+              </div>
+            </div>
+          )}
+
+          {/* 1. Sıra (Şampiyon - Altın) */}
+          {sortedTeams[0] && (
+            <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2 }}>
+              <Crown size={28} color="#FACC15" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />
+              <div style={{ position: 'relative' }}>
+                <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: '0 0 18px rgba(250, 204, 21, 0.5)' }}>
+                  <div style={{ width: '54px', height: '54px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[0][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold', fontSize: '1.2rem' }}>1.</div>
+                </div>
+                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#FACC15', borderRadius: '50%', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
+                  <Sparkles size={16} color="#000" />
+                </div>
+              </div>
+              <span style={{ fontWeight: 800, fontSize: '1.1rem', color: getTeamColor(sortedTeams[0][0]), maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {getTeamName(sortedTeams[0][0])}
+              </span>
+              <div style={{ width: '100%', backgroundColor: 'rgba(250, 204, 21, 0.2)', border: '1px solid #FACC15', borderRadius: '14px 14px 8px 8px', padding: '16px 6px', textAlign: 'center', boxShadow: '0 4px 20px rgba(250, 204, 21, 0.2)' }}>
+                <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900, letterSpacing: '1px' }}>👑 {t.champion}</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>{sortedTeams[0][1].score || 0}p</div>
+              </div>
+            </div>
+          )}
+
+          {/* 3. Sıra (Bronz) */}
+          {sortedTeams[2] && (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+              <div style={{ position: 'relative' }}>
+                <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[2][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold' }}>3.</div>
+                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#B45309', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
+                  <Medal size={14} color="#FFF" />
+                </div>
+              </div>
+              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: getTeamColor(sortedTeams[2][0]), maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {getTeamName(sortedTeams[2][0])}
+              </span>
+              <div style={{ width: '100%', backgroundColor: 'rgba(180, 83, 9, 0.15)', border: '1px solid rgba(180, 83, 9, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '10px 4px', textAlign: 'center' }}>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{sortedTeams[2][1].score || 0}p</div>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : sortedPlayers.length > 0 && (
         <div 
           className="glass-card" 
           style={{ 
@@ -185,7 +289,9 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               </span>
               <div style={{ width: '100%', backgroundColor: 'rgba(148, 163, 184, 0.15)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '0.9rem', color: '#94A3B8', fontWeight: 'bold' }}>2.</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{second.score || 0}p</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  {gameMode === 'SURVIVAL' ? (second.survivalTotalTime ? `${second.survivalTotalTime} sn` : t.eliminated) : `${second.score || 0}p`}
+                </div>
               </div>
             </div>
           )}
@@ -207,7 +313,9 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               </span>
               <div style={{ width: '100%', backgroundColor: 'rgba(250, 204, 21, 0.2)', border: '1px solid #FACC15', borderRadius: '14px 14px 8px 8px', padding: '16px 6px', textAlign: 'center', boxShadow: '0 4px 20px rgba(250, 204, 21, 0.2)' }}>
                 <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900, letterSpacing: '1px' }}>👑 {t.champion}</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>{winner.score || 0}p</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>
+                  {gameMode === 'SURVIVAL' ? (!winner.isEliminated ? t.alive : `${winner.survivalTotalTime || 0} sn`) : `${winner.score || 0}p`}
+                </div>
               </div>
             </div>
           )}
@@ -226,7 +334,9 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               </span>
               <div style={{ width: '100%', backgroundColor: 'rgba(180, 83, 9, 0.15)', border: '1px solid rgba(180, 83, 9, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '10px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '0.9rem', color: '#D97706', fontWeight: 'bold' }}>3.</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{third.score || 0}p</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  {gameMode === 'SURVIVAL' ? (third.survivalTotalTime ? `${third.survivalTotalTime} sn` : t.eliminated) : `${third.score || 0}p`}
+                </div>
               </div>
             </div>
           )}

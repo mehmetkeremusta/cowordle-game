@@ -1,4 +1,4 @@
-import { Room, Player, TileColor } from '../models/types';
+import { Room, Player, TileColor, TeamName } from '../models/types';
 import { v4 as uuidv4 } from 'uuid';
 import { DictionaryEngine } from '../engines/DictionaryEngine';
 import { WordleValidator, ValidationResult } from '../engines/WordleValidator';
@@ -37,7 +37,7 @@ export class RoomManager {
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
-    const validDuration = [90, 120, 150].includes(roundDuration) ? roundDuration : 90;
+    const validDuration = [60, 90, 120, 150].includes(roundDuration) ? roundDuration : 90;
 
     const host: Player = {
       id: socketId,
@@ -201,7 +201,7 @@ export class RoomManager {
     return null;
   }
 
-  public changeTeam(roomId: string, requesterId: string, targetPlayerId: string, newTeam: 'RED' | 'BLUE'): Room | null {
+  public changeTeam(roomId: string, requesterId: string, targetPlayerId: string, newTeam: TeamName): Room | null {
     const room = this.rooms.get(roomId);
     if (!room || room.status !== 'LOBBY' || (room.gameMode !== 'RELAY_RACE' && !room.isTeamPlay)) return null;
     
@@ -272,6 +272,8 @@ export class RoomManager {
     // Oyuncu tur durumlarını sıfırla (yeni maçsa toplam puanı da sıfırla)
     const redPlayers: string[] = [];
     const bluePlayers: string[] = [];
+    const greenPlayers: string[] = [];
+    const yellowPlayers: string[] = [];
     
     for (const p of room.players.values()) {
       if (isNewMatch || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL' || room.gameMode === 'RELAY_RACE') {
@@ -284,25 +286,27 @@ export class RoomManager {
         p.survivalTimeRemaining = room.roundDuration || 60;
         p.survivalTotalTime = 0;
         if (!p.team && (room.gameMode === 'RELAY_RACE' || room.isTeamPlay)) {
-          // If no team assigned, default them randomly or to RED
-          p.team = Math.random() > 0.5 ? 'RED' : 'BLUE';
+          p.team = ['RED', 'BLUE', 'GREEN', 'YELLOW'][Math.floor(Math.random() * 4)] as TeamName;
         }
       }
-      p.hasSolved = false;
-      p.finishTimestamp = null;
-      p.attemptsCount = 0;
-      p.roundScore = 0;
       p.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));
       p.guessedWords = [];
+      p.attemptsCount = 0;
+      p.hasSolved = false;
+      p.finishTimestamp = null;
+      p.roundScore = 0;
       
       if ((room.gameMode === 'RELAY_RACE' || room.isTeamPlay) && p.team === 'RED') redPlayers.push(p.id);
       if ((room.gameMode === 'RELAY_RACE' || room.isTeamPlay) && p.team === 'BLUE') bluePlayers.push(p.id);
+      if ((room.gameMode === 'RELAY_RACE' || room.isTeamPlay) && p.team === 'GREEN') greenPlayers.push(p.id);
+      if ((room.gameMode === 'RELAY_RACE' || room.isTeamPlay) && p.team === 'YELLOW') yellowPlayers.push(p.id);
     }
     
     if (room.gameMode === 'RELAY_RACE' || room.isTeamPlay) {
       const now = Date.now();
       room.teams = {
         RED: {
+          players: redPlayers,
           board: Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty')),
           guessedWords: [],
           currentTurnPlayerId: redPlayers.length > 0 ? redPlayers[0] : null,
@@ -312,12 +316,33 @@ export class RoomManager {
           attemptsCount: 0
         },
         BLUE: {
+          players: bluePlayers,
           board: Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty')),
           guessedWords: [],
           currentTurnPlayerId: bluePlayers.length > 0 ? bluePlayers[0] : null,
           turnExpiresAt: bluePlayers.length > 0 ? now + 15000 : null,
           hasSolved: false,
           score: isNewMatch ? 0 : (room.teams?.BLUE.score || 0),
+          attemptsCount: 0
+        },
+        GREEN: {
+          players: greenPlayers,
+          board: Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty')),
+          guessedWords: [],
+          currentTurnPlayerId: greenPlayers.length > 0 ? greenPlayers[0] : null,
+          turnExpiresAt: greenPlayers.length > 0 ? now + 15000 : null,
+          hasSolved: false,
+          score: isNewMatch ? 0 : (room.teams?.GREEN?.score || 0),
+          attemptsCount: 0
+        },
+        YELLOW: {
+          players: yellowPlayers,
+          board: Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty')),
+          guessedWords: [],
+          currentTurnPlayerId: yellowPlayers.length > 0 ? yellowPlayers[0] : null,
+          turnExpiresAt: yellowPlayers.length > 0 ? now + 15000 : null,
+          hasSolved: false,
+          score: isNewMatch ? 0 : (room.teams?.YELLOW?.score || 0),
           attemptsCount: 0
         }
       };
@@ -363,12 +388,12 @@ export class RoomManager {
           const now = Date.now();
           let teamUpdated = false;
           // Check RED team turn timeout
-          if (currentRoom.teams.RED.turnExpiresAt && now >= currentRoom.teams.RED.turnExpiresAt && !currentRoom.teams.RED.hasSolved) {
+          if (currentRoom.teams.RED.currentTurnPlayerId && currentRoom.teams.RED.turnExpiresAt && now >= currentRoom.teams.RED.turnExpiresAt && !currentRoom.teams.RED.hasSolved) {
             this.passRelayTurn(currentRoom, 'RED');
             teamUpdated = true;
           }
           // Check BLUE team turn timeout
-          if (currentRoom.teams.BLUE.turnExpiresAt && now >= currentRoom.teams.BLUE.turnExpiresAt && !currentRoom.teams.BLUE.hasSolved) {
+          if (currentRoom.teams.BLUE.currentTurnPlayerId && currentRoom.teams.BLUE.turnExpiresAt && now >= currentRoom.teams.BLUE.turnExpiresAt && !currentRoom.teams.BLUE.hasSolved) {
             this.passRelayTurn(currentRoom, 'BLUE');
             teamUpdated = true;
           }
@@ -391,22 +416,22 @@ export class RoomManager {
     return { room };
   }
 
-  public passRelayTurn(room: Room, teamName: 'RED' | 'BLUE') {
+  public passRelayTurn(room: Room, teamName: TeamName) {
     if (!room.teams) return;
     const team = room.teams[teamName];
     if (team.hasSolved) return;
 
-    // Bul takımdaki tüm oyuncuları sıraya diz (id'ye veya array'e göre)
-    const teamPlayers = Array.from(room.players.values()).filter(p => p.team === teamName);
+    // Bul takımdaki tüm oyuncuları sıraya diz
+    const teamPlayers = team.players;
     if (teamPlayers.length === 0) return;
 
-    const currentIndex = teamPlayers.findIndex(p => p.id === team.currentTurnPlayerId);
+    const currentIndex = teamPlayers.findIndex(pid => pid === team.currentTurnPlayerId);
     let nextIndex = 0;
     if (currentIndex !== -1 && currentIndex + 1 < teamPlayers.length) {
       nextIndex = currentIndex + 1;
     }
 
-    team.currentTurnPlayerId = teamPlayers[nextIndex].id;
+    team.currentTurnPlayerId = teamPlayers[nextIndex];
     team.turnExpiresAt = Date.now() + 15000;
   }
 
@@ -563,7 +588,10 @@ export class RoomManager {
 
     // Tüm oyuncuların bitirip bitirmediğini kontrol et
     if (room.gameMode === 'RELAY_RACE') {
-       if (room.teams?.RED.hasSolved || room.teams?.BLUE.hasSolved || (room.teams?.RED.attemptsCount === room.maxGuesses && room.teams?.BLUE.attemptsCount === room.maxGuesses)) {
+       const activeTeams = Object.values(room.teams || {}).filter(t => t.players.length > 0);
+       const allActiveTeamsFinished = activeTeams.length > 0 && activeTeams.every(t => t.hasSolved || t.attemptsCount === room.maxGuesses);
+
+       if (allActiveTeamsFinished) {
            this.endRound(roomId);
        }
     } else if (room.gameMode !== 'WORD_RUSH' && room.gameMode !== 'SURVIVAL') {
@@ -666,7 +694,9 @@ export class RoomManager {
             p.roundScore = awardedPoints;
             p.score += awardedPoints;
             if (room.isTeamPlay && p.team && room.teams) {
-              room.teams[p.team].score += awardedPoints;
+              const teamPlayersCount = room.teams[p.team].players.length || 1;
+              const pointsToAdd = Math.round(awardedPoints / teamPlayersCount);
+              room.teams[p.team].score += pointsToAdd;
             }
           } else {
             const foundGreens = new Set<number>(); // Doğru bilinen pozisyon indeksleri
@@ -694,7 +724,9 @@ export class RoomManager {
             p.roundScore = awardedPoints;
             p.score += awardedPoints;
             if (room.isTeamPlay && p.team && room.teams) {
-              room.teams[p.team].score += awardedPoints;
+              const teamPlayersCount = room.teams[p.team].players.length || 1;
+              const pointsToAdd = Math.round(awardedPoints / teamPlayersCount);
+              room.teams[p.team].score += pointsToAdd;
             }
           }
         }

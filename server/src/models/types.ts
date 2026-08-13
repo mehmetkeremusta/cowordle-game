@@ -1,4 +1,5 @@
 export type TileColor = 'correct' | 'present' | 'absent' | 'empty';
+export type TeamName = 'RED' | 'BLUE' | 'GREEN' | 'YELLOW';
 
 export interface Player {
   id: string;              // Socket ID
@@ -26,10 +27,11 @@ export interface Player {
   isEliminated?: boolean;        // Survival modunda süresi bitip elendi mi?
   
   // Relay Race Mode
-  team?: 'RED' | 'BLUE';         // Hangi takımda olduğu
+  team?: TeamName;               // Hangi takımda olduğu
 }
 
 export interface RelayTeamState {
+  players: string[];             // Takımdaki oyuncuların id'leri
   board: TileColor[][];          // Takımın ortak tahtası
   guessedWords: string[];        // Takımın ortak tahminleri
   currentTurnPlayerId: string | null; // Şu an kimin sırası
@@ -57,10 +59,7 @@ export interface Room {
   maxGuesses: number;      // Dinamik tahmin hakkı (örn: 4, 5, 6, 7, 8)
   totalRounds?: number;    // Modlara özel toplam tur (Word Rush: sınırsız ama süreli)
   players: Map<string, Player>;
-  teams?: {
-    RED: RelayTeamState;
-    BLUE: RelayTeamState;
-  };
+  teams?: Record<TeamName, RelayTeamState>;
   availableColors: string[]; // Boşta olan renkler havuzu
   lastActivity: number;    // Garbage Collection için son aktivite zamanı
 }

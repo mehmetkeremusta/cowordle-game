@@ -16,8 +16,11 @@ interface LeaderboardProps {
 const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedPlayers = new Set(), language = 'TR', gameMode = 'CLASSIC', isTeamPlay = false, teams }) => {
   const t = translations[language as Language] || translations['TR'];
   
-  if (gameMode === 'RELAY_RACE' && teams) {
-    const sortedTeams = Object.entries(teams).sort((a: any, b: any) => b[1].score - a[1].score);
+  if ((gameMode === 'RELAY_RACE' || isTeamPlay) && teams) {
+    const sortedTeams = Object.entries(teams)
+      .filter(([_, teamData]: [string, any]) => teamData.players && teamData.players.length > 0)
+      .sort((a: any, b: any) => b[1].score - a[1].score);
+      
     return (
       <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', maxHeight: '600px', overflowY: 'auto' }}>
         <h3 style={{ margin: 0, textAlign: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
@@ -25,7 +28,16 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {sortedTeams.map(([teamName, teamData]: [string, any], index) => {
-            const isRed = teamName === 'RED';
+            let teamColor = '#ef4444';
+            let teamBg = 'rgba(239, 68, 68, 0.1)';
+            let teamBorder = 'rgba(239, 68, 68, 0.3)';
+            let teamLabel = 'Takım';
+            
+            if (teamName === 'RED') { teamColor = '#ef4444'; teamBg = 'rgba(239, 68, 68, 0.1)'; teamBorder = 'rgba(239, 68, 68, 0.3)'; teamLabel = 'Kırmızı Takım'; }
+            if (teamName === 'BLUE') { teamColor = '#3b82f6'; teamBg = 'rgba(59, 130, 246, 0.1)'; teamBorder = 'rgba(59, 130, 246, 0.3)'; teamLabel = 'Mavi Takım'; }
+            if (teamName === 'GREEN') { teamColor = '#22c55e'; teamBg = 'rgba(34, 197, 94, 0.1)'; teamBorder = 'rgba(34, 197, 94, 0.3)'; teamLabel = 'Yeşil Takım'; }
+            if (teamName === 'YELLOW') { teamColor = '#eab308'; teamBg = 'rgba(234, 179, 8, 0.1)'; teamBorder = 'rgba(234, 179, 8, 0.3)'; teamLabel = 'Sarı Takım'; }
+            
             return (
               <div 
                 key={teamName}
@@ -34,8 +46,8 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                   alignItems: 'center', 
                   gap: '12px',
                   padding: '12px',
-                  backgroundColor: isRed ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.1)',
-                  border: isRed ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(59, 130, 246, 0.3)',
+                  backgroundColor: teamBg,
+                  border: `1px solid ${teamBorder}`,
                   borderRadius: '8px',
                   position: 'relative'
                 }}
@@ -56,8 +68,8 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                   {index + 1}
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                  <span style={{ fontWeight: 'bold', color: isRed ? '#ef4444' : '#3b82f6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {isRed ? 'Kırmızı Takım' : 'Mavi Takım'}
+                  <span style={{ fontWeight: 'bold', color: teamColor, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {teamLabel}
                   </span>
                   <div style={{ display: 'flex', gap: '4px', marginTop: '4px', flexWrap: 'wrap' }}>
                     {players.filter(p => p.team === teamName).map(p => (
@@ -68,7 +80,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                  <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: isRed ? '#ef4444' : '#3b82f6' }}>
+                  <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: teamColor }}>
                     {teamData.score || 0}
                   </span>
                 </div>
@@ -191,7 +203,12 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                   alignItems: 'center',
                   gap: '6px'
                 }}>
-                  <span>{displayScore} {t.points}</span>
+                  {gameMode !== 'SURVIVAL' && <span>{displayScore} {t.points}</span>}
+                  {gameMode === 'SURVIVAL' && (
+                    <span style={{ color: player.isEliminated ? '#EF4444' : '#10B981' }}>
+                      {player.isEliminated ? t.eliminated : t.alive}
+                    </span>
+                  )}
                   {(gameMode === 'WORD_RUSH' || gameMode === 'SURVIVAL') && (
                     <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', color: '#cbd5e1' }}>
                       {(player.currentWordIndex || 0) + 1}. Kelime

@@ -573,12 +573,18 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               <Users size={20} color="#F43F5E" /> Takımlar
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              {(['RED', 'BLUE'] as const).map(teamName => {
-                const teamState = room.teams![teamName];
+              {Object.keys(room.teams).filter(teamName => room.teams![teamName as keyof typeof room.teams].players && room.teams![teamName as keyof typeof room.teams].players.length > 0).map(teamName => {
+                const teamState = room.teams![teamName as keyof typeof room.teams];
                 const teamPlayers = Object.values(room.players).filter((p: any) => p.team === teamName);
-                const isRed = teamName === 'RED';
-                const teamColor = isRed ? '#ef4444' : '#3b82f6';
-                const teamBg = isRed ? 'rgba(239, 68, 68, 0.1)' : 'rgba(59, 130, 246, 0.1)';
+                
+                let teamColor = '#ef4444';
+                let teamBg = 'rgba(239, 68, 68, 0.1)';
+                let teamLabel = 'Takım';
+                
+                if (teamName === 'RED') { teamColor = '#ef4444'; teamBg = 'rgba(239, 68, 68, 0.1)'; teamLabel = 'Kırmızı Takım'; }
+                if (teamName === 'BLUE') { teamColor = '#3b82f6'; teamBg = 'rgba(59, 130, 246, 0.1)'; teamLabel = 'Mavi Takım'; }
+                if (teamName === 'GREEN') { teamColor = '#22c55e'; teamBg = 'rgba(34, 197, 94, 0.1)'; teamLabel = 'Yeşil Takım'; }
+                if (teamName === 'YELLOW') { teamColor = '#eab308'; teamBg = 'rgba(234, 179, 8, 0.1)'; teamLabel = 'Sarı Takım'; }
                 
                 return (
                   <div key={teamName} style={{ 
@@ -591,7 +597,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                     alignItems: 'center',
                     gap: '12px'
                   }}>
-                    <h4 style={{ color: teamColor, margin: 0 }}>{isRed ? 'Kırmızı Takım' : 'Mavi Takım'}</h4>
+                    <h4 style={{ color: teamColor, margin: 0 }}>{teamLabel}</h4>
                     
                     {/* Ortak Tahta */}
                     <div style={{

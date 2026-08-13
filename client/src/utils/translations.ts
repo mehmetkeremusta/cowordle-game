@@ -116,7 +116,11 @@ export const translations = {
     finalStandings: 'Genel Puan Sıralaması',
     playAgain: 'Yeni Maç Başlat (5 Tur)',
     waitingHostNewMatch: 'Host\'un yeni maçı başlatması bekleniyor...',
-    leaveMatch: 'Lobiye Dön'
+    leaveMatch: 'Lobiye Dön',
+    eliminated: 'Elendi',
+    alive: 'Hayatta',
+    survivalScoreboardTitle: '🏆 Hayatta Kalma - Nihai Skor Tablosu',
+    survivalChampionDesc: 'Zamana karşı en uzun süre dayanan oyuncu şampiyon oldu!'
   },
   EN: {
     headerSubtitle: 'Live Multiplayer & Daily Word',
@@ -233,6 +237,10 @@ export const translations = {
     finalStandings: 'Overall Scoreboard',
     playAgain: 'Play Again (5 Rounds)',
     waitingHostNewMatch: 'Waiting for the host to start a new match...',
-    leaveMatch: 'Back to Lobby'
+    leaveMatch: 'Back to Lobby',
+    eliminated: 'Eliminated',
+    alive: 'Alive',
+    survivalScoreboardTitle: '🏆 Survival Mode - Final Standings',
+    survivalChampionDesc: 'The player who survived the longest is the champion!'
   }
 };
