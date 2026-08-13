@@ -175,7 +175,9 @@ export class RoomManager {
           playersCount: room.players.size,
           language: room.language,
           roundDuration: room.roundDuration || 90,
-          gameMode: room.gameMode
+          gameMode: room.gameMode,
+          isHardMode: room.isHardMode,
+          difficulty: room.difficulty
         });
       }
     }

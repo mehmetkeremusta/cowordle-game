@@ -542,6 +542,31 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                       }}>
                         {(room.gameMode || 'CLASSIC') === 'CLASSIC' ? 'Klasik' : (room.gameMode === 'WORD_RUSH' ? 'Word Rush' : (room.gameMode === 'SURVIVAL' ? 'Hayatta Kalma' : 'Bayrak Yarışı'))}
                       </span>
+                      {room.difficulty === 'HARDCORE' ? (
+                        <span style={{ 
+                          fontSize: '0.75rem', 
+                          padding: '2px 8px', 
+                          borderRadius: '6px', 
+                          backgroundColor: 'rgba(139, 92, 246, 0.15)',
+                          color: '#a78bfa',
+                          fontWeight: 'bold',
+                          marginLeft: '4px'
+                        }}>
+                          Hardcore
+                        </span>
+                      ) : room.isHardMode ? (
+                        <span style={{ 
+                          fontSize: '0.75rem', 
+                          padding: '2px 8px', 
+                          borderRadius: '6px', 
+                          backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                          color: '#fbbf24',
+                          fontWeight: 'bold',
+                          marginLeft: '4px'
+                        }}>
+                          Katı
+                        </span>
+                      ) : null}
                     </div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span>👥 {room.playersCount}/8 {t.players}</span>
