@@ -311,7 +311,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         playPopSound();
       }
     }
-  }, [room, player.id, currentGuess, guesses.length, isSubmitting]);
+  }, [room, player.id, currentGuess, guesses.length, isSubmitting, activeTileIndex]);
 
   // Global fiziksel klavye dinleyicisi
   useEffect(() => {
