@@ -542,8 +542,9 @@ export class RoomManager {
       player.hardcoreCounts = player.hardcoreCounts || [];
       player.hardcoreCounts[rowIndex] = counts;
       
-      // Override colors to empty so they aren't broadcasted to opponents
+      // Override colors to empty so they aren't broadcasted to opponents or returned to the guesser
       returnedColors = Array(5).fill('empty');
+      validation.colors = returnedColors;
       (validation as any).hardcoreCounts = counts;
     }
 
