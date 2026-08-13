@@ -243,11 +243,15 @@ export class RoomManager {
     const isNewMatch = room.status === 'GAME_OVER' || room.currentRound >= 5;
     room.status = 'PLAYING';
     
-    if (room.gameMode === 'WORD_RUSH') {
-      // Kelime Yağmuru: Sadece 1 tur, sabit 3 dakika (veya ayarlanan süre)
+    if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
+      // Kelime Yağmuru ve Hayatta Kalma: Sadece 1 tur
       room.currentRound = 1;
-      room.roundDuration = 180; // 3 dakika sabitleyelim
-      room.timeRemaining = 180;
+      if (room.gameMode === 'WORD_RUSH') {
+        room.roundDuration = 180; // 3 dakika sabitleyelim
+        room.timeRemaining = 180;
+      } else {
+        room.timeRemaining = room.roundDuration || 90;
+      }
       // Çok sayıda hedef kelime oluştur (örneğin 100 tane, ki kimse bitiremesin)
       room.targetWords = this.dictionaryEngine.getRandomTargetWords(room.language, 100);
       room.targetWord = room.targetWords[0];
