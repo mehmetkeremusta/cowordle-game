@@ -28,6 +28,9 @@ export interface Player {
   
   // Relay Race Mode
   team?: TeamName;               // Hangi takımda olduğu
+  
+  // Hardcore Mode
+  hardcoreCounts?: { correct: number, present: number, absent: number }[];
 }
 
 export interface RelayTeamState {
@@ -47,6 +50,7 @@ export interface Room {
   isPublic: boolean;
   language: 'EN' | 'TR';
   isHardMode?: boolean;
+  difficulty?: 'NORMAL' | 'HARDCORE';
   isTeamPlay?: boolean;    // Klasik modda takımlı oyun seçeneği
   gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';

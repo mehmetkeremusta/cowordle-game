@@ -20,7 +20,7 @@ export const setupSockets = (io: Server) => {
     });
 
     // Lobby: Create room (Protected with RateLimiter & InputValidator)
-    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay?: boolean }, callback?: (response: any) => void) => {
+    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay?: boolean; difficulty?: 'NORMAL' | 'HARDCORE' }, callback?: (response: any) => void) => {
       // 1. Rate Limit Koruması
       const limitCheck = rateLimiter.checkLimit(socket.id, 'create_room');
       if (!limitCheck.allowed) {
@@ -42,8 +42,20 @@ export const setupSockets = (io: Server) => {
       const maxGuesses = Number(data?.maxGuesses) || 6;
       const gameMode = (data?.gameMode === 'WORD_RUSH' || data?.gameMode === 'SURVIVAL' || data?.gameMode === 'RELAY_RACE') ? data.gameMode : 'CLASSIC';
       const isTeamPlay = Boolean(data?.isTeamPlay);
+      const difficulty = data?.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
 
-      const { room, player } = roomManager.createRoom(nickValidation.sanitized, socket.id, isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay);
+      const { room, player } = roomManager.createRoom(
+        nickValidation.sanitized, 
+        socket.id, 
+        isPublic, 
+        language, 
+        roundDuration, 
+        maxGuesses, 
+        isHardMode, 
+        gameMode, 
+        isTeamPlay,
+        difficulty
+      );
       socket.join(room.id);
       
       if (typeof callback === 'function') {
@@ -97,6 +109,17 @@ export const setupSockets = (io: Server) => {
       
       io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
+    });
+
+    socket.on('update_manual_colors', (data: { roomId: string, rowIndex: number, colors: any[] }) => {
+      const room = roomManager.getRoom(data.roomId);
+      if (!room) return;
+      
+      const player = room.players.get(socket.id);
+      if (player && player.matrix[data.rowIndex]) {
+        player.matrix[data.rowIndex] = data.colors;
+        io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
+      }
     });
 
     // Room: Leave
@@ -214,7 +237,8 @@ export const setupSockets = (io: Server) => {
           isSolved: result.validation.isSolved,
           shouldResetBoard: (result.validation as any).shouldResetBoard,
           bonusTime: (result.validation as any).bonusTime,
-          failedWord: (result.validation as any).failedWord
+          failedWord: (result.validation as any).failedWord,
+          hardcoreCounts: (result.validation as any).hardcoreCounts
         });
       }
 

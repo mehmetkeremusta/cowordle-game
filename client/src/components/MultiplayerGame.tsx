@@ -27,6 +27,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [room, setRoom] = useState(initialRoom);
   const [guesses, setGuesses] = useState<string[]>([]);
   const [guessesColors, setGuessesColors] = useState<TileColor[][]>([]);
+  const [guessesCounts, setGuessesCounts] = useState<{correct: number, present: number, absent: number}[]>([]);
   const [currentGuess, setCurrentGuess] = useState<string[]>(Array(WORD_LENGTH).fill(''));
   const [activeTileIndex, setActiveTileIndex] = useState(0);
   const [invalidRow, setInvalidRow] = useState<number | null>(null);
@@ -83,6 +84,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     const onGameStarted = () => {
       setGuesses([]);
       setGuessesColors([]);
+      setGuessesCounts([]);
       setCurrentGuess(Array(WORD_LENGTH).fill(''));
       setActiveTileIndex(0);
       setInvalidRow(null);
@@ -217,7 +219,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         playerId: player.id,
         guessWord: guessString,
         rowIndex: guesses.length
-      }, (res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string; shouldResetBoard?: boolean; bonusTime?: number; failedWord?: string }) => {
+      }, (res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string; shouldResetBoard?: boolean; bonusTime?: number; failedWord?: string; hardcoreCounts?: {correct: number, present: number, absent: number} }) => {
         setIsSubmitting(false);
 
         if (!res || !res.success) {
@@ -250,6 +252,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
         setGuesses(prev => [...prev, guessString]);
         setGuessesColors(prev => [...prev, returnedColors]);
+        if (res.hardcoreCounts) {
+          setGuessesCounts(prev => [...prev, res.hardcoreCounts!]);
+        }
         setCurrentGuess(Array(WORD_LENGTH).fill(''));
         setActiveTileIndex(0);
 
@@ -259,6 +264,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           setTimeout(() => {
             setGuesses([]);
             setGuessesColors([]);
+            setGuessesCounts([]);
           }, 1500); // 1.5 saniye sonra yeni kelime için tahtayı temizle
         }
       });
@@ -330,6 +336,29 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       return guessesColors[index];
     }
     return Array(WORD_LENGTH).fill('empty');
+  };
+
+  const handleColorToggle = (rowIndex: number, colIndex: number) => {
+    setGuessesColors(prev => {
+      const newColors = [...prev];
+      if (!newColors[rowIndex]) return prev;
+      
+      const rowColors = [...newColors[rowIndex]];
+      const currentColor = rowColors[colIndex];
+      
+      let nextColor: TileColor = 'empty';
+      if (currentColor === 'empty') nextColor = 'absent';
+      else if (currentColor === 'absent') nextColor = 'present';
+      else if (currentColor === 'present') nextColor = 'correct';
+      else if (currentColor === 'correct') nextColor = 'empty';
+      
+      rowColors[colIndex] = nextColor;
+      newColors[rowIndex] = rowColors;
+      
+      socket.emit('update_manual_colors', { roomId: room.id, rowIndex, colors: rowColors });
+      
+      return newColors;
+    });
   };
 
   const opponents = Object.values(room.players || {}).filter((p: any) => p.id !== player.id);
@@ -518,6 +547,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 wordLength={WORD_LENGTH}
                 activeTileIndex={activeTileIndex}
                 onTileClick={setActiveTileIndex}
+                isHardcore={room.difficulty === 'HARDCORE'}
+                hardcoreCounts={guessesCounts}
+                onColorToggle={handleColorToggle}
               />
               {/* Floating Reaction for Current Player */}
               {reactions[player.id] && (

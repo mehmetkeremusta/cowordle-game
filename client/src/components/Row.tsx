@@ -11,6 +11,10 @@ interface RowProps {
   wordLength: number;
   activeTileIndex?: number;
   onTileClick?: (index: number) => void;
+  isHardcore?: boolean;
+  hardcoreCount?: { correct: number, present: number, absent: number };
+  onColorToggle?: (rowIndex: number, colIndex: number) => void;
+  rowIndex?: number;
 }
 
 export const Row: React.FC<RowProps> = ({
@@ -21,7 +25,11 @@ export const Row: React.FC<RowProps> = ({
   evaluateGuess,
   wordLength,
   activeTileIndex = -1,
-  onTileClick
+  onTileClick,
+  isHardcore = false,
+  hardcoreCount,
+  onColorToggle,
+  rowIndex = 0
 }) => {
   const letters = Array.isArray(guess) ? guess : guess.split('');
   const emptyCount = Math.max(0, wordLength - letters.length);
@@ -48,7 +56,14 @@ export const Row: React.FC<RowProps> = ({
           status={statuses[i]} 
           delay={i * 200}
           isActive={i === activeTileIndex}
-          onClick={onTileClick ? () => onTileClick(i) : undefined}
+          onClick={() => {
+            if (isCompleted && isHardcore && onColorToggle) {
+              onColorToggle(rowIndex, i);
+            } else if (onTileClick && !isCompleted) {
+              onTileClick(i);
+            }
+          }}
+          isClickable={(isCompleted && isHardcore) || (!isCompleted && !!onTileClick)}
         />
       ))}
       {emptyTiles.map((_, i) => {
@@ -57,10 +72,28 @@ export const Row: React.FC<RowProps> = ({
           <Tile 
             key={`empty-${i}`}
             isActive={index === activeTileIndex}
-            onClick={onTileClick ? () => onTileClick(index) : undefined}
+            onClick={onTileClick && !isCompleted ? () => onTileClick(index) : undefined}
+            isClickable={!isCompleted && !!onTileClick}
           />
         );
       })}
+      
+      {/* Hardcore Counts */}
+      {isHardcore && isCompleted && hardcoreCount && (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '2px 4px',
+          marginLeft: '4px',
+          fontSize: '0.75rem',
+          fontWeight: 'bold'
+        }}>
+          <span style={{ color: 'var(--color-correct)' }}>{hardcoreCount.correct}</span>
+          <span style={{ color: 'var(--color-present)' }}>{hardcoreCount.present}</span>
+          <span style={{ color: 'var(--color-absent)' }}>{hardcoreCount.absent}</span>
+        </div>
+      )}
     </div>
   );
 };

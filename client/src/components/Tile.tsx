@@ -7,9 +7,10 @@ interface TileProps {
   delay?: number;
   isActive?: boolean;
   onClick?: () => void;
+  isClickable?: boolean;
 }
 
-export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0, isActive = false, onClick }) => {
+export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0, isActive = false, onClick, isClickable = false }) => {
   const [isFlipping, setIsFlipping] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<TileColor>('empty');
 
@@ -67,7 +68,7 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0,
         borderRadius: 'var(--radius-sm)',
         color: 'var(--text-primary)',
         userSelect: 'none',
-        cursor: onClick ? 'pointer' : 'default',
+        cursor: isClickable || onClick ? 'pointer' : 'default',
         transition: 'background-color 0.1s, border-color 0.1s',
         position: 'relative'
       }}

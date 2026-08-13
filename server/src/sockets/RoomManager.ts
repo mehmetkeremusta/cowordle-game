@@ -33,7 +33,18 @@ export class RoomManager {
     return id;
   }
 
-  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6, isHardMode: boolean = false, gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' = 'CLASSIC', isTeamPlay: boolean = false): { room: Room, player: Player } {
+  public createRoom(
+    nickname: string, 
+    socketId: string, 
+    isPublic: boolean, 
+    language: 'EN' | 'TR', 
+    roundDuration: number = 90, 
+    maxGuesses: number = 6, 
+    isHardMode: boolean = false, 
+    gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' = 'CLASSIC', 
+    isTeamPlay: boolean = false,
+    difficulty: 'NORMAL' | 'HARDCORE' = 'NORMAL'
+  ): { room: Room, player: Player } {
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
@@ -55,6 +66,7 @@ export class RoomManager {
       wordRushScore: 0,
       wordRushTotalGuesses: 0,
       lastWordRushSolveTime: 0,
+      hardcoreCounts: [],
     };
 
     const room: Room = {
@@ -62,6 +74,7 @@ export class RoomManager {
       isPublic,
       language,
       isHardMode,
+      difficulty,
       status: 'LOBBY',
       currentRound: 0,
       targetWord: '',
@@ -516,13 +529,31 @@ export class RoomManager {
       return { success: false, error: validation.errorMessage || 'Geçersiz kelime.' };
     }
 
+    let returnedColors = validation.colors;
+    let counts = undefined;
+
+    if (room.difficulty === 'HARDCORE') {
+      counts = { correct: 0, present: 0, absent: 0 };
+      for (const color of validation.colors) {
+        if (color === 'correct') counts.correct++;
+        else if (color === 'present') counts.present++;
+        else if (color === 'absent') counts.absent++;
+      }
+      player.hardcoreCounts = player.hardcoreCounts || [];
+      player.hardcoreCounts[rowIndex] = counts;
+      
+      // Override colors to empty so they aren't broadcasted to opponents
+      returnedColors = Array(5).fill('empty');
+      (validation as any).hardcoreCounts = counts;
+    }
+
     // Matrisi ve deneme sayısını güncelle
     if (room.gameMode === 'RELAY_RACE' && teamState) {
-      teamState.board[rowIndex] = validation.colors;
+      teamState.board[rowIndex] = returnedColors;
       teamState.guessedWords[rowIndex] = guessWord;
       teamState.attemptsCount += 1;
     } else {
-      player.matrix[rowIndex] = validation.colors;
+      player.matrix[rowIndex] = returnedColors;
       player.guessedWords[rowIndex] = guessWord;
       player.attemptsCount += 1;
       if (room.gameMode === 'WORD_RUSH') {

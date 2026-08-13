@@ -6,7 +6,7 @@ interface RoomSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isPublic: boolean;
-  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean }) => void;
+  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE' }) => void;
   isCreating: boolean;
   uiLanguage?: Language;
 }
@@ -29,6 +29,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [isHardMode, setIsHardMode] = useState<boolean>(false);
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
+  const [difficulty, setDifficulty] = useState<'NORMAL' | 'HARDCORE'>('NORMAL');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   if (!isOpen) return null;
@@ -37,7 +38,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 
   const handleSubmit = () => {
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
-    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay });
+    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay, difficulty });
   };
 
   return (
@@ -310,6 +311,34 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
             >
               {isTeamPlay ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
             </button>
+          </div>
+        )}
+
+        {/* Zorluk (Hardcore) Sadece Klasik Modda */}
+        {gameMode === 'CLASSIC' && (
+          <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', animation: 'fade-in 0.3s' }}>
+            <div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
+                <Zap size={20} style={{ color: '#EF4444' }} /> Zorluk Seviyesi
+              </label>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Hardcore modunda renkler verilmez, sayılarla tahmin yürütürsünüz.</span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button 
+                className={`btn ${difficulty === 'NORMAL' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setDifficulty('NORMAL')}
+                style={{ transition: 'background-color 0.2s', padding: '8px 16px' }}
+              >
+                Normal
+              </button>
+              <button 
+                className={`btn ${difficulty === 'HARDCORE' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setDifficulty('HARDCORE')}
+                style={{ transition: 'background-color 0.2s', padding: '8px 16px', backgroundColor: difficulty === 'HARDCORE' ? '#EF4444' : undefined }}
+              >
+                Hardcore
+              </button>
+            </div>
           </div>
         )}
 
