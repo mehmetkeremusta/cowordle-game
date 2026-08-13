@@ -171,6 +171,27 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     }
   }, [hasSolved, myPlayer?.color]);
 
+  // Sunucudaki tahminlerle yerel tahminleri senkronize et (özellikle Bayrak Yarışı'nda sıranın değişmesi veya yeniden bağlanma durumları için)
+  useEffect(() => {
+    if (room?.status !== 'PLAYING' || !myPlayer) return;
+
+    const source = (room.gameMode === 'RELAY_RACE' && room.teams && myPlayer.team)
+      ? room.teams[myPlayer.team]
+      : myPlayer;
+
+    if (source && source.guessedWords) {
+      const serverGuesses = source.guessedWords.filter(Boolean);
+      if (serverGuesses.length > guesses.length) {
+        setGuesses(serverGuesses);
+        const serverColors = (source.board || source.matrix || []).slice(0, serverGuesses.length);
+        setGuessesColors(serverColors);
+        
+        // Eğer hardcore ise ve takım verisinde count varsa senkronize edebiliriz
+        // Ancak hardcore modunda yerelde counts array'i zaten myPlayer.hardcoreCounts veya teamState üzerinden çekilebilir.
+      }
+    }
+  }, [room, myPlayer, guesses.length]);
+
   const handleLeave = () => {
     socket.emit('leave_room', room.id);
     onLeaveRoom();

@@ -857,7 +857,8 @@ export class RoomManager {
         survivalTotalTime: val.survivalTotalTime,
         isEliminated: val.isEliminated,
         team: val.team,
-        currentWordIndex: val.currentWordIndex
+        currentWordIndex: val.currentWordIndex,
+        hardcoreCounts: val.hardcoreCounts
       };
     }
 
