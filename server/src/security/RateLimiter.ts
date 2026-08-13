@@ -10,6 +10,7 @@ export class RateLimiter {
     guess: { maxRequests: 3, windowMs: 1000, minIntervalMs: 250 },
     create_room: { maxRequests: 5, windowMs: 60000, minIntervalMs: 500 },
     join_room: { maxRequests: 10, windowMs: 60000, minIntervalMs: 300 },
+    chat: { maxRequests: 3, windowMs: 2000, minIntervalMs: 500 },
   };
 
   // Map of `${action}:${key}` to timestamp array
@@ -30,7 +31,7 @@ export class RateLimiter {
   /**
    * İstek sınırını kontrol et
    */
-  public checkLimit(key: string, action: 'guess' | 'create_room' | 'join_room'): {
+  public checkLimit(key: string, action: 'guess' | 'create_room' | 'join_room' | 'chat'): {
     allowed: boolean;
     retryAfterMs?: number;
     error?: string;

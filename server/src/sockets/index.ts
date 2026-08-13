@@ -166,6 +166,39 @@ export const setupSockets = (io: Server) => {
       }
     });
 
+    // Room: Send Chat Message
+    socket.on('send_chat_message', (data: { roomId: string; message: string }, callback?: (response: any) => void) => {
+      const limitCheck = rateLimiter.checkLimit(socket.id, 'chat');
+      if (!limitCheck.allowed) {
+        if (typeof callback === 'function') callback({ success: false, error: 'Çok hızlı mesaj gönderiyorsunuz.' });
+        return;
+      }
+      
+      if (!data || !data.roomId || typeof data.message !== 'string') {
+        if (typeof callback === 'function') callback({ success: false, error: 'Geçersiz veri.' });
+        return;
+      }
+      
+      const message = data.message.trim().substring(0, 150); // Maksimum 150 karakter
+      if (!message) {
+        if (typeof callback === 'function') callback({ success: false, error: 'Mesaj boş olamaz.' });
+        return;
+      }
+
+      const roomValidation = InputValidator.validateRoomId(data.roomId);
+      if (roomValidation.isValid) {
+        io.to(roomValidation.roomId).emit('chat_message_received', {
+          id: Math.random().toString(36).substring(2, 9),
+          playerId: socket.id,
+          message: message,
+          timestamp: Date.now()
+        });
+        if (typeof callback === 'function') callback({ success: true });
+      } else {
+        if (typeof callback === 'function') callback({ success: false, error: 'Geçersiz oda.' });
+      }
+    });
+
     // Room: Start Game / Next Round (Host only)
     socket.on('start_game', (roomId: string, callback?: (response: any) => void) => {
       const roomValidation = InputValidator.validateRoomId(roomId);

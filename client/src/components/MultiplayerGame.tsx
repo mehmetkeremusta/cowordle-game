@@ -11,6 +11,7 @@ import { LogOut, Timer, Flame, Play, Users } from 'lucide-react';
 import { playPopSound, playShakeSound, playWinSound, playFlipSound, playTickSound } from '../services/audio';
 import { TileColor } from '../types';
 import { translations, Language } from '../utils/translations';
+import { ChatBox } from './ChatBox';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
 
@@ -760,6 +761,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         )}
         </div>
       )}
+      
+      <ChatBox roomId={room.id} players={room.players} uiLanguage={uiLanguage} />
     </div>
   );
 };

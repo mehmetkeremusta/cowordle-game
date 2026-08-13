@@ -1,5 +1,12 @@
 export type TileColor = 'correct' | 'present' | 'absent' | 'empty';
 
+export interface ChatMessage {
+  id: string;
+  playerId: string;
+  message: string;
+  timestamp: number;
+}
+
 export interface Player {
   id: string;              // Socket ID
   sessionToken?: string;   // LocalStorage'da saklanan token
