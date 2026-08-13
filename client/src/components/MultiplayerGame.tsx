@@ -372,7 +372,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const isTimeCritical = timeRemaining <= 15;
 
   return (
-    <div className="game-layout" style={{ display: 'flex', gap: '32px', width: '100%', maxWidth: '1200px', margin: '0 auto', flexWrap: 'wrap', justifyContent: 'center' }}>
+    <div className={`game-layout ${room.difficulty === 'HARDCORE' ? 'hardcore-mode' : ''}`} style={{ display: 'flex', gap: '32px', width: '100%', maxWidth: '1200px', margin: '0 auto', flexWrap: 'wrap', justifyContent: 'center' }}>
       
       {/* Sol Panel: Liderlik Tablosu */}
       <div className="panel-left" style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>

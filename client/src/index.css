@@ -8,7 +8,8 @@
 
   --color-correct: #538D4E;
   --color-present: #B59F3B;
-  --color-absent: #A53737;
+  --color-absent: #3A3A3C;
+  
   --color-accent: #538D4E;
   --color-accent-hover: #43713E;
 
@@ -24,6 +25,10 @@
   --radius-lg: 8px;
   --radius-md: 6px;
   --radius-sm: 4px;
+}
+
+.hardcore-mode {
+  --color-absent: #A53737;
 }
 
 * {
