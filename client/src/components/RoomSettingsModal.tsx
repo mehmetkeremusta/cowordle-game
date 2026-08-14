@@ -29,7 +29,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [playStyle, setPlayStyle] = useState<'CLASSIC' | 'STRICT' | 'HARDCORE'>('CLASSIC');
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
-  const [chatEnabled, setChatEnabled] = useState<boolean>(true);
+  const [chatEnabled, setChatEnabled] = useState<boolean>(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   if (!isOpen) return null;
@@ -332,20 +332,6 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           </div>
         )}
 
-        {/* Chat Toggle */}
-        <div style={{ marginBottom: '40px', animation: 'fade-in 0.3s' }}>
-          <button
-            className={`btn ${chatEnabled ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setChatEnabled(!chatEnabled)}
-            style={{ width: '100%', padding: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', fontSize: '1.1rem' }}
-          >
-            <span style={{ fontSize: '1.2rem' }}>💬</span>
-            {uiLanguage === 'TR' ? 'Oyun İçi Sohbet' : 'In-game Chat'}
-            <span style={{ fontSize: '0.8rem', backgroundColor: 'var(--bg-card)', padding: '2px 8px', borderRadius: '4px', marginLeft: 'auto' }}>
-              {chatEnabled ? (uiLanguage === 'TR' ? 'AÇIK' : 'ON') : (uiLanguage === 'TR' ? 'KAPALI' : 'OFF')}
-            </span>
-          </button>
-        </div>
 
 
 
