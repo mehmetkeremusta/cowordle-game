@@ -6,7 +6,7 @@ interface RoomSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isPublic: boolean;
-  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE' }) => void;
+  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE'; chatEnabled: boolean }) => void;
   isCreating: boolean;
   uiLanguage?: Language;
 }
@@ -29,6 +29,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [playStyle, setPlayStyle] = useState<'CLASSIC' | 'STRICT' | 'HARDCORE'>('CLASSIC');
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
+  const [chatEnabled, setChatEnabled] = useState<boolean>(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   if (!isOpen) return null;
@@ -37,7 +38,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
     const isHardMode = playStyle === 'STRICT';
     const difficulty = playStyle === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
-    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay, difficulty });
+    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay, difficulty, chatEnabled });
   };
 
   return (
@@ -313,24 +314,40 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           </div>
         )}
 
-        {/* Takımlı Oyun Modu (Sadece Klasik Modda Gösterilir) */}
+        {/* Takım Oyunu Toggle */}
         {gameMode === 'CLASSIC' && (
-          <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', animation: 'fade-in 0.3s' }}>
-            <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
-                <Users size={20} style={{ color: '#8B5CF6' }} /> Takımlı Oyun
-              </label>
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Oyuncular Kırmızı ve Mavi olarak ayrılır. Ortak tahta olmaz ama takım puanı toplanır.</span>
-            </div>
-            <button 
+          <div style={{ marginBottom: '32px', animation: 'fade-in 0.3s' }}>
+            <button
               className={`btn ${isTeamPlay ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setIsTeamPlay(!isTeamPlay)}
-              style={{ width: '80px', transition: 'background-color 0.2s', backgroundColor: isTeamPlay ? '#8B5CF6' : undefined }}
+              style={{ width: '100%', padding: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', fontSize: '1.1rem' }}
             >
-              {isTeamPlay ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
+              <Users size={20} />
+              {uiLanguage === 'TR' ? 'Takım Oyunu (Co-op)' : 'Team Play (Co-op)'}
+              {isTeamPlay && <span style={{ fontSize: '0.8rem', backgroundColor: 'rgba(0,0,0,0.2)', padding: '2px 8px', borderRadius: '12px' }}>AÇIK</span>}
             </button>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '8px', textAlign: 'center' }}>
+              {uiLanguage === 'TR' ? 'Arkadaşlarınla aynı kelimeyi tahmin et.' : 'Guess the same word with friends.'}
+            </p>
           </div>
         )}
+
+        {/* Chat Toggle */}
+        <div style={{ marginBottom: '40px', animation: 'fade-in 0.3s' }}>
+          <button
+            className={`btn ${chatEnabled ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setChatEnabled(!chatEnabled)}
+            style={{ width: '100%', padding: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', fontSize: '1.1rem' }}
+          >
+            <span style={{ fontSize: '1.2rem' }}>💬</span>
+            {uiLanguage === 'TR' ? 'Oyun İçi Sohbet' : 'In-game Chat'}
+            <span style={{ fontSize: '0.8rem', backgroundColor: 'rgba(0,0,0,0.2)', padding: '2px 8px', borderRadius: '4px', marginLeft: 'auto' }}>
+              {chatEnabled ? (uiLanguage === 'TR' ? 'AÇIK' : 'ON') : (uiLanguage === 'TR' ? 'KAPALI' : 'OFF')}
+            </span>
+          </button>
+        </div>
+
+
 
         <button 
           className="btn btn-primary" 
