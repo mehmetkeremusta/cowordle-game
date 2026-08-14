@@ -30,8 +30,7 @@ export const App: React.FC = () => {
     localStorage.setItem('wordle_language', lang);
   };
 
-  const effectiveLang = (currentRoom?.language || uiLanguage) as Language;
-  const t = translations[effectiveLang] || translations['TR'];
+  const t = translations[uiLanguage] || translations['TR'];
 
   useEffect(() => {
     const onConnect = () => {

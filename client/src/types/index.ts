@@ -34,13 +34,22 @@ export interface RelayTeamState {
   attemptsCount: number;
 }
 
+export interface DuelState {
+  board: TileColor[][];
+  guessedWords: string[];
+  currentTurnPlayerId: string | null;
+  roundStarterPlayerId: string | null;
+  turnExpiresAt: number | null;
+  duelScores: { [playerId: string]: number };
+}
+
 export interface Room {
   id: string;              // 6 haneli oda kodu (Örn: WDL-842)
   isPublic: boolean;
   language: 'EN' | 'TR';
   isHardMode?: boolean;
   isTeamPlay?: boolean;
-  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL';
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5
   targetWord?: string;      
@@ -55,6 +64,9 @@ export interface Room {
     RED: RelayTeamState;
     BLUE: RelayTeamState;
   };
+  
+  // Duel Mode
+  duelState?: DuelState;
 }
 
 export interface GameState {

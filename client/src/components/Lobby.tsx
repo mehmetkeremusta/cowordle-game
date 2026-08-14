@@ -29,7 +29,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
   // Filtreleme State'leri
   const [selectedLangFilter, setSelectedLangFilter] = useState<'ALL' | 'TR' | 'EN'>('ALL');
   const [selectedDurationFilter, setSelectedDurationFilter] = useState<'ALL' | number>('ALL');
-  const [selectedGameModeFilter, setSelectedGameModeFilter] = useState<'ALL' | 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('ALL');
+  const [selectedGameModeFilter, setSelectedGameModeFilter] = useState<'ALL' | 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL'>('ALL');
 
   const fetchPublicRooms = () => {
     setIsRefreshing(true);
@@ -63,7 +63,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
     setModalState({ isOpen: true, isPublic });
   };
 
-  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean }) => {
+  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL'; isTeamPlay?: boolean }) => {
     setIsCreating(true);
     socket.emit('create_room', { 
       nickname: nickname.trim(), 
@@ -408,7 +408,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
               borderRadius: '10px', 
               border: '1px solid var(--border-color)' 
             }}>
-              {(['ALL', 'CLASSIC', 'WORD_RUSH', 'SURVIVAL', 'RELAY_RACE'] as const).map(mode => (
+              {(['ALL', 'CLASSIC', 'WORD_RUSH', 'SURVIVAL', 'RELAY_RACE', 'DUEL'] as const).map(mode => (
                 <button
                   key={mode}
                   type="button"
@@ -428,7 +428,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                     minWidth: '70px'
                   }}
                 >
-                  {mode === 'ALL' ? t.filterAll : mode === 'CLASSIC' ? 'Klasik' : mode === 'WORD_RUSH' ? 'Word Rush' : mode === 'SURVIVAL' ? 'Hayatta Kalma' : 'Bayrak Yarışı'}
+                  {mode === 'ALL' ? t.filterAll : mode === 'CLASSIC' ? (t.classicMode || 'Klasik') : mode === 'WORD_RUSH' ? 'Word Rush' : mode === 'SURVIVAL' ? (t.survivalMode || 'Hayatta Kalma') : mode === 'RELAY_RACE' ? (t.relayRaceMode || 'Bayrak Yarışı') : (t.duelMode || '1v1 Düello')}
                 </button>
               ))}
             </div>
@@ -539,22 +539,22 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                         fontWeight: 'bold',
                         marginLeft: '4px'
                       }}>
-                        {(room.gameMode || 'CLASSIC') === 'CLASSIC' ? 'Klasik' : (room.gameMode === 'WORD_RUSH' ? 'Word Rush' : (room.gameMode === 'SURVIVAL' ? 'Hayatta Kalma' : 'Bayrak Yarışı'))}
+                        {(room.gameMode || 'CLASSIC') === 'CLASSIC' ? (t.classicMode || 'Klasik') : (room.gameMode === 'WORD_RUSH' ? 'Word Rush' : (room.gameMode === 'SURVIVAL' ? (t.survivalMode || 'Hayatta Kalma') : (room.gameMode === 'RELAY_RACE' ? (t.relayRaceMode || 'Bayrak Yarışı') : (t.duelMode || '1v1 Düello'))))}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span>👥 {room.playersCount}/8 {t.players}</span>
-                      <span>•</span>
-                      <span>⏱️ {room.roundDuration || 90} {t.seconds}</span>
+                      <span>👥 {room.playersCount}/{room.gameMode === 'DUEL' ? 2 : 8} {t.players}</span>
+                      {room.gameMode !== 'DUEL' && <span>•</span>}
+                      {room.gameMode !== 'DUEL' && <span>⏱️ {room.roundDuration || 90} {t.seconds}</span>}
                     </div>
                   </div>
                   <button 
                     className="btn btn-primary"
                     style={{ padding: '10px 20px', fontSize: '0.95rem', fontWeight: 'bold' }}
                     onClick={() => handleJoinRoom(room.id)}
-                    disabled={room.playersCount >= 8}
+                    disabled={room.playersCount >= (room.gameMode === 'DUEL' ? 2 : 8)}
                   >
-                    {room.playersCount >= 8 ? 'Dolu' : t.join}
+                    {room.playersCount >= (room.gameMode === 'DUEL' ? 2 : 8) ? 'Dolu' : t.join}
                   </button>
                 </div>
               ))}

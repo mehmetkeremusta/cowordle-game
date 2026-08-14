@@ -32,6 +32,8 @@ export const translations = {
     survivalModeDesc: 'Süreyi bitirmeden dayan',
     relayRaceMode: 'Bayrak Yarışı',
     relayRaceModeDesc: 'Kırmızı vs Mavi Takım',
+    duelMode: '1v1 Düello',
+    duelModeDesc: 'Ortak tahtada sırayla tahmin edin',
     hardMode: 'Zor Mod',
     hardModeDesc: 'Açığa çıkan ipuçları sonraki tahminlerde kullanılmalıdır.',
     roundDurationTitle: 'Tur Süresi',
@@ -120,7 +122,18 @@ export const translations = {
     eliminated: 'Elendi',
     alive: 'Hayatta',
     survivalScoreboardTitle: '🏆 Hayatta Kalma - Nihai Skor Tablosu',
-    survivalChampionDesc: 'Zamana karşı en uzun süre dayanan oyuncu şampiyon oldu!'
+    survivalChampionDesc: 'Zamana karşı en uzun süre dayanan oyuncu şampiyon oldu!',
+    
+    // Settings
+    settingsTitle: 'Ayarlar',
+    soundEffects: 'Ses Efektleri',
+    uiLanguage: 'Arayüz Dili',
+    
+    // Duel Mode and others
+    turnYours: 'SIRA SİZDE!',
+    turnOpponent: 'RAKİBİN SIRASI',
+    solvedDuel: 'Bildi',
+    score: 'Skor'
   },
   EN: {
     headerSubtitle: 'Live Multiplayer & Daily Word',
@@ -153,6 +166,8 @@ export const translations = {
     survivalModeDesc: 'Survive before time runs out',
     relayRaceMode: 'Relay Race',
     relayRaceModeDesc: 'Red vs Blue Team',
+    duelMode: '1v1 Duel',
+    duelModeDesc: 'Take turns guessing on a shared board',
     hardMode: 'Hard Mode',
     hardModeDesc: 'Any revealed hints must be used in subsequent guesses.',
     roundDurationTitle: 'Round Duration',
@@ -241,6 +256,17 @@ export const translations = {
     eliminated: 'Eliminated',
     alive: 'Alive',
     survivalScoreboardTitle: '🏆 Survival Mode - Final Standings',
-    survivalChampionDesc: 'The player who survived the longest is the champion!'
+    survivalChampionDesc: 'The player who survived the longest is the champion!',
+    
+    // Settings
+    settingsTitle: 'Settings',
+    soundEffects: 'Sound Effects',
+    uiLanguage: 'UI Language',
+    
+    // Duel Mode and others
+    turnYours: 'YOUR TURN!',
+    turnOpponent: 'OPPONENT\'S TURN',
+    solvedDuel: 'Solved',
+    score: 'Score'
   }
 };

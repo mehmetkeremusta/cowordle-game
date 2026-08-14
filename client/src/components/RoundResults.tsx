@@ -10,12 +10,13 @@ interface RoundResultsProps {
   solution: string;
   onPlayerAwarded: (playerId: string) => void;
   nextRoundTime?: number | null;
-  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL';
   teams?: any;
+  currentPlayerId?: string;
 }
 
 import { playDingSound } from '../services/audio';
-const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayerAwarded, nextRoundTime, gameMode, teams }) => {
+const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayerAwarded, nextRoundTime, gameMode, teams, currentPlayerId }) => {
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations['TR'];
   const [awardedIndex, setAwardedIndex] = useState(-1);
@@ -40,12 +41,14 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
       
       if (player.roundScore > 0) {
         playDingSound();
-        confetti({
-          particleCount: 60,
-          spread: 70,
-          origin: { y: 0.7 },
-          colors: [player.color || '#4ADE80', '#ffffff', '#FBBF24']
-        });
+        if (!currentPlayerId || player.id === currentPlayerId) {
+          confetti({
+            particleCount: 30,
+            spread: 70,
+            origin: { y: 0.7 },
+            colors: [player.color || '#4ADE80', '#ffffff', '#FBBF24']
+          });
+        }
       }
       
       onPlayerAwarded(player.id);
@@ -115,7 +118,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
                       fontWeight: 'bold', 
                       color: teamState.hasSolved ? 'var(--color-correct)' : 'var(--text-muted)' 
                     }}>
-                      +{teamState.score} Puan
+                      +{teamState.score} {t.points || 'Puan'}
                     </span>
                   </div>
                 </div>
@@ -161,7 +164,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
                   <div>
                     <div style={{ fontWeight: 'bold', fontSize: '1.1rem', color: player.color }}>{player.nickname}</div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      {player.hasSolved ? `${player.attemptsCount} ${t.solvedIn}` : t.failed}
+                      {player.hasSolved ? (gameMode === 'DUEL' ? (t.solvedDuel || 'Bildi') : `${player.attemptsCount} ${t.solvedIn}`) : t.failed}
                     </div>
                   </div>
                 </div>

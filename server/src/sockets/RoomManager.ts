@@ -33,7 +33,8 @@ export class RoomManager {
     return id;
   }
 
-  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6, isHardMode: boolean = false, gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' = 'CLASSIC', isTeamPlay: boolean = false): { room: Room, player: Player } {
+  public createRoom(nickname: string, socketId: string, isPublic: boolean, language: 'EN' | 'TR', roundDuration: number = 90, maxGuesses: number = 6, isHardMode: boolean = false, gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL' = 'CLASSIC', isTeamPlay: boolean = false): { room: Room, player: Player } {
+    if (gameMode === 'DUEL') maxGuesses = 6;
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
@@ -84,6 +85,7 @@ export class RoomManager {
   public joinRoom(roomId: string, nickname: string, socketId: string): { room: Room | null, player: Player | null, error?: string } {
     const room = this.rooms.get(roomId);
     if (!room) return { room: null, player: null, error: 'Oda bulunamadı veya süresi dolmuş.' };
+    if (room.gameMode === 'DUEL' && room.players.size >= 2) return { room: null, player: null, error: 'Düello modu 2 kişiliktir. Oda şu anda dolu.' };
     if (room.players.size >= 8) return { room: null, player: null, error: 'Oda şu anda tam kapasite dolu.' };
     if (room.status !== 'LOBBY') return { room: null, player: null, error: 'Oyun devam ediyor, şu an katılamazsınız.' };
 
@@ -147,7 +149,12 @@ export class RoomManager {
 
       // Eğer oyundaki tüm oyuncular bitirdiyse turu kontrol et
       if (room.status === 'PLAYING') {
-        this.checkAllPlayersFinished(roomId);
+        if (room.gameMode === 'DUEL' && room.players.size < 2) {
+           room.status = 'GAME_OVER';
+           this.clearTimer(roomId);
+        } else {
+           this.checkAllPlayersFinished(roomId);
+        }
       }
     }
     return room || null;
@@ -236,11 +243,14 @@ export class RoomManager {
     if (room.gameMode === 'SURVIVAL' && room.players.size < 2) {
       return { room: null, error: 'Hayatta Kalma modunu başlatmak için en az 2 oyuncu olmalıdır.' };
     }
+    if (room.gameMode === 'DUEL' && room.players.size !== 2) {
+      return { room: null, error: 'Düello modunu başlatmak için odada tam 2 kişi olmalıdır.' };
+    }
 
     this.clearTimer(roomId);
 
     // Yeni tur veya Yeni Maç ayarları
-    const isNewMatch = room.status === 'GAME_OVER' || room.currentRound >= 5;
+    const isNewMatch = room.status === 'GAME_OVER' || room.status === 'LOBBY';
     room.status = 'PLAYING';
     
     if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
@@ -352,6 +362,30 @@ export class RoomManager {
       };
     }
 
+    if (room.gameMode === 'DUEL') {
+      const pIds = Array.from(room.players.keys());
+      let starter = pIds[0];
+      if (isNewMatch) {
+        starter = pIds[Math.floor(Math.random() * pIds.length)];
+      } else if (room.duelState?.roundStarterPlayerId) {
+        starter = pIds.find(id => id !== room.duelState!.roundStarterPlayerId) || pIds[0];
+      }
+      
+      const prevScores = isNewMatch ? {} : (room.duelState?.duelScores || {});
+      if (isNewMatch) {
+        for (const pid of pIds) prevScores[pid] = 0;
+      }
+      
+      room.duelState = {
+        board: Array.from({ length: 6 }, () => Array(5).fill('empty')),
+        guessedWords: [],
+        currentTurnPlayerId: starter,
+        roundStarterPlayerId: starter,
+        turnExpiresAt: Date.now() + 20000,
+        duelScores: prevScores
+      };
+    }
+
     // Senkron sayaç başlat
     const timer = setInterval(() => {
       const currentRoom = this.rooms.get(roomId);
@@ -404,6 +438,21 @@ export class RoomManager {
           
           if (teamUpdated && this.io) {
             this.io.to(roomId).emit('room_updated', this.serializeRoom(currentRoom));
+          }
+        }
+        
+        if (currentRoom.gameMode === 'DUEL' && currentRoom.duelState) {
+          const now = Date.now();
+          if (currentRoom.duelState.turnExpiresAt && now >= currentRoom.duelState.turnExpiresAt) {
+            const pIds = Array.from(currentRoom.players.keys());
+            const loserId = currentRoom.duelState.currentTurnPlayerId;
+            const winnerId = pIds.find(id => id !== loserId);
+            if (winnerId) {
+              currentRoom.duelState.duelScores[winnerId] = (currentRoom.duelState.duelScores[winnerId] || 0) + 1;
+            }
+            console.log(`[RoomManager] ⏱️ Duel Turn Timeout for room ${roomId}`);
+            this.endRound(roomId);
+            return;
           }
         }
 
@@ -480,6 +529,17 @@ export class RoomManager {
       if (rowIndex !== actualAttemptsCount) {
          return { success: false, error: 'Senkronizasyon hatası.' };
       }
+    } else if (room.gameMode === 'DUEL' && room.duelState) {
+      if (room.duelState.currentTurnPlayerId !== socketId) {
+        return { success: false, error: 'Şu an sizin sıranız değil.' };
+      }
+      actualAttemptsCount = room.duelState.guessedWords.length;
+      actualGuessedWords = room.duelState.guessedWords;
+      actualMatrix = room.duelState.board;
+      
+      if (rowIndex !== actualAttemptsCount) {
+         return { success: false, error: 'Senkronizasyon hatası.' };
+      }
     } else {
       if (player.finishTimestamp !== null) return { success: false, error: 'Bu tur için tahmin hakkınız tamamlandı.' };
       if (rowIndex !== player.attemptsCount) {
@@ -521,6 +581,9 @@ export class RoomManager {
       teamState.board[rowIndex] = validation.colors;
       teamState.guessedWords[rowIndex] = guessWord;
       teamState.attemptsCount += 1;
+    } else if (room.gameMode === 'DUEL' && room.duelState) {
+      room.duelState.board[rowIndex] = validation.colors;
+      room.duelState.guessedWords[rowIndex] = guessWord;
     } else {
       player.matrix[rowIndex] = validation.colors;
       player.guessedWords[rowIndex] = guessWord;
@@ -559,6 +622,13 @@ export class RoomManager {
         teamState.hasSolved = true;
         teamState.finishTimestamp = Date.now();
         // Tur sonu kontrolü
+      } else if (room.gameMode === 'DUEL' && room.duelState) {
+        room.duelState.duelScores[socketId] = (room.duelState.duelScores[socketId] || 0) + 1;
+        player.hasSolved = true;
+        player.roundScore = 1;
+        player.finishTimestamp = Date.now();
+        this.endRound(roomId);
+        return { success: true, validation, room };
       } else {
         player.hasSolved = true;
         player.finishTimestamp = Date.now();
@@ -579,9 +649,21 @@ export class RoomManager {
       } else if (room.gameMode === 'RELAY_RACE' && teamState) {
         teamState.hasSolved = false; // Bulunamadı ama bitti
         teamState.finishTimestamp = Date.now();
+      } else if (room.gameMode === 'DUEL' && room.duelState) {
+        player.hasSolved = false;
+        player.roundScore = 0;
+        player.finishTimestamp = Date.now();
+        this.endRound(roomId);
+        return { success: true, validation, room };
       } else {
         player.hasSolved = false;
         player.finishTimestamp = Date.now();
+      }
+    } else {
+      if (room.gameMode === 'DUEL' && room.duelState) {
+        const pIds = Array.from(room.players.keys());
+        room.duelState.currentTurnPlayerId = pIds.find(id => id !== socketId) || socketId;
+        room.duelState.turnExpiresAt = Date.now() + 20000;
       }
     }
     
@@ -598,7 +680,7 @@ export class RoomManager {
        if (allActiveTeamsFinished) {
            this.endRound(roomId);
        }
-    } else if (room.gameMode !== 'WORD_RUSH' && room.gameMode !== 'SURVIVAL') {
+    } else if (room.gameMode !== 'WORD_RUSH' && room.gameMode !== 'SURVIVAL' && room.gameMode !== 'DUEL') {
       this.checkAllPlayersFinished(roomId);
     }
 
@@ -645,6 +727,10 @@ export class RoomManager {
         if (room.gameMode === 'WORD_RUSH') {
            p.score = p.wordRushScore || 0;
         }
+      }
+    } else if (room.gameMode === 'DUEL' && room.duelState) {
+      for (const p of room.players.values()) {
+        p.score = room.duelState.duelScores[p.id] || 0;
       }
     } else {
       if (room.gameMode === 'RELAY_RACE' && room.teams) {
@@ -739,6 +825,15 @@ export class RoomManager {
 
     // 5 tur tamamlandıysa veya sonsuz modlar ise GAME_OVER, aksi halde ROUND_END
     room.status = (room.currentRound >= 5 || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') ? 'GAME_OVER' : 'ROUND_END';
+    
+    // DUEL Tie-breaker check
+    if (room.gameMode === 'DUEL' && room.currentRound >= 5 && room.duelState) {
+      const scores = Object.values(room.duelState.duelScores);
+      if (scores.length === 2 && scores[0] === scores[1]) {
+        // Beraberlik var, ekstra tur oynanacak
+        room.status = 'ROUND_END';
+      }
+    }
     room.lastActivity = Date.now();
 
     console.log(`[RoomManager] 🏆 Round ${room.currentRound} ended. Revealed solution: ${room.targetWord}`);
@@ -835,7 +930,8 @@ export class RoomManager {
       targetWords: room.status === 'GAME_OVER' ? room.targetWords : undefined,
       availableColors: room.availableColors,
       players: serializedPlayers,
-      teams: room.teams
+      teams: room.teams,
+      duelState: room.duelState
     };
   }
 }
