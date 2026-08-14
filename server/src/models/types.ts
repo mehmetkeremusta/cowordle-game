@@ -42,6 +42,7 @@ export interface RelayTeamState {
   hasSolved: boolean;            // Bu turda kelimeyi buldular mı?
   finishTimestamp?: number;      // Ne zaman buldukları
   score: number;                 // Takımın tur kazanma puanı
+  roundScore?: number;           // Bu turda kazanılan puan
   attemptsCount: number;         // Takımın toplam deneme sayısı
 }
 

@@ -43,7 +43,8 @@ export class RoomManager {
     isHardMode: boolean = false, 
     gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' = 'CLASSIC', 
     isTeamPlay: boolean = false,
-    difficulty: 'NORMAL' | 'HARDCORE' = 'NORMAL'
+    difficulty: 'NORMAL' | 'HARDCORE' = 'NORMAL',
+    chatEnabled: boolean = true
   ): { room: Room, player: Player } {
     const roomId = this.generateRoomId();
     const availableColors = [...PALETTE];
@@ -84,6 +85,7 @@ export class RoomManager {
       maxGuesses,
       gameMode,
       isTeamPlay,
+      chatEnabled,
       totalRounds: gameMode === 'WORD_RUSH' ? 1 : 5,
       players: new Map([[socketId, host]]),
       availableColors,
@@ -695,6 +697,7 @@ export class RoomManager {
             const timeBonus = Math.round((timeRemainingSec / room.roundDuration) * 30);
             
             const awardedPoints = base + attemptBonus + timeBonus;
+            team.roundScore = awardedPoints;
             team.score += awardedPoints;
           } else {
             const foundGreens = new Set<number>();
@@ -716,6 +719,7 @@ export class RoomManager {
             const greenPoints = foundGreens.size * 5;
             const yellowPoints = foundYellows.size * 2;
             const awardedPoints = greenPoints + yellowPoints;
+            team.roundScore = awardedPoints;
             team.score += awardedPoints;
           }
         }
@@ -869,14 +873,16 @@ export class RoomManager {
       id: room.id,
       isPublic: room.isPublic,
       language: room.language,
-      gameMode: room.gameMode,
+      isHardMode: room.isHardMode,
+      difficulty: room.difficulty,
       isTeamPlay: room.isTeamPlay,
+      chatEnabled: room.chatEnabled,
+      gameMode: room.gameMode,
       status: room.status,
       currentRound: room.currentRound,
       roundDuration: room.roundDuration || 90,
       timeRemaining: room.timeRemaining,
       maxGuesses: room.maxGuesses,
-      isHardMode: room.isHardMode,
       difficulty: room.difficulty,
       targetWord: revealTargetWord ? room.targetWord : '',
       targetWords: room.status === 'GAME_OVER' ? room.targetWords : undefined,

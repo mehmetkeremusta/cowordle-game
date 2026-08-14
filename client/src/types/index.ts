@@ -51,6 +51,7 @@ export interface Room {
   isHardMode?: boolean;
   difficulty?: 'NORMAL' | 'HARDCORE';
   isTeamPlay?: boolean;
+  chatEnabled?: boolean;
   gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5

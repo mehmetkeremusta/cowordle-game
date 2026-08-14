@@ -111,23 +111,20 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                   style={{
                     width: '100%',
                     padding: '16px 20px',
-                    borderRadius: '16px',
-                    background: selected.gradient,
-                    border: `2px solid ${selected.color}`,
+                    borderRadius: '4px',
+                    background: 'var(--bg-card)',
+                    border: `1px solid ${selected.color}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
-                    boxShadow: isDropdownOpen 
-                      ? `0 0 0 4px rgba(255,255,255,0.05), 0 12px 24px rgba(0,0,0,0.2)` 
-                      : `0 8px 24px rgba(0,0,0,0.1), 0 0 0 1px rgba(255,255,255,0.05) inset`
+                    boxShadow: 'none'
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                     <div style={{ 
-                      color: selected.color,
-                      filter: `drop-shadow(0 0 8px ${selected.color})`
+                      color: selected.color
                     }}>
                       {selected.icon}
                     </div>
@@ -157,10 +154,10 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                     left: 0,
                     right: 0,
                     marginTop: '8px',
-                    borderRadius: '16px',
-                    background: 'var(--bg-main)', // or #121213 so it sits opaquely over other elements
+                    borderRadius: '4px',
+                    background: 'var(--bg-card)', // or #121213 so it sits opaquely over other elements
                     border: '1px solid var(--border-card)',
-                    boxShadow: '0 12px 32px rgba(0,0,0,0.8)',
+                    boxShadow: 'none',
                     zIndex: 20,
                     overflow: 'hidden',
                     animation: 'fade-in-up 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
@@ -337,7 +334,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 
         <button 
           className="btn btn-primary" 
-          style={{ width: '100%', padding: '20px', fontSize: '1.2rem', background: 'linear-gradient(135deg, var(--color-primary), #4F46E5)', boxShadow: '0 8px 24px rgba(99, 102, 241, 0.4)' }}
+          style={{ width: '100%', padding: '20px', fontSize: '1.2rem', backgroundColor: 'var(--color-accent)', color: '#000', border: '1px solid var(--border-card)', borderRadius: '4px' }}
           onClick={handleSubmit}
           disabled={isCreating}
         >

@@ -20,7 +20,7 @@ export const setupSockets = (io: Server) => {
     });
 
     // Lobby: Create room (Protected with RateLimiter & InputValidator)
-    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay?: boolean; difficulty?: 'NORMAL' | 'HARDCORE' }, callback?: (response: any) => void) => {
+    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay?: boolean; difficulty?: 'NORMAL' | 'HARDCORE'; chatEnabled?: boolean }, callback?: (response: any) => void) => {
       // 1. Rate Limit Koruması
       const limitCheck = rateLimiter.checkLimit(socket.id, 'create_room');
       if (!limitCheck.allowed) {
@@ -44,6 +44,8 @@ export const setupSockets = (io: Server) => {
       const isTeamPlay = Boolean(data?.isTeamPlay);
       const difficulty = data?.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
 
+      const chatEnabled = data?.chatEnabled !== false; // Varsayılan olarak true
+
       const { room, player } = roomManager.createRoom(
         nickValidation.sanitized, 
         socket.id, 
@@ -54,7 +56,8 @@ export const setupSockets = (io: Server) => {
         isHardMode, 
         gameMode, 
         isTeamPlay,
-        difficulty
+        difficulty,
+        chatEnabled
       );
       socket.join(room.id);
       
