@@ -78,7 +78,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '32px' }}>
           <div style={{ 
             width: '56px', height: '56px', 
-            borderRadius: '16px', 
+            borderRadius: '4px', 
             background: 'var(--bg-card-hover)', 
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: 'var(--color-primary)'
@@ -120,7 +120,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                     justifyContent: 'space-between',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
-                    boxShadow: 'none'
+                    boxShadow: 'none',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -324,7 +324,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
             >
               <Users size={20} />
               {uiLanguage === 'TR' ? 'Takım Oyunu (Co-op)' : 'Team Play (Co-op)'}
-              {isTeamPlay && <span style={{ fontSize: '0.8rem', backgroundColor: 'rgba(0,0,0,0.2)', padding: '2px 8px', borderRadius: '12px' }}>AÇIK</span>}
+              {isTeamPlay && <span style={{ fontSize: '0.8rem', backgroundColor: 'var(--bg-card)', padding: '2px 8px', borderRadius: '4px', }}>AÇIK</span>}
             </button>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '8px', textAlign: 'center' }}>
               {uiLanguage === 'TR' ? 'Arkadaşlarınla aynı kelimeyi tahmin et.' : 'Guess the same word with friends.'}
@@ -341,7 +341,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           >
             <span style={{ fontSize: '1.2rem' }}>💬</span>
             {uiLanguage === 'TR' ? 'Oyun İçi Sohbet' : 'In-game Chat'}
-            <span style={{ fontSize: '0.8rem', backgroundColor: 'rgba(0,0,0,0.2)', padding: '2px 8px', borderRadius: '4px', marginLeft: 'auto' }}>
+            <span style={{ fontSize: '0.8rem', backgroundColor: 'var(--bg-card)', padding: '2px 8px', borderRadius: '4px', marginLeft: 'auto' }}>
               {chatEnabled ? (uiLanguage === 'TR' ? 'AÇIK' : 'ON') : (uiLanguage === 'TR' ? 'KAPALI' : 'OFF')}
             </span>
           </button>
@@ -351,7 +351,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 
         <button 
           className="btn btn-primary" 
-          style={{ width: '100%', padding: '20px', fontSize: '1.2rem', backgroundColor: 'var(--color-accent)', color: '#000', border: '1px solid var(--border-card)', borderRadius: '4px' }}
+          style={{ width: '100%', padding: '20px', fontSize: '1.2rem', backgroundColor: 'var(--color-accent)', color: '#000', border: '1px solid var(--border-card)', borderRadius: '4px', }}
           onClick={handleSubmit}
           disabled={isCreating}
         >

@@ -101,7 +101,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
                 padding: '20px',
                 backgroundColor: teamBg,
                 border: `1px solid ${borderCol}`,
-                borderRadius: '12px',
+                borderRadius: '4px',
                 width: '100%'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -122,7 +122,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
                 
                 <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                   {teamPlayers.map(p => (
-                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'var(--bg-primary)', padding: '4px 8px', borderRadius: '8px' }}>
+                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'var(--bg-primary)', padding: '4px 8px', borderRadius: '4px', }}>
                       <Avatar size={20} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
                       <span style={{ fontSize: '0.8rem', color: p.color }}>{p.nickname}</span>
                     </div>
@@ -150,7 +150,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
                   border: player.hasSolved ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.1)',
                   borderColor: isPopping && player.roundScore > 0 ? 'var(--color-correct)' : (player.hasSolved ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.1)'),
                   boxShadow: isPopping && player.roundScore > 0 ? '0 0 20px rgba(34, 197, 94, 0.4)' : 'none',
-                  borderRadius: '12px',
+                  borderRadius: '4px',
                   opacity: isAwarded ? 1 : 0,
                   transform: isPopping ? 'scale(1.05)' : 'scale(1)',
                   transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'

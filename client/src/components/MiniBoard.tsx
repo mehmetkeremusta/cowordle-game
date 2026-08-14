@@ -20,7 +20,7 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
       gap: '8px',
       padding: '12px',
       backgroundColor: player.team === 'RED' ? 'rgba(239, 68, 68, 0.05)' : player.team === 'BLUE' ? 'rgba(59, 130, 246, 0.05)' : 'var(--bg-tile-empty)',
-      borderRadius: '12px',
+      borderRadius: '4px',
       borderLeft: `4px solid ${player.team === 'RED' ? '#ef4444' : player.team === 'BLUE' ? '#3b82f6' : player.color}`,
       width: '120px',
       flexShrink: 0,
@@ -98,7 +98,7 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
                     height: '16px',
                     backgroundColor: bgColor,
                     border: `1px solid ${borderColor}`,
-                    borderRadius: '2px',
+                    borderRadius: '4px',
                     transition: 'all 0.3s ease'
                   }}
                 />

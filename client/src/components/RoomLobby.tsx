@@ -67,13 +67,13 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       </div>
 
       {currentPlayer && (
-        <div style={{ marginBottom: '24px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', padding: '16px' }}>
+        <div style={{ marginBottom: '24px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', padding: '16px' }}>
           <h4 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '12px', fontSize: '1rem' }}>
             <Palette size={18} /> {t.yourColor}
           </h4>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap', alignItems: 'center' }}>
             <div 
-              style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: currentPlayer.color, border: '4px solid white', boxShadow: `0 0 10px ${currentPlayer.color}` }}
+              style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: currentPlayer.color, border: '4px solid white', boxShadow: 'none', }}
               title={t.currentColorTitle}
             />
             <div style={{ width: '2px', height: '30px', backgroundColor: 'var(--border-color)', margin: '0 8px' }} />
@@ -91,7 +91,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
         </div>
       )}
 
-      <div style={{ backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', padding: '16px', marginBottom: '24px' }}>
+      <div style={{ backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', padding: '16px', marginBottom: '24px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', justifyContent: 'center' }}>
           <Users size={20} />
           <span>{t.opponents} ({players.length}/8)</span>
@@ -105,18 +105,18 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
               { id: 'GREEN', label: 'Yeşil Takım', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.1)', border: 'rgba(34, 197, 94, 0.3)' },
               { id: 'YELLOW', label: 'Sarı Takım', color: '#eab308', bg: 'rgba(234, 179, 8, 0.1)', border: 'rgba(234, 179, 8, 0.3)' }
             ].map(team => (
-              <div key={team.id} style={{ backgroundColor: team.bg, padding: '12px', borderRadius: '8px', border: `1px solid ${team.border}` }}>
+              <div key={team.id} style={{ backgroundColor: team.bg, padding: '12px', borderRadius: '4px', border: `1px solid ${team.border}` }}>
                 <h4 style={{ color: team.color, marginBottom: '12px' }}>{team.label}</h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {players.filter(p => p.team === team.id).map(p => (
-                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', backgroundColor: 'var(--bg-primary)', borderRadius: '8px' }}>
+                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Avatar size={24} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
                         <span style={{ fontSize: '0.9rem', color: p.color }}>{p.nickname}</span>
                       </div>
                       {isHost && p.id !== player.id && (
                         <select 
-                          style={{ padding: '2px 4px', fontSize: '0.7rem', backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+                          style={{ padding: '2px 4px', fontSize: '0.7rem', backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', borderRadius: '4px', }}
                           onChange={(e) => socket.emit('change_team', { roomId: room.id, playerId: p.id, team: e.target.value })}
                           value={team.id}
                         >
@@ -141,7 +141,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
             {players.map((p: Player) => {
               return (
-                <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', backgroundColor: 'var(--bg-primary)', borderRadius: '8px', borderLeft: `4px solid ${p.color}` }}>
+                <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', borderLeft: `4px solid ${p.color}` }}>
                   <Avatar size={36} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
                   {p.isHost && (
                     <span title={t.hostBadge} style={{ display: 'inline-flex', alignItems: 'center' }}>
@@ -168,7 +168,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           <span>{t.startGame}</span>
         </button>
       ) : (
-        <div style={{ padding: '16px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', color: 'var(--text-muted)' }}>
+        <div style={{ padding: '16px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', color: 'var(--text-muted)' }}>
           {t.waitingHostToStart}
         </div>
       )}

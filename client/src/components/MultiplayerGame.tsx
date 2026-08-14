@@ -419,7 +419,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           alignItems: 'center',
           backgroundColor: 'var(--bg-card-hover)',
           border: '1px solid var(--border-color)',
-          borderRadius: '16px',
+          borderRadius: '4px',
           padding: '12px 18px'
         }}>
           <div>
@@ -446,7 +446,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                   backgroundColor: room.teams[currentPlayer.team].currentTurnPlayerId === player.id ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255, 255, 255, 0.1)',
                   color: room.teams[currentPlayer.team].currentTurnPlayerId === player.id ? 'var(--color-correct)' : 'var(--text-muted)',
                   padding: '2px 8px',
-                  borderRadius: '12px',
+                  borderRadius: '4px',
                   fontWeight: 'bold'
                 }}>
                    {room.teams[currentPlayer.team].currentTurnPlayerId === player.id ? 'SIRA SİZDE!' : 'Takım Arkadaşınızın Sırası'}
@@ -462,7 +462,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               alignItems: 'center',
               gap: '6px',
               padding: '6px 14px',
-              borderRadius: '20px',
+              borderRadius: '4px',
               backgroundColor: 'var(--bg-card)',
               border: isTimeCritical ? '1px solid #F43F5E' : '1px solid #10B981',
               color: isTimeCritical ? '#F43F5E' : '#10B981',
@@ -484,9 +484,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         {room.status === 'LOBBY' && (
           <div style={{
             width: '100%',
-            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            backgroundColor: 'var(--bg-card)',
             border: '1px solid rgba(59, 130, 246, 0.3)',
-            borderRadius: '12px',
+            borderRadius: '4px',
             padding: '16px',
             textAlign: 'center',
             display: 'flex',
@@ -548,10 +548,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 backgroundColor: 'var(--color-absent)',
                 color: '#fff',
                 padding: '12px 24px',
-                borderRadius: '8px',
+                borderRadius: '4px',
                 fontWeight: 'bold',
                 zIndex: 1000,
-                boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                boxShadow: 'none',
                 animation: 'fadeIn 0.2s ease-out',
                 pointerEvents: 'none'
               }}>
@@ -597,7 +597,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 marginBottom: '12px',
                 backgroundColor: 'var(--bg-card-hover)',
                 padding: '6px 12px',
-                borderRadius: '20px',
+                borderRadius: '4px',
                 flexWrap: 'wrap',
                 justifyContent: 'center'
               }}>
@@ -622,7 +622,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               </div>
 
               {currentPlayer?.isEliminated ? (
-                <div style={{ textAlign: 'center', padding: '24px', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                <div style={{ textAlign: 'center', padding: '24px', backgroundColor: 'var(--bg-card)', borderRadius: '4px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
                   <h3 style={{ margin: 0, color: '#ef4444' }}>Elendiniz!</h3>
                   <p style={{ margin: '8px 0 0 0', color: 'var(--text-muted)' }}>Diğer oyuncuları izliyorsunuz.</p>
                 </div>
@@ -683,7 +683,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                   <div key={teamName} style={{ 
                     backgroundColor: teamBg, 
                     border: `1px solid ${teamColor}40`, 
-                    borderRadius: '12px', 
+                    borderRadius: '4px', 
                     padding: '16px',
                     display: 'flex',
                     flexDirection: 'column',
@@ -699,7 +699,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                       gap: '4px',
                       backgroundColor: 'var(--bg-tile-empty)',
                       padding: '8px',
-                      borderRadius: '8px'
+                      borderRadius: '4px',
                     }}>
                       {teamState.board.map((row: any[], rIdx: number) => (
                         <div key={rIdx} style={{ display: 'flex', gap: '4px' }}>
@@ -711,7 +711,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                                              color === 'present' ? 'var(--color-present)' :
                                              color === 'absent' ? 'var(--color-absent)' : 'var(--bg-primary)',
                               border: color === 'empty' ? '1px solid var(--border-color)' : 'none',
-                              borderRadius: '2px'
+                              borderRadius: '4px',
                             }} />
                           ))}
                         </div>

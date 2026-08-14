@@ -49,12 +49,12 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
         </button>
 
         {/* Dil Değiştirici */}
-        <div style={{ display: 'flex', gap: '4px', backgroundColor: 'var(--bg-card-hover)', padding: '4px', borderRadius: '8px', border: '1px solid var(--border-card)' }}>
+        <div style={{ display: 'flex', gap: '4px', backgroundColor: 'var(--bg-card-hover)', padding: '4px', borderRadius: '4px', border: '1px solid var(--border-card)' }}>
           <button
             onClick={() => handleLanguageChange('TR')}
             style={{
               padding: '4px 10px',
-              borderRadius: '6px',
+              borderRadius: '4px',
               fontSize: '0.85rem',
               fontWeight: 'bold',
               border: 'none',
@@ -69,7 +69,7 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
             onClick={() => handleLanguageChange('EN')}
             style={{
               padding: '4px 10px',
-              borderRadius: '6px',
+              borderRadius: '4px',
               fontSize: '0.85rem',
               fontWeight: 'bold',
               border: 'none',
@@ -89,9 +89,9 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
         alignItems: 'center',
         justifyContent: 'center',
         gap: '8px',
-        backgroundColor: 'rgba(34, 197, 94, 0.08)',
+        backgroundColor: 'var(--bg-card)',
         border: '1px solid rgba(34, 197, 94, 0.25)',
-        borderRadius: '12px',
+        borderRadius: '4px',
         padding: '8px 16px',
         color: 'var(--color-correct)',
         fontWeight: 'bold',
@@ -112,10 +112,10 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
             backgroundColor: 'var(--color-absent)',
             color: '#fff',
             padding: '12px 24px',
-            borderRadius: '8px',
+            borderRadius: '4px',
             fontWeight: 'bold',
             zIndex: 1000,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+            boxShadow: 'none',
             animation: 'fadeIn 0.2s ease-out',
             pointerEvents: 'none'
           }}>
@@ -171,7 +171,7 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
           <div style={{
             backgroundColor: 'var(--bg-card-hover)',
             border: '1px solid var(--border-color)',
-            borderRadius: '10px',
+            borderRadius: '4px',
             padding: '12px',
             margin: '12px 0',
             fontSize: '1.1rem'

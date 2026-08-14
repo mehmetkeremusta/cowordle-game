@@ -64,7 +64,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
           marginBottom: '10px',
           padding: 0,
           overflow: 'hidden',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+          boxShadow: 'none',
           border: '1px solid var(--border-color)',
         }}>
           {/* Header */}
@@ -119,13 +119,13 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
                       backgroundColor: isMe ? 'var(--color-accent)' : 'var(--bg-tile-empty)',
                       color: isMe ? '#fff' : 'var(--text-primary)',
                       padding: '8px 12px',
-                      borderRadius: '12px',
+                      borderRadius: '4px',
                       borderBottomRightRadius: isMe ? '2px' : '12px',
                       borderBottomLeftRadius: !isMe ? '2px' : '12px',
                       fontSize: '0.9rem',
                       wordBreak: 'break-word',
                       border: isMe ? 'none' : '1px solid var(--border-color)',
-                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                      boxShadow: 'none',
                     }}>
                       {msg.message}
                     </div>
@@ -153,7 +153,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
               style={{
                 flex: 1,
                 padding: '8px 12px',
-                borderRadius: '8px',
+                borderRadius: '4px',
                 border: '1px solid var(--border-color)',
                 backgroundColor: 'var(--bg-tile-empty)',
                 color: 'var(--text-primary)',
@@ -168,7 +168,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
                 backgroundColor: inputValue.trim() ? 'var(--color-accent)' : 'var(--bg-tile-empty)',
                 color: inputValue.trim() ? '#fff' : 'var(--text-muted)',
                 border: 'none',
-                borderRadius: '8px',
+                borderRadius: '4px',
                 padding: '8px 12px',
                 cursor: inputValue.trim() ? 'pointer' : 'not-allowed',
                 display: 'flex',
@@ -195,7 +195,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+            boxShadow: 'none',
             transition: 'transform 0.2s',
             position: 'relative'
           }}
@@ -218,7 +218,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+              boxShadow: 'none',
             }}>
               {unreadCount > 9 ? '9+' : unreadCount}
             </div>

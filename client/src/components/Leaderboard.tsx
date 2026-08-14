@@ -48,7 +48,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                   padding: '12px',
                   backgroundColor: teamBg,
                   border: `1px solid ${teamBorder}`,
-                  borderRadius: '8px',
+                  borderRadius: '4px',
                   position: 'relative'
                 }}
               >
@@ -150,7 +150,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                 padding: '12px',
                 backgroundColor: index === 0 ? 'rgba(250, 204, 21, 0.1)' : 'rgba(255, 255, 255, 0.03)',
                 border: index === 0 ? '1px solid rgba(250, 204, 21, 0.3)' : '1px solid transparent',
-                borderRadius: '8px',
+                borderRadius: '4px',
                 position: 'relative',
                 transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
               }}
@@ -210,7 +210,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                     </span>
                   )}
                   {(gameMode === 'WORD_RUSH' || gameMode === 'SURVIVAL') && (
-                    <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', color: '#cbd5e1' }}>
+                    <span style={{ backgroundColor: 'var(--bg-card)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', color: '#cbd5e1' }}>
                       {(player.currentWordIndex || 0) + 1}. Kelime
                     </span>
                   )}

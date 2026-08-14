@@ -88,22 +88,22 @@ export const Row: React.FC<RowProps> = ({
           gap: '4px',
           marginLeft: '8px',
           padding: '4px 6px',
-          backgroundColor: 'rgba(255, 255, 255, 0.03)',
-          borderRadius: '8px',
+          backgroundColor: 'var(--bg-card)',
+          borderRadius: '4px',
           border: '1px solid var(--border-tile)',
           height: '52px', // Match tile height
           boxSizing: 'border-box'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 'bold', lineHeight: 1 }}>
-            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-correct)', boxShadow: '0 0 4px var(--color-correct)' }} />
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-correct)', boxShadow: 'none', }} />
             <span style={{ color: 'var(--text-primary)', width: '10px', textAlign: 'center' }}>{hardcoreCount.correct}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 'bold', lineHeight: 1 }}>
-            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-present)', boxShadow: '0 0 4px var(--color-present)' }} />
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-present)', boxShadow: 'none', }} />
             <span style={{ color: 'var(--text-primary)', width: '10px', textAlign: 'center' }}>{hardcoreCount.present}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 'bold', lineHeight: 1 }}>
-            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-absent)', boxShadow: '0 0 4px var(--color-absent)' }} />
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-absent)', boxShadow: 'none', }} />
             <span style={{ color: 'var(--text-primary)', width: '10px', textAlign: 'center' }}>{hardcoreCount.absent}</span>
           </div>
         </div>

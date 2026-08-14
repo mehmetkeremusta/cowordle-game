@@ -171,10 +171,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             <Users size={20} color="var(--color-accent)" />
             <h2 style={{ fontSize: '1.4rem', margin: 0, fontWeight: 'bold' }}>{t.publicRoomsTitle}</h2>
             <span style={{ 
-              backgroundColor: 'rgba(59, 130, 246, 0.2)', 
+              backgroundColor: 'var(--bg-card)', 
               color: 'var(--color-accent)', 
               padding: '2px 8px', 
-              borderRadius: '12px', 
+              borderRadius: '4px', 
               fontSize: '0.85rem', 
               fontWeight: 'bold' 
             }}>
@@ -195,7 +195,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
         </div>
 
         {error && (
-          <div style={{ backgroundColor: 'var(--color-absent)', color: '#fff', padding: '12px', borderRadius: '8px', marginBottom: '20px' }}>
+          <div style={{ backgroundColor: 'var(--color-absent)', color: '#fff', padding: '12px', borderRadius: '4px', marginBottom: '20px' }}>
             {error}
           </div>
         )}
@@ -209,7 +209,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
               gap: '10px', 
               backgroundColor: 'var(--bg-tile-empty)', 
               padding: '8px 16px', 
-              borderRadius: '10px',
+              borderRadius: '4px',
               fontSize: '0.95rem'
             }}>
               <Avatar size={24} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
@@ -240,7 +240,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                 maxLength={15}
                 style={{
                   padding: '10px 14px',
-                  borderRadius: '8px',
+                  borderRadius: '4px',
                   border: '2px solid var(--border-color)',
                   backgroundColor: 'var(--bg-primary)',
                   color: 'var(--text-primary)',
@@ -273,9 +273,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
           marginBottom: '20px',
           padding: '16px',
           backgroundColor: 'var(--bg-tile-empty)',
-          borderRadius: '16px',
+          borderRadius: '4px',
           border: '1px solid var(--border-color)',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+          boxShadow: 'none',
         }}>
           <div className="public-rooms-filter-grid">
             {/* 1. Dil Filtresi Sütunu */}
@@ -298,7 +298,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                 width: '100%',
                 backgroundColor: 'var(--bg-primary)', 
                 padding: '4px', 
-                borderRadius: '10px', 
+                borderRadius: '4px', 
                 border: '1px solid var(--border-color)' 
               }}>
                 {(['ALL', 'TR', 'EN'] as const).map(lang => (
@@ -308,7 +308,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                     onClick={() => setSelectedLangFilter(lang)}
                     style={{
                       padding: '8px 4px',
-                      borderRadius: '7px',
+                      borderRadius: '4px',
                       fontSize: '0.85rem',
                       fontWeight: 'bold',
                       border: 'none',
@@ -331,8 +331,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
               style={{
                 width: '1.5px',
                 minWidth: '1.5px',
-                backgroundColor: 'rgba(255, 255, 255, 0.25)',
-                borderRadius: '2px',
+                backgroundColor: 'var(--bg-card)',
+                borderRadius: '4px',
                 alignSelf: 'stretch',
                 margin: '2px 4px'
               }}
@@ -358,7 +358,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                 width: '100%',
                 backgroundColor: 'var(--bg-primary)', 
                 padding: '4px', 
-                borderRadius: '10px', 
+                borderRadius: '4px', 
                 border: '1px solid var(--border-color)' 
               }}>
                 {(['ALL', 90, 120, 150] as const).map(dur => (
@@ -368,7 +368,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                     onClick={() => setSelectedDurationFilter(dur)}
                     style={{
                       padding: '8px 2px',
-                      borderRadius: '7px',
+                      borderRadius: '4px',
                       fontSize: '0.85rem',
                       fontWeight: 'bold',
                       border: 'none',
@@ -407,7 +407,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
               width: '100%',
               backgroundColor: 'var(--bg-primary)', 
               padding: '6px', 
-              borderRadius: '10px', 
+              borderRadius: '4px', 
               border: '1px solid var(--border-color)' 
             }}>
               {(['ALL', 'CLASSIC', 'WORD_RUSH', 'SURVIVAL', 'RELAY_RACE'] as const).map(mode => (
@@ -417,7 +417,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                   onClick={() => setSelectedGameModeFilter(mode)}
                   style={{
                     padding: '8px 12px',
-                    borderRadius: '7px',
+                    borderRadius: '4px',
                     fontSize: '0.85rem',
                     fontWeight: 'bold',
                     border: 'none',
@@ -443,7 +443,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             <div style={{ 
               padding: '36px 20px', 
               backgroundColor: 'var(--bg-tile-empty)', 
-              borderRadius: '16px', 
+              borderRadius: '4px', 
               textAlign: 'center', 
               color: 'var(--text-muted)',
               display: 'flex',
@@ -475,7 +475,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             <div style={{ 
               padding: '32px 20px', 
               backgroundColor: 'var(--bg-tile-empty)', 
-              borderRadius: '16px', 
+              borderRadius: '4px', 
               textAlign: 'center', 
               color: 'var(--text-muted)',
               display: 'flex',
@@ -511,10 +511,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                     alignItems: 'center', 
                     padding: '16px 20px', 
                     backgroundColor: 'var(--bg-tile-empty)', 
-                    borderRadius: '14px',
+                    borderRadius: '4px',
                     border: '1px solid var(--border-color)',
                     transition: 'all 0.2s ease',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
+                    boxShadow: 'none',
                   }}
                 >
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -525,9 +525,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                       <span style={{ 
                         fontSize: '0.75rem', 
                         padding: '2px 8px', 
-                        borderRadius: '6px', 
-                        backgroundColor: room.language === 'TR' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                        color: room.language === 'TR' ? '#f87171' : '#60a5fa',
+                        borderRadius: '4px', 
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-secondary)',
                         fontWeight: 'bold' 
                       }}>
                         {room.language}
@@ -535,9 +535,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                       <span style={{ 
                         fontSize: '0.75rem', 
                         padding: '2px 8px', 
-                        borderRadius: '6px', 
-                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                        color: '#10b981',
+                        borderRadius: '4px', 
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-secondary)',
                         fontWeight: 'bold',
                         marginLeft: '4px'
                       }}>
@@ -547,9 +547,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                         <span style={{ 
                           fontSize: '0.75rem', 
                           padding: '2px 8px', 
-                          borderRadius: '6px', 
-                          backgroundColor: 'rgba(139, 92, 246, 0.15)',
-                          color: '#a78bfa',
+                          borderRadius: '4px', 
+                          backgroundColor: 'var(--bg-card)',
+                          color: 'var(--text-primary)',
                           fontWeight: 'bold',
                           marginLeft: '4px'
                         }}>
@@ -559,9 +559,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                         <span style={{ 
                           fontSize: '0.75rem', 
                           padding: '2px 8px', 
-                          borderRadius: '6px', 
-                          backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                          color: '#fbbf24',
+                          borderRadius: '4px', 
+                          backgroundColor: 'var(--bg-card)',
+                          color: 'var(--text-primary)',
                           fontWeight: 'bold',
                           marginLeft: '4px'
                         }}>
@@ -611,7 +611,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
               style={{
                 flex: 1,
                 padding: '10px 14px',
-                borderRadius: '8px',
+                borderRadius: '4px',
                 border: '2px solid var(--border-color)',
                 backgroundColor: 'var(--bg-primary)',
                 color: 'var(--text-primary)',
@@ -643,7 +643,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
       </p>
 
       {error && (
-        <div style={{ backgroundColor: 'var(--color-absent)', color: '#fff', padding: '12px', borderRadius: '8px', marginBottom: '24px' }}>
+        <div style={{ backgroundColor: 'var(--color-absent)', color: '#fff', padding: '12px', borderRadius: '4px', marginBottom: '24px' }}>
           {error}
         </div>
       )}
@@ -656,7 +656,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             gap: '12px', 
             backgroundColor: 'var(--bg-tile-empty)', 
             padding: '12px 24px', 
-            borderRadius: '12px',
+            borderRadius: '4px',
             margin: '0 auto',
             maxWidth: '100%'
           }}>
@@ -690,7 +690,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             </button>
           </div>
         ) : (
-          <div style={{ textAlign: 'center', backgroundColor: 'var(--bg-secondary)', padding: '24px', borderRadius: '16px', border: '1px solid var(--border-color)', maxWidth: '400px', margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', backgroundColor: 'var(--bg-secondary)', padding: '24px', borderRadius: '4px', border: '1px solid var(--border-color)', maxWidth: '400px', margin: '0 auto' }}>
             <h3 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--text-primary)' }}>{t.enterNicknamePrompt}</h3>
             <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
               <Avatar size={64} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
@@ -713,7 +713,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                 style={{
                   flex: 1,
                   padding: '12px 16px',
-                  borderRadius: '12px',
+                  borderRadius: '4px',
                   border: '2px solid var(--border-color)',
                   backgroundColor: 'var(--bg-primary)',
                   color: 'var(--text-primary)',
@@ -739,7 +739,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                   backgroundColor: 'var(--color-correct)',
                   color: '#fff',
                   border: 'none',
-                  borderRadius: '12px',
+                  borderRadius: '4px',
                   fontWeight: 'bold',
                   cursor: 'pointer',
                   fontSize: '1rem',
@@ -768,8 +768,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             background: 'var(--bg-secondary)',
             border: '2px solid var(--color-absent)',
             color: 'var(--text-primary)',
-            borderRadius: '16px',
-            boxShadow: '0 4px 14px rgba(0,0,0,0.1)',
+            borderRadius: '4px',
+            boxShadow: 'none',
             transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
           }}
           onMouseEnter={(e) => {
@@ -801,8 +801,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             background: 'var(--bg-secondary)',
             border: '2px solid var(--color-correct)',
             color: 'var(--text-primary)',
-            borderRadius: '16px',
-            boxShadow: '0 4px 14px rgba(0,0,0,0.1)',
+            borderRadius: '4px',
+            boxShadow: 'none',
             transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
           }}
           onMouseEnter={(e) => {
@@ -838,15 +838,15 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             justifyContent: 'space-between',
             backgroundColor: 'var(--bg-tile-empty)',
             border: '1px solid var(--border-color)',
-            borderRadius: '14px',
+            borderRadius: '4px',
             color: 'var(--text-primary)',
             cursor: 'pointer',
             transition: 'all 0.2s ease',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+            boxShadow: 'none',
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = 'var(--color-accent)';
-            e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.1)';
+            e.currentTarget.style.borderColor = 'var(--text-primary)';
+            e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.borderColor = 'var(--border-color)';
@@ -857,8 +857,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             <div style={{
               width: '40px',
               height: '40px',
-              borderRadius: '10px',
-              backgroundColor: 'rgba(59, 130, 246, 0.15)',
+              borderRadius: '4px',
+              backgroundColor: 'var(--bg-card)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -881,7 +881,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                 backgroundColor: 'var(--color-correct)',
                 color: '#fff',
                 padding: '3px 10px',
-                borderRadius: '12px',
+                borderRadius: '4px',
                 fontSize: '0.8rem',
                 fontWeight: 'bold'
               }}>
@@ -915,7 +915,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             style={{
               flex: 1,
               padding: '12px 16px',
-              borderRadius: '8px',
+              borderRadius: '4px',
               border: '2px solid var(--border-color)',
               backgroundColor: 'var(--bg-primary)',
               color: 'var(--text-primary)',

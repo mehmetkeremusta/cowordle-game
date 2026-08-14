@@ -6,12 +6,12 @@
   --border-tile: #333333;
   --border-card: #333333;
 
-  --color-correct: #22C55E;
-  --color-present: #EAB308;
-  --color-absent: #333333;
+  --color-correct: #16A34A;
+  --color-present: #D97706;
+  --color-absent: #262626;
   
-  --color-accent: #22C55E;
-  --color-accent-hover: #16A34A;
+  --color-accent: #16A34A;
+  --color-accent-hover: #15803D;
 
   --text-primary: #FFFFFF;
   --text-secondary: #A1A1AA;
@@ -22,9 +22,9 @@
 
   --shadow-glow: none;
   --shadow-card: none;
-  --radius-lg: 0px;
+  --radius-lg: 4px;
   --radius-md: 4px;
-  --radius-sm: 0px;
+  --radius-sm: 4px;
 }
 
 .hardcore-mode {

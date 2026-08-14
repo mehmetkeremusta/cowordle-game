@@ -148,12 +148,12 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
           padding: '24px 20px',
           background: 'linear-gradient(135deg, rgba(250, 204, 21, 0.15) 0%, rgba(30, 41, 59, 0.7) 100%)',
           border: '1px solid rgba(250, 204, 21, 0.4)',
-          borderRadius: '16px',
+          borderRadius: '4px',
           position: 'relative',
           overflow: 'hidden'
         }}
       >
-        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'rgba(250, 204, 21, 0.2)', border: '2px solid #FACC15', marginBottom: '12px' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--bg-card)', border: '2px solid #FACC15', marginBottom: '12px' }}>
           <Trophy size={36} color="#FACC15" />
         </div>
         
@@ -183,7 +183,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
 
         {/* 5. Tur Hedef Kelime Gösterimi */}
         {solution && gameMode === 'CLASSIC' && (
-          <div style={{ display: 'inline-block', backgroundColor: 'rgba(0, 0, 0, 0.3)', padding: '6px 16px', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.1)', fontSize: '0.9rem' }}>
+          <div style={{ display: 'inline-block', backgroundColor: 'var(--bg-card)', padding: '6px 16px', borderRadius: '4px', border: '1px solid rgba(255, 255, 255, 0.1)', fontSize: '0.9rem' }}>
             <span style={{ color: 'var(--text-muted)' }}>{t.finalRoundSolution} </span>
             <strong style={{ color: 'var(--color-correct)', letterSpacing: '2px', fontSize: '1.05rem' }}>{solution}</strong>
           </div>
@@ -196,7 +196,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
           className="glass-card" 
           style={{ 
             padding: '24px 16px 20px 16px', 
-            borderRadius: '16px',
+            borderRadius: '4px',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'flex-end',
@@ -216,7 +216,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <span style={{ fontWeight: 700, fontSize: '0.95rem', color: getTeamColor(sortedTeams[1][0]), maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {getTeamName(sortedTeams[1][0])}
               </span>
-              <div style={{ width: '100%', backgroundColor: 'rgba(148, 163, 184, 0.15)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
+              <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{sortedTeams[1][1].score || 0}p</div>
               </div>
             </div>
@@ -227,7 +227,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
             <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2 }}>
               <Crown size={28} color="#FACC15" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />
               <div style={{ position: 'relative' }}>
-                <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: '0 0 18px rgba(250, 204, 21, 0.5)' }}>
+                <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: 'none', }}>
                   <div style={{ width: '54px', height: '54px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[0][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold', fontSize: '1.2rem' }}>1.</div>
                 </div>
                 <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#FACC15', borderRadius: '50%', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
@@ -237,7 +237,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <span style={{ fontWeight: 800, fontSize: '1.1rem', color: getTeamColor(sortedTeams[0][0]), maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {getTeamName(sortedTeams[0][0])}
               </span>
-              <div style={{ width: '100%', backgroundColor: 'rgba(250, 204, 21, 0.2)', border: '1px solid #FACC15', borderRadius: '14px 14px 8px 8px', padding: '16px 6px', textAlign: 'center', boxShadow: '0 4px 20px rgba(250, 204, 21, 0.2)' }}>
+              <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid #FACC15', borderRadius: '14px 14px 8px 8px', padding: '16px 6px', textAlign: 'center', boxShadow: 'none', }}>
                 <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900, letterSpacing: '1px' }}>👑 {t.champion}</div>
                 <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>{sortedTeams[0][1].score || 0}p</div>
               </div>
@@ -256,7 +256,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <span style={{ fontWeight: 700, fontSize: '0.95rem', color: getTeamColor(sortedTeams[2][0]), maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {getTeamName(sortedTeams[2][0])}
               </span>
-              <div style={{ width: '100%', backgroundColor: 'rgba(180, 83, 9, 0.15)', border: '1px solid rgba(180, 83, 9, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '10px 4px', textAlign: 'center' }}>
+              <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(180, 83, 9, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '10px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{sortedTeams[2][1].score || 0}p</div>
               </div>
             </div>
@@ -267,7 +267,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
           className="glass-card" 
           style={{ 
             padding: '24px 16px 20px 16px', 
-            borderRadius: '16px',
+            borderRadius: '4px',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'flex-end',
@@ -287,7 +287,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <span style={{ fontWeight: 700, fontSize: '0.95rem', color: second.color, maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {second.nickname} {second.id === currentPlayerId && t.you}
               </span>
-              <div style={{ width: '100%', backgroundColor: 'rgba(148, 163, 184, 0.15)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
+              <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '0.9rem', color: '#94A3B8', fontWeight: 'bold' }}>2.</div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {gameMode === 'SURVIVAL' ? (second.survivalTotalTime ? `${second.survivalTotalTime} sn` : t.eliminated) : `${second.score || 0}p`}
@@ -301,7 +301,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
             <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2 }}>
               <Crown size={28} color="#FACC15" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />
               <div style={{ position: 'relative' }}>
-                <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: '0 0 18px rgba(250, 204, 21, 0.5)' }}>
+                <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: 'none', }}>
                   <Avatar size={54} name={winner.nickname} variant="beam" colors={getAvatarColors(winner.color)} />
                 </div>
                 <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#FACC15', borderRadius: '50%', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
@@ -311,7 +311,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <span style={{ fontWeight: 800, fontSize: '1.1rem', color: winner.color, maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {winner.nickname} {winner.id === currentPlayerId && t.you}
               </span>
-              <div style={{ width: '100%', backgroundColor: 'rgba(250, 204, 21, 0.2)', border: '1px solid #FACC15', borderRadius: '14px 14px 8px 8px', padding: '16px 6px', textAlign: 'center', boxShadow: '0 4px 20px rgba(250, 204, 21, 0.2)' }}>
+              <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid #FACC15', borderRadius: '14px 14px 8px 8px', padding: '16px 6px', textAlign: 'center', boxShadow: 'none', }}>
                 <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900, letterSpacing: '1px' }}>👑 {t.champion}</div>
                 <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>
                   {gameMode === 'SURVIVAL' ? (!winner.isEliminated ? t.alive : `${winner.survivalTotalTime || 0} sn`) : `${winner.score || 0}p`}
@@ -332,7 +332,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <span style={{ fontWeight: 700, fontSize: '0.95rem', color: third.color, maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {third.nickname} {third.id === currentPlayerId && t.you}
               </span>
-              <div style={{ width: '100%', backgroundColor: 'rgba(180, 83, 9, 0.15)', border: '1px solid rgba(180, 83, 9, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '10px 4px', textAlign: 'center' }}>
+              <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(180, 83, 9, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '10px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '0.9rem', color: '#D97706', fontWeight: 'bold' }}>3.</div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {gameMode === 'SURVIVAL' ? (third.survivalTotalTime ? `${third.survivalTotalTime} sn` : t.eliminated) : `${third.score || 0}p`}
@@ -348,7 +348,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
           <h4 style={{ color: 'var(--text-muted)', margin: '0 0 12px 0', textAlign: 'center', fontSize: '0.95rem' }}>Oynanan Kelimeler</h4>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
             {wordsToDisplay.map((word, idx) => (
-              <span key={idx} style={{ padding: '6px 12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+              <span key={idx} style={{ padding: '6px 12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '4px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                 <span style={{ color: 'var(--text-muted)', marginRight: '6px', fontSize: '0.8rem' }}>{idx + 1}.</span>
                 {word}
               </span>
@@ -371,15 +371,15 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               gap: '10px',
-              borderRadius: '12px',
-              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.3)'
+              borderRadius: '4px',
+              boxShadow: 'none',
             }}
           >
             <Play size={20} />
             <span>{t.playAgain}</span>
           </button>
         ) : (
-          <div style={{ padding: '14px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '12px', color: 'var(--text-muted)', textAlign: 'center', fontSize: '0.95rem' }}>
+          <div style={{ padding: '14px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', color: 'var(--text-muted)', textAlign: 'center', fontSize: '0.95rem' }}>
             {t.waitingHostNewMatch}
           </div>
         )}
@@ -394,7 +394,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px',
-            borderRadius: '12px'
+            borderRadius: '4px',
           }}
         >
           <LogOut size={18} />
