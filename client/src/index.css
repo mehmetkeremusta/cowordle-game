@@ -27,6 +27,26 @@
   --radius-sm: 4px;
 }
 
+[data-theme='light'] {
+  --bg-main: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F1F5F9;
+  --bg-tile-empty: #FFFFFF;
+  --border-tile: #CBD5E1;
+  --border-card: #E2E8F0;
+
+  --color-correct: #16A34A;
+  --color-present: #EAB308;
+  --color-absent: #94A3B8;
+  
+  --color-accent: #0F172A;
+  --color-accent-hover: #334155;
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+}
+
 body.colorblind-mode {
   --color-correct: #F5793A; /* High contrast orange */
   --color-present: #85C0F9; /* High contrast blue */

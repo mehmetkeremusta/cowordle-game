@@ -28,6 +28,22 @@ export const App: React.FC = () => {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [isColorblind, setIsColorblind] = useState<boolean>(() => localStorage.getItem('wordle_colorblind') === 'true');
+  const [theme, setTheme] = useState<'dark' | 'light' | 'system'>(() => (localStorage.getItem('wordle_theme') as any) || 'dark');
+
+  useEffect(() => {
+    localStorage.setItem('wordle_theme', theme);
+    if (theme === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+    } else if (theme === 'dark') {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+    }
+  }, [theme]);
 
   useEffect(() => {
     if (isColorblind) {
@@ -227,16 +243,18 @@ export const App: React.FC = () => {
           />
         )}
 
-      <SettingsModal 
-        isOpen={isSettingsOpen} 
-        onClose={() => setIsSettingsOpen(false)} 
-        uiLanguage={uiLanguage}
-        setUiLanguage={handleSetUiLanguage}
-        isMuted={isMuted}
-        toggleMute={handleMuteToggle}
-        isColorblind={isColorblind}
-        setIsColorblind={setIsColorblind}
-      />
+        <SettingsModal 
+          isOpen={isSettingsOpen} 
+          onClose={() => setIsSettingsOpen(false)} 
+          uiLanguage={uiLanguage}
+          setUiLanguage={handleSetUiLanguage}
+          isMuted={isMuted}
+          toggleMute={handleMuteToggle}
+          isColorblind={isColorblind}
+          setIsColorblind={setIsColorblind}
+          theme={theme}
+          setTheme={setTheme}
+        />
 
       <StatsModal
         isOpen={isStatsOpen}
@@ -251,6 +269,19 @@ export const App: React.FC = () => {
       />
       
       </main>
+
+      {!isConnected && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          zIndex: 9999, color: 'var(--text-primary)'
+        }}>
+          <WifiOff size={48} color="var(--color-absent)" style={{ marginBottom: '16px', animation: 'pop 1s infinite alternate' }} />
+          <h2 style={{ marginBottom: '8px' }}>Bağlantı Bekleniyor...</h2>
+          <p style={{ color: 'var(--text-secondary)' }}>Lütfen internet bağlantınızı kontrol edin.</p>
+        </div>
+      )}
     </div>
   );
 };

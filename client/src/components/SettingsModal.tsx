@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Volume2, VolumeX, Globe } from 'lucide-react';
+import { X, Volume2, VolumeX, Globe, Sun, Moon, Monitor } from 'lucide-react';
 import { Language } from '../utils/translations';
 
 interface SettingsModalProps {
@@ -11,6 +11,8 @@ interface SettingsModalProps {
   toggleMute: () => void;
   isColorblind: boolean;
   setIsColorblind: (val: boolean) => void;
+  theme: 'dark' | 'light' | 'system';
+  setTheme: (theme: 'dark' | 'light' | 'system') => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -21,7 +23,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isMuted,
   toggleMute,
   isColorblind,
-  setIsColorblind
+  setIsColorblind,
+  theme,
+  setTheme
 }) => {
   if (!isOpen) return null;
 
@@ -69,6 +73,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           
+          {/* Theme Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--text-primary)', fontWeight: 'bold' }}>
+              <Sun size={20} />
+              {uiLanguage === 'TR' ? 'Tema' : 'Theme'}
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button 
+                className={`btn ${theme === 'light' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setTheme('light')}
+                style={{ padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                title={uiLanguage === 'TR' ? 'Açık' : 'Light'}
+              >
+                <Sun size={18} />
+              </button>
+              <button 
+                className={`btn ${theme === 'dark' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setTheme('dark')}
+                style={{ padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                title={uiLanguage === 'TR' ? 'Koyu' : 'Dark'}
+              >
+                <Moon size={18} />
+              </button>
+              <button 
+                className={`btn ${theme === 'system' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setTheme('system')}
+                style={{ padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                title={uiLanguage === 'TR' ? 'Sistem' : 'System'}
+              >
+                <Monitor size={18} />
+              </button>
+            </div>
+          </div>
+
           {/* Sound Toggle */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--text-primary)', fontWeight: 'bold' }}>
