@@ -125,7 +125,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
 
   if (modalState.isOpen) {
     return (
-      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '900px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
         <RoomSettingsModal
           isOpen={modalState.isOpen}
           isPublic={modalState.isPublic}
@@ -155,7 +155,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
   // --- 🌐 AÇIK ODALAR SAYFASI (Dedicated Public Rooms View) ---
   if (viewMode === 'PUBLIC_ROOMS') {
     return (
-      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '900px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
         
         {/* Üst Bar: Geri Dön & Başlık & Yenile */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '12px' }}>
@@ -238,14 +238,11 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                 }}
                 placeholder={t.nicknamePlaceholder}
                 maxLength={15}
+                className="custom-input"
                 style={{
                   padding: '10px 14px',
-                  borderRadius: '4px',
-                  border: '2px solid var(--border-card)',
-                  backgroundColor: 'var(--bg-main)',
-                  color: 'var(--text-primary)',
+                  borderRadius: 'var(--radius-md)',
                   fontSize: '1rem',
-                  outline: 'none',
                   textAlign: 'center',
                 }}
               />
@@ -608,21 +605,19 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
               }}
               placeholder={t.joinByCodePlaceholder}
               maxLength={7}
+              className="custom-input"
               style={{
                 flex: 1,
-                padding: '10px 14px',
-                borderRadius: '4px',
-                border: '2px solid var(--border-card)',
-                backgroundColor: 'var(--bg-main)',
-                color: 'var(--text-primary)',
-                fontSize: '1rem',
-                outline: 'none',
-                textTransform: 'uppercase'
+                padding: '12px 16px',
+                borderRadius: 'var(--radius-md)',
+                fontSize: '1.1rem',
+                textTransform: 'uppercase',
+                textAlign: 'center'
               }}
             />
             <button 
               className="btn btn-primary"
-              style={{ padding: '10px 20px' }}
+              style={{ padding: '12px 24px', fontSize: '1rem' }}
               onClick={() => handleJoinRoom(joinCode)}
             >
               {t.join}
@@ -636,7 +631,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
 
   // --- 🏠 ANA LOBİ EKRANI (Main Lobby View) ---
   return (
-    <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+    <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '900px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
       <h2 style={{ fontSize: '2rem', marginBottom: '8px' }}>{t.lobbyTitle}</h2>
       <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
         {t.lobbySubtitle}
@@ -690,7 +685,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             </button>
           </div>
         ) : (
-          <div style={{ textAlign: 'center', backgroundColor: 'var(--bg-secondary)', padding: '24px', borderRadius: '4px', border: '1px solid var(--border-card)', maxWidth: '400px', margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', backgroundColor: 'var(--bg-secondary)', padding: '24px', borderRadius: '4px', border: '1px solid var(--border-card)', maxWidth: '500px', margin: '0 auto' }}>
             <h3 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--text-primary)' }}>{t.enterNicknamePrompt}</h3>
             <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
               <Avatar size={64} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
@@ -710,23 +705,18 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                 }}
                 placeholder={t.nicknamePlaceholder}
                 maxLength={15}
+                className="custom-input"
                 style={{
                   flex: 1,
-                  padding: '12px 16px',
-                  borderRadius: '4px',
-                  border: '2px solid var(--border-card)',
-                  backgroundColor: 'var(--bg-main)',
-                  color: 'var(--text-primary)',
-                  fontSize: '1.1rem',
-                  outline: 'none',
+                  padding: '14px 20px',
+                  borderRadius: 'var(--radius-md)',
+                  fontSize: '1.15rem',
                   textAlign: 'center',
                   fontWeight: 'bold',
-                  transition: 'border-color 0.2s'
                 }}
-                onFocus={(e) => e.currentTarget.style.borderColor = 'var(--color-accent)'}
-                onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border-card)'}
               />
               <button 
+                className="btn btn-primary"
                 onClick={() => {
                   if (nickname.trim()) {
                     localStorage.setItem('wordle_nickname', nickname.trim());
@@ -735,18 +725,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                   }
                 }}
                 style={{
-                  padding: '12px 20px',
-                  backgroundColor: 'var(--color-correct)',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '4px',
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
-                  fontSize: '1rem',
-                  transition: 'opacity 0.2s'
+                  padding: '14px 24px',
+                  fontSize: '1.05rem',
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
-                onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
               >
                 {t.save}
               </button>
@@ -756,71 +737,39 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
       </div>
 
       {/* Oda Kurma Kartları */}
-      <div className="room-create-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+      <div className="room-create-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px' }}>
         <button 
           className="btn room-create-btn"
           style={{ 
-            padding: '24px 16px', 
+            padding: '32px 20px', 
             display: 'flex', 
             flexDirection: 'column', 
             alignItems: 'center', 
-            gap: '12px',
-            background: 'var(--bg-secondary)',
-            border: '2px solid var(--color-absent)',
-            color: 'var(--text-primary)',
-            borderRadius: '4px',
-            boxShadow: 'none',
-            transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'translateY(-4px)';
-            e.currentTarget.style.background = 'var(--color-absent)';
-            e.currentTarget.style.color = '#ffffff';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.background = 'var(--bg-secondary)';
-            e.currentTarget.style.color = 'var(--text-primary)';
+            gap: '16px',
           }}
           onClick={() => handleOpenModal(false)}
           disabled={isCreating}
         >
-          <Lock size={32} />
-          <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{t.privateRoom}</span>
-          <span style={{ fontSize: '0.85rem', opacity: 0.8, fontWeight: 'normal' }}>{t.privateRoomDesc}</span>
+          <Lock size={36} />
+          <span style={{ fontSize: '1.3rem', fontWeight: 'bold' }}>{t.privateRoom}</span>
+          <span style={{ fontSize: '0.9rem', opacity: 0.8, fontWeight: 'normal' }}>{t.privateRoomDesc}</span>
         </button>
         
         <button 
           className="btn room-create-btn"
           style={{ 
-            padding: '24px 16px', 
+            padding: '32px 20px', 
             display: 'flex', 
             flexDirection: 'column', 
             alignItems: 'center', 
-            gap: '12px',
-            background: 'var(--bg-secondary)',
-            border: '2px solid var(--color-correct)',
-            color: 'var(--text-primary)',
-            borderRadius: '4px',
-            boxShadow: 'none',
-            transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'translateY(-4px)';
-            e.currentTarget.style.background = 'var(--color-correct)';
-            e.currentTarget.style.color = '#ffffff';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.background = 'var(--bg-secondary)';
-            e.currentTarget.style.color = 'var(--text-primary)';
+            gap: '16px',
           }}
           onClick={() => handleOpenModal(true)}
           disabled={isCreating}
         >
-          <Globe size={32} />
-          <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{t.publicRoom}</span>
-          <span style={{ fontSize: '0.85rem', opacity: 0.8, fontWeight: 'normal' }}>{t.publicRoomDesc}</span>
+          <Globe size={36} />
+          <span style={{ fontSize: '1.3rem', fontWeight: 'bold' }}>{t.publicRoom}</span>
+          <span style={{ fontSize: '0.9rem', opacity: 0.8, fontWeight: 'normal' }}>{t.publicRoomDesc}</span>
         </button>
       </div>
 

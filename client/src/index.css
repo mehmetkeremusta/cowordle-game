@@ -24,38 +24,37 @@
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --shadow-glow: none;
-  --shadow-card: none;
-  --radius-lg: 4px;
-  --radius-md: 4px;
-  --radius-sm: 4px;
+  --shadow-glow: 0 0 10px rgba(79, 173, 91, 0.4);
+  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
 }
 
 [data-theme='light'] {
-  /* Warm, muted sand/oatmeal aesthetic instead of pure white */
-  --bg-main: #EFECE6; 
-  --bg-card: #F7F5F0;
-  --bg-card-hover: #E8E4DB; 
-  --bg-tile-empty: #F7F5F0;
-  --border-tile: #D4CFC7; 
-  --border-card: #D4CFC7; 
+  --bg-main: #F7F8FA; 
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F8F9FA; 
+  --bg-tile-empty: #FFFFFF;
+  --border-tile: #E2E5E9; 
+  --border-card: #E2E5E9; 
   
-  --bg-primary: #EFECE6;
-  --bg-secondary: #D4CFC7;
-  --border-color: #D4CFC7;
+  --bg-primary: #F7F8FA;
+  --bg-secondary: #EDF8EF; /* Primary Soft */
+  --border-color: #E2E5E9;
 
-  --color-correct: #507D5A; /* Muted sage green */
-  --color-present: #C69C45; /* Muted gold/mustard */
-  --color-absent: #787570; /* Warm dark gray */
+  --color-correct: #4FAD5B; /* Primary Green */
+  --color-present: #E9C84A; /* Yellow Accent */
+  --color-absent: #8792A1; /* Gray for absent */
   
-  --color-accent: #396055; /* Elegant forest green/teal */
-  --color-accent-hover: #2C4A42; 
+  --color-accent: #4FAD5B;
+  --color-accent-hover: #41984D; 
 
-  --text-primary: #2B2927; /* Very dark warm gray/brown */
-  --text-secondary: #5E5A56; 
-  --text-muted: #9E9A95; 
+  --text-primary: #202124; 
+  --text-secondary: #6B7280; 
+  --text-muted: #9AA0A6; 
 
-  --shadow-card: 0 4px 6px -1px rgba(43, 41, 39, 0.05), 0 2px 4px -1px rgba(43, 41, 39, 0.03);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 body.colorblind-mode {
@@ -177,6 +176,8 @@ h1, h2, h3, h4 {
 
 .btn-primary:hover {
   background: var(--color-accent-hover);
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 8px rgba(79, 173, 91, 0.25);
 }
 
 .btn-primary:active {
@@ -191,7 +192,43 @@ h1, h2, h3, h4 {
 
 .btn-secondary:hover {
   background: var(--bg-card-hover);
-  border-color: var(--text-secondary);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* Room Create Cards (Lobby) */
+.room-create-btn {
+  background: var(--bg-card);
+  border: 2px solid var(--border-card);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.room-create-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-accent);
+  background: var(--bg-secondary);
+  box-shadow: 0 6px 12px rgba(79, 173, 91, 0.15);
+}
+
+.room-create-btn svg {
+  color: var(--color-accent);
+}
+
+/* Custom Inputs */
+.custom-input {
+  background-color: var(--bg-main);
+  border: 2px solid var(--border-card);
+  color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+
+.custom-input:focus {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-glow);
+  outline: none;
 }
 
 /* Badges */
