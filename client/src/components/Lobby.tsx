@@ -125,7 +125,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
 
   if (modalState.isOpen) {
     return (
-      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '900px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
         <RoomSettingsModal
           isOpen={modalState.isOpen}
           isPublic={modalState.isPublic}
@@ -155,7 +155,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
   // --- 🌐 AÇIK ODALAR SAYFASI (Dedicated Public Rooms View) ---
   if (viewMode === 'PUBLIC_ROOMS') {
     return (
-      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '900px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
         
         {/* Üst Bar: Geri Dön & Başlık & Yenile */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '12px' }}>
@@ -584,7 +584,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
 
   // --- 🏠 ANA LOBİ EKRANI (Main Lobby View) ---
   return (
-    <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '900px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+    <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
       
       <NicknameModal 
         isOpen={showNickModal}
