@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Play, Edit2, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Play, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
 import { RoomSettingsModal } from './RoomSettingsModal';
+import { NicknameModal } from './NicknameModal';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
@@ -25,6 +26,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
   const [modalState, setModalState] = useState<{ isOpen: boolean; isPublic: boolean }>({ isOpen: false, isPublic: false });
+  const [showNickModal, setShowNickModal] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
   // Filtreleme State'leri
   const [selectedLangFilter, setSelectedLangFilter] = useState<'ALL' | 'TR' | 'EN'>('ALL');
@@ -52,14 +55,17 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
     };
   }, []);
 
-  const handleOpenModal = (isPublic: boolean) => {
-    if (!nickname.trim()) {
-      setError(t.errNoNick);
-      return;
+  const requireNickname = (action: () => void) => {
+    if (isNickSet && nickname.trim()) {
+      action();
+    } else {
+      setPendingAction(() => action);
+      setShowNickModal(true);
     }
+  };
+
+  const handleOpenModal = (isPublic: boolean) => {
     setError('');
-    localStorage.setItem('wordle_nickname', nickname.trim());
-    setIsNickSet(true);
     setModalState({ isOpen: true, isPublic });
   };
 
@@ -88,10 +94,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
   };
 
   const handleJoinRoom = (roomId: string) => {
-    if (!nickname.trim()) {
-      setError(t.errNoNick);
-      return;
-    }
     if (!roomId.trim()) {
       setError(t.errInvalidCode);
       return;
@@ -111,8 +113,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
         }
       }
 
-      localStorage.setItem('wordle_nickname', nickname.trim());
-      setIsNickSet(true);
       socket.emit('join_room', { roomId, nickname: nickname.trim() }, (response: any) => {
         if (response.success) {
           onJoinRoom(response.room, response.player);
@@ -200,70 +200,23 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
           </div>
         )}
 
-        {/* Takma Ad Hatırlatıcı / Seçici */}
-        <div style={{ marginBottom: '16px' }}>
-          {isNickSet ? (
-            <div className="nickname-display-box" style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '10px', 
-              backgroundColor: 'var(--bg-tile-empty)', 
-              padding: '8px 16px', 
-              borderRadius: '4px',
-              fontSize: '0.95rem'
-            }}>
-              <Avatar size={24} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
-              <span className="nickname-text" style={{ fontWeight: 'bold' }}>{nickname}</span>
-              <button 
-                onClick={() => setIsNickSet(false)}
-                title={t.change}
-                style={{ background: 'none', border: 'none', color: 'var(--color-accent)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', fontWeight: 'bold', padding: '2px 4px' }}
-              >
-                <Edit2 size={13} />
-                {t.change}
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', alignItems: 'center' }}>
-              <input 
-                type="text" 
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && nickname.trim()) {
-                    localStorage.setItem('wordle_nickname', nickname.trim());
-                    setIsNickSet(true);
-                    setError('');
-                  }
-                }}
-                placeholder={t.nicknamePlaceholder}
-                maxLength={15}
-                className="custom-input"
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '1rem',
-                  textAlign: 'center',
-                }}
-              />
-              <button 
-                className="btn btn-primary"
-                style={{ padding: '10px 16px', fontSize: '0.9rem' }}
-                onClick={() => {
-                  if (nickname.trim()) {
-                    localStorage.setItem('wordle_nickname', nickname.trim());
-                    setIsNickSet(true);
-                    setError('');
-                  } else {
-                    setError(t.errNoNick);
-                  }
-                }}
-              >
-                Tamam
-              </button>
-            </div>
-          )}
-        </div>
+        {/* Sadece Nickname modalı açık odalarda da gerekecek, ViewMode içinde de state'i paylaşacağız */}
+        <NicknameModal 
+          isOpen={showNickModal}
+          uiLanguage={uiLanguage}
+          initialNickname={nickname}
+          onClose={() => setShowNickModal(false)}
+          onSave={(newNick) => {
+            setNickname(newNick);
+            setIsNickSet(true);
+            localStorage.setItem('wordle_nickname', newNick);
+            setShowNickModal(false);
+            if (pendingAction) {
+              pendingAction();
+              setPendingAction(null);
+            }
+          }}
+        />
 
         {/* 🔍 Filtreleme Kartı (Dil & Süre Üstte, Seçenekler Altta) */}
         <div style={{
@@ -461,7 +414,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
               <button
                 className="btn btn-primary"
                 style={{ padding: '10px 20px', display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}
-                onClick={() => handleOpenModal(true)}
+                onClick={() => requireNickname(() => handleOpenModal(true))}
                 disabled={isCreating}
               >
                 <Globe size={18} />
@@ -575,7 +528,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
                   <button 
                     className="btn btn-primary"
                     style={{ padding: '10px 20px', fontSize: '0.95rem', fontWeight: 'bold' }}
-                    onClick={() => handleJoinRoom(room.id)}
+                    onClick={() => requireNickname(() => handleJoinRoom(room.id))}
                     disabled={room.playersCount >= 8}
                   >
                     {room.playersCount >= 8 ? 'Dolu' : t.join}
@@ -618,7 +571,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             <button 
               className="btn btn-primary"
               style={{ padding: '12px 24px', fontSize: '1rem' }}
-              onClick={() => handleJoinRoom(joinCode)}
+              onClick={() => requireNickname(() => handleJoinRoom(joinCode))}
             >
               {t.join}
             </button>
@@ -632,109 +585,66 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
   // --- 🏠 ANA LOBİ EKRANI (Main Lobby View) ---
   return (
     <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '900px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
-      <h2 style={{ fontSize: '2rem', marginBottom: '8px' }}>{t.lobbyTitle}</h2>
-      <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
-        {t.lobbySubtitle}
-      </p>
+      
+      <NicknameModal 
+        isOpen={showNickModal}
+        uiLanguage={uiLanguage}
+        initialNickname={nickname}
+        onClose={() => setShowNickModal(false)}
+        onSave={(newNick) => {
+          setNickname(newNick);
+          setIsNickSet(true);
+          localStorage.setItem('wordle_nickname', newNick);
+          setShowNickModal(false);
+          if (pendingAction) {
+            pendingAction();
+            setPendingAction(null);
+          }
+        }}
+      />
 
-      {error && (
-        <div style={{ backgroundColor: 'var(--color-absent)', color: '#fff', padding: '12px', borderRadius: '4px', marginBottom: '24px' }}>
-          {error}
+      {/* Sağ Üst Kullanıcı Profili (Sadece Nickset ise Göster) */}
+      {isNickSet && (
+        <div style={{
+          position: 'absolute',
+          top: '20px',
+          right: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '6px 12px',
+          backgroundColor: 'var(--bg-tile-empty)',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--border-card)',
+          cursor: 'pointer',
+          transition: 'all 0.2s ease'
+        }}
+        onClick={() => setShowNickModal(true)}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.borderColor = 'var(--color-accent)';
+          e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.borderColor = 'var(--border-card)';
+          e.currentTarget.style.backgroundColor = 'var(--bg-tile-empty)';
+        }}
+        title="Takma adı değiştir"
+        >
+          <Avatar size={24} name={nickname} variant="beam" colors={PALETTE} />
+          <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: 'var(--text-primary)' }}>{nickname}</span>
         </div>
       )}
 
-      <div style={{ marginBottom: '32px' }}>
-        {isNickSet ? (
-          <div className="nickname-display-box" style={{ 
-            display: 'inline-flex', 
-            alignItems: 'center', 
-            gap: '12px', 
-            backgroundColor: 'var(--bg-tile-empty)', 
-            padding: '12px 24px', 
-            borderRadius: '4px',
-            margin: '0 auto',
-            maxWidth: '100%'
-          }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-              <Avatar size={32} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
-            </div>
-            <span className="nickname-text" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{nickname}</span>
-            <button 
-              onClick={() => setIsNickSet(false)}
-              title={t.change}
-              style={{ 
-                background: 'none', 
-                border: 'none', 
-                color: 'var(--color-accent)', 
-                cursor: 'pointer', 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '4px', 
-                fontSize: '0.9rem', 
-                fontWeight: 'bold', 
-                padding: '4px 8px', 
-                opacity: 0.8, 
-                transition: 'opacity 0.2s', 
-                flexShrink: 0 
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
-              onMouseLeave={(e) => e.currentTarget.style.opacity = '0.8'}
-            >
-              <Edit2 size={16} />
-              {t.change}
-            </button>
-          </div>
-        ) : (
-          <div style={{ textAlign: 'center', backgroundColor: 'var(--bg-secondary)', padding: '24px', borderRadius: '4px', border: '1px solid var(--border-card)', maxWidth: '500px', margin: '0 auto' }}>
-            <h3 style={{ marginBottom: '16px', fontSize: '1.2rem', color: 'var(--text-primary)' }}>{t.enterNicknamePrompt}</h3>
-            <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-              <Avatar size={64} name={nickname || t.playerPrefix} variant="beam" colors={PALETTE} />
-            </div>
-            
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-              <input 
-                type="text" 
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && nickname.trim()) {
-                    localStorage.setItem('wordle_nickname', nickname.trim());
-                    setIsNickSet(true);
-                    setError('');
-                  }
-                }}
-                placeholder={t.nicknamePlaceholder}
-                maxLength={15}
-                className="custom-input"
-                style={{
-                  flex: 1,
-                  padding: '14px 20px',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '1.15rem',
-                  textAlign: 'center',
-                  fontWeight: 'bold',
-                }}
-              />
-              <button 
-                className="btn btn-primary"
-                onClick={() => {
-                  if (nickname.trim()) {
-                    localStorage.setItem('wordle_nickname', nickname.trim());
-                    setIsNickSet(true);
-                    setError('');
-                  }
-                }}
-                style={{
-                  padding: '14px 24px',
-                  fontSize: '1.05rem',
-                }}
-              >
-                {t.save}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      <h2 style={{ fontSize: '2rem', marginBottom: '8px', marginTop: '16px' }}>CoWordle</h2>
+      <p style={{ color: 'var(--text-secondary)', marginBottom: '32px', fontSize: '1.05rem' }}>
+        {uiLanguage === 'TR' ? "Arkadaşlarınla oyna veya Günün Kelimesi'ni çöz." : "Play with friends or solve the Daily Word."}
+      </p>
+
+      {error && (
+        <div style={{ backgroundColor: '#EF4444', color: '#fff', padding: '12px', borderRadius: '8px', marginBottom: '24px', fontWeight: 'bold' }}>
+          {error}
+        </div>
+      )}
 
       {/* Oda Kurma Kartları */}
       <div className="room-create-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px' }}>
@@ -747,7 +657,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             alignItems: 'center', 
             gap: '16px',
           }}
-          onClick={() => handleOpenModal(false)}
+          onClick={() => requireNickname(() => handleOpenModal(false))}
           disabled={isCreating}
         >
           <Lock size={36} />
@@ -764,7 +674,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             alignItems: 'center', 
             gap: '16px',
           }}
-          onClick={() => handleOpenModal(true)}
+          onClick={() => requireNickname(() => handleOpenModal(true))}
           disabled={isCreating}
         >
           <Globe size={36} />
@@ -861,21 +771,20 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
             }}
             placeholder={t.joinByCodePlaceholder}
             maxLength={7}
-            style={{
-              flex: 1,
-              padding: '12px 16px',
-              borderRadius: '4px',
-              border: '2px solid var(--border-card)',
-              backgroundColor: 'var(--bg-main)',
-              color: 'var(--text-primary)',
-              fontSize: '1.1rem',
-              outline: 'none',
-              textTransform: 'uppercase'
-            }}
-          />
-          <button 
-            className="btn btn-primary"
-            onClick={() => handleJoinRoom(joinCode)}
+              className="custom-input"
+              style={{
+                flex: 1,
+                padding: '12px 16px',
+                borderRadius: 'var(--radius-md)',
+                fontSize: '1.1rem',
+                textTransform: 'uppercase',
+                textAlign: 'center'
+              }}
+            />
+            <button 
+              className="btn btn-primary"
+              style={{ padding: '12px 24px', fontSize: '1rem' }}
+              onClick={() => requireNickname(() => handleJoinRoom(joinCode))}
           >
             {t.join}
           </button>
