@@ -5,6 +5,10 @@
   --bg-tile-empty: #000000;
   --border-tile: #333333;
   --border-card: #333333;
+  
+  --bg-primary: #000000;
+  --bg-secondary: #1A1A1A;
+  --border-color: #333333;
 
   --color-correct: #16A34A;
   --color-present: #EAB308;
@@ -28,23 +32,29 @@
 }
 
 [data-theme='light'] {
-  --bg-main: #F8FAFC;
+  --bg-main: #F3F4F6; /* Gray 100 */
   --bg-card: #FFFFFF;
-  --bg-card-hover: #F1F5F9;
+  --bg-card-hover: #F9FAFB; /* Gray 50 */
   --bg-tile-empty: #FFFFFF;
-  --border-tile: #CBD5E1;
-  --border-card: #E2E8F0;
-
-  --color-correct: #16A34A;
-  --color-present: #EAB308;
-  --color-absent: #94A3B8;
+  --border-tile: #D1D5DB; /* Gray 300 */
+  --border-card: #E5E7EB; /* Gray 200 */
   
-  --color-accent: #0F172A;
-  --color-accent-hover: #334155;
+  --bg-primary: #F3F4F6;
+  --bg-secondary: #E5E7EB;
+  --border-color: #E5E7EB;
 
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #94A3B8;
+  --color-correct: #10B981; /* Emerald 500 */
+  --color-present: #F59E0B; /* Amber 500 */
+  --color-absent: #6B7280; /* Gray 500 */
+  
+  --color-accent: #4F46E5; /* Indigo 600 for a fresh, distinct look */
+  --color-accent-hover: #4338CA; /* Indigo 700 */
+
+  --text-primary: #111827; /* Gray 900 */
+  --text-secondary: #4B5563; /* Gray 600 */
+  --text-muted: #9CA3AF; /* Gray 400 */
+
+  --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
 }
 
 body.colorblind-mode {
