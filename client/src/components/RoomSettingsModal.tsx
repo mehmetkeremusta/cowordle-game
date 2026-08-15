@@ -29,7 +29,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [playStyle, setPlayStyle] = useState<'CLASSIC' | 'STRICT' | 'HARDCORE'>('CLASSIC');
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
-  const [chatEnabled, setChatEnabled] = useState<boolean>(false);
+  const chatEnabled = false;
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   if (!isOpen) return null;
