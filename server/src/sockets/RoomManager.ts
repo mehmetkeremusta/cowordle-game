@@ -770,13 +770,16 @@ export class RoomManager {
           for (const team of Object.values(room.teams)) {
             if (team.players.length > 0) {
               let teamTotalScore = 0;
+              let teamTotalRoundScore = 0;
               for (const pId of team.players) {
                 const player = room.players.get(pId);
                 if (player) {
                   teamTotalScore += player.score;
+                  teamTotalRoundScore += player.roundScore;
                 }
               }
               team.score = Math.round(teamTotalScore / team.players.length);
+              team.roundScore = Math.round(teamTotalRoundScore / team.players.length);
             }
           }
         }

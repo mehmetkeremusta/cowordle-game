@@ -109,34 +109,49 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   const third = sortedPlayers[2];
 
   useEffect(() => {
-    // Şampiyonluk konfeti patlaması ve zafer sesi
-    playWinSound();
-
-    const end = Date.now() + 2.5 * 1000;
-    const colors = ['#FACC15', '#60A5FA', '#34D399', '#F43F5E', '#A78BFA'];
-
-    const frame = () => {
-      confetti({
-        particleCount: 4,
-        angle: 60,
-        spread: 55,
-        origin: { x: 0 },
-        colors
-      });
-      confetti({
-        particleCount: 4,
-        angle: 120,
-        spread: 55,
-        origin: { x: 1 },
-        colors
-      });
-
-      if (Date.now() < end) {
-        requestAnimationFrame(frame);
+    let isWinner = false;
+    
+    if (isTeamPlay && teams) {
+      const winningTeamId = sortedTeams[0]?.[0];
+      if (winningTeamId && teams[winningTeamId]?.players.includes(currentPlayerId)) {
+        isWinner = true;
       }
-    };
-    frame();
-  }, []);
+    } else {
+      if (sortedPlayers[0]?.id === currentPlayerId) {
+        isWinner = true;
+      }
+    }
+
+    if (isWinner) {
+      // Şampiyonluk konfeti patlaması ve zafer sesi
+      playWinSound();
+
+      const end = Date.now() + 2.5 * 1000;
+      const colors = ['#FACC15', '#60A5FA', '#34D399', '#F43F5E', '#A78BFA'];
+
+      const frame = () => {
+        confetti({
+          particleCount: 4,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0 },
+          colors
+        });
+        confetti({
+          particleCount: 4,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1 },
+          colors
+        });
+
+        if (Date.now() < end) {
+          requestAnimationFrame(frame);
+        }
+      };
+      frame();
+    }
+  }, [currentPlayerId, isTeamPlay, sortedPlayers, sortedTeams, teams]);
 
   const handleShare = () => {
     const me = players.find(p => p.id === currentPlayerId);

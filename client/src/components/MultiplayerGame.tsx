@@ -182,7 +182,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
     if (source && source.guessedWords) {
       const serverGuesses = source.guessedWords.filter(Boolean);
-      if (serverGuesses.length > guesses.length) {
+      if (JSON.stringify(serverGuesses) !== JSON.stringify(guesses)) {
         setGuesses(serverGuesses);
         const serverColors = (source.board || source.matrix || []).slice(0, serverGuesses.length);
         setGuessesColors(serverColors);
@@ -219,6 +219,13 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     const maxGuesses = room.maxGuesses || 6;
     if (currentPl?.hasSolved || currentPl?.attemptsCount >= maxGuesses || currentPl?.isEliminated) {
       return;
+    }
+
+    if (room.gameMode === 'RELAY_RACE' && room.teams && currentPl?.team) {
+      const teamState = room.teams[currentPl.team];
+      if (teamState.currentTurnPlayerId !== player.id) {
+        return; // Sizin sıranız değil
+      }
     }
 
     if (key === 'Enter') {
@@ -442,6 +449,13 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               {room.gameMode === 'RELAY_RACE' && <span>Bayrak Yarışı (Tur: {room.currentRound}/5)</span>}
               {(!room.gameMode || room.gameMode === 'CLASSIC') && <span>{t.round} {room.currentRound}/5</span>}
               
+              {room.difficulty === 'HARDCORE' && (
+                <span className="badge badge-danger" style={{ fontSize: '0.75rem', padding: '2px 6px' }}>Hardcore</span>
+              )}
+              {room.difficulty !== 'HARDCORE' && room.isHardMode && (
+                <span className="badge badge-warning" style={{ fontSize: '0.75rem', padding: '2px 6px' }}>Katı Mod</span>
+              )}
+
               {room.gameMode === 'RELAY_RACE' && room.teams && currentPlayer?.team && (
                 <span style={{ 
                   backgroundColor: room.teams[currentPlayer.team].currentTurnPlayerId === player.id ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255, 255, 255, 0.1)',
