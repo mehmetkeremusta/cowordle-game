@@ -32,29 +32,30 @@
 }
 
 [data-theme='light'] {
-  --bg-main: #F3F4F6; /* Gray 100 */
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #F9FAFB; /* Gray 50 */
-  --bg-tile-empty: #FFFFFF;
-  --border-tile: #D1D5DB; /* Gray 300 */
-  --border-card: #E5E7EB; /* Gray 200 */
+  /* Warm, muted sand/oatmeal aesthetic instead of pure white */
+  --bg-main: #EFECE6; 
+  --bg-card: #F7F5F0;
+  --bg-card-hover: #E8E4DB; 
+  --bg-tile-empty: #F7F5F0;
+  --border-tile: #D4CFC7; 
+  --border-card: #D4CFC7; 
   
-  --bg-primary: #F3F4F6;
-  --bg-secondary: #E5E7EB;
-  --border-color: #E5E7EB;
+  --bg-primary: #EFECE6;
+  --bg-secondary: #D4CFC7;
+  --border-color: #D4CFC7;
 
-  --color-correct: #10B981; /* Emerald 500 */
-  --color-present: #F59E0B; /* Amber 500 */
-  --color-absent: #6B7280; /* Gray 500 */
+  --color-correct: #507D5A; /* Muted sage green */
+  --color-present: #C69C45; /* Muted gold/mustard */
+  --color-absent: #787570; /* Warm dark gray */
   
-  --color-accent: #4F46E5; /* Indigo 600 for a fresh, distinct look */
-  --color-accent-hover: #4338CA; /* Indigo 700 */
+  --color-accent: #396055; /* Elegant forest green/teal */
+  --color-accent-hover: #2C4A42; 
 
-  --text-primary: #111827; /* Gray 900 */
-  --text-secondary: #4B5563; /* Gray 600 */
-  --text-muted: #9CA3AF; /* Gray 400 */
+  --text-primary: #2B2927; /* Very dark warm gray/brown */
+  --text-secondary: #5E5A56; 
+  --text-muted: #9E9A95; 
 
-  --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --shadow-card: 0 4px 6px -1px rgba(43, 41, 39, 0.05), 0 2px 4px -1px rgba(43, 41, 39, 0.03);
 }
 
 body.colorblind-mode {
