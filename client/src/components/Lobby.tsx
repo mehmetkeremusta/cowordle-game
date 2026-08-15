@@ -670,45 +670,32 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       )}
 
       {/* Günün Kelimesi Kartı */}
-      <div style={{ 
-        marginBottom: '24px',
-        backgroundColor: 'var(--color-primary)',
-        color: '#fff',
-        borderRadius: 'var(--radius-lg)',
-        padding: '24px',
-        textAlign: 'center',
-        position: 'relative',
-        overflow: 'hidden',
-        boxShadow: '0 10px 25px -5px rgba(79, 173, 91, 0.4)'
-      }}>
-        <div style={{ 
-          position: 'absolute', top: '-20%', right: '-10%', width: '150px', height: '150px', 
-          backgroundColor: '#fff', opacity: 0.1, borderRadius: '50%', transform: 'scale(1.5)' 
-        }} />
-        <h3 style={{ fontSize: '1.6rem', margin: '0 0 8px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-          <Timer size={28} />
-          {uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'}
-        </h3>
-        <p style={{ margin: '0 0 20px 0', fontSize: '1rem', opacity: 0.9 }}>
+      <button 
+        className="btn room-create-btn"
+        style={{ 
+          width: '100%',
+          marginBottom: '24px',
+          padding: '24px 20px', 
+          display: 'flex', 
+          flexDirection: 'column', 
+          alignItems: 'center', 
+          gap: '12px',
+        }}
+        onClick={() => requireNickname(() => handleCreateDailyRoom())}
+        disabled={isCreating}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <Timer size={32} />
+          <span style={{ fontSize: '1.4rem', fontWeight: 'bold' }}>
+            {uiLanguage === 'TR' ? 'Günün Kelimesi (Co-op)' : 'Daily Word (Co-op)'}
+          </span>
+        </div>
+        <span style={{ fontSize: '0.95rem', opacity: 0.8, fontWeight: 'normal' }}>
           {uiLanguage === 'TR' 
             ? 'Bugünün özel kelimesini arkadaşınla yarışarak çöz!' 
             : 'Compete with a friend to solve today\'s special word!'}
-        </p>
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <button 
-            className="btn"
-            style={{ 
-              backgroundColor: '#fff', color: 'var(--color-primary)', padding: '12px 24px', 
-              fontSize: '1rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px'
-            }}
-            onClick={() => requireNickname(() => handleCreateDailyRoom())}
-            disabled={isCreating}
-          >
-            <Users size={20} />
-            {uiLanguage === 'TR' ? 'Oda Kur & Kod Gönder' : 'Create Room'}
-          </button>
-        </div>
-      </div>
+        </span>
+      </button>
 
       {/* Oda Kurma Kartları */}
       <div className="room-create-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px' }}>
