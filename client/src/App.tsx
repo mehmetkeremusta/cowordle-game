@@ -124,10 +124,6 @@ export const App: React.FC = () => {
     setViewMode('ROOM_LOBBY');
   };
 
-  const handlePlaySinglePlayer = () => {
-    setViewMode('GAME_SINGLE');
-  };
-
   const handleLeaveRoom = () => {
     setCurrentRoom(null);
     setCurrentPlayer(null);
@@ -215,7 +211,7 @@ export const App: React.FC = () => {
         {viewMode === 'LOBBY' && (
           <Lobby 
             onJoinRoom={handleJoinRoom} 
-            onPlaySinglePlayer={handlePlaySinglePlayer}
+            
             uiLanguage={uiLanguage}
           />
         )}

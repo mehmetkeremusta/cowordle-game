@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Play, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
 import { RoomSettingsModal } from './RoomSettingsModal';
@@ -10,11 +10,10 @@ const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4
 
 interface LobbyProps {
   onJoinRoom: (room: any, player: any) => void;
-  onPlaySinglePlayer: () => void;
   uiLanguage: Language;
 }
 
-export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, uiLanguage }) => {
+export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const t = translations[uiLanguage];
 
   const [viewMode, setViewMode] = useState<'MAIN' | 'PUBLIC_ROOMS'>('MAIN');
@@ -86,6 +85,30 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
       setIsCreating(false);
       if (response.success) {
         setModalState({ isOpen: false, isPublic: false });
+        onJoinRoom(response.room, response.player);
+      } else {
+        setError(response.error || t.errCreateFailed);
+      }
+    });
+  };
+
+  const handleCreateDailyRoom = () => {
+    setIsCreating(true);
+    socket.emit('create_room', { 
+      nickname: nickname.trim(), 
+      isPublic: false, 
+      language: uiLanguage, 
+      roundDuration: 150, // Biraz daha uzun süre verelim
+      maxGuesses: 6,
+      isHardMode: false,
+      gameMode: 'CLASSIC',
+      isTeamPlay: false,
+      difficulty: 'NORMAL',
+      chatEnabled: true,
+      isDaily: true
+    }, (response: any) => {
+      setIsCreating(false);
+      if (response.success) {
         onJoinRoom(response.room, response.player);
       } else {
         setError(response.error || t.errCreateFailed);
@@ -646,6 +669,47 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
         </div>
       )}
 
+      {/* Günün Kelimesi Kartı */}
+      <div style={{ 
+        marginBottom: '24px',
+        backgroundColor: 'var(--color-primary)',
+        color: '#fff',
+        borderRadius: 'var(--radius-lg)',
+        padding: '24px',
+        textAlign: 'center',
+        position: 'relative',
+        overflow: 'hidden',
+        boxShadow: '0 10px 25px -5px rgba(79, 173, 91, 0.4)'
+      }}>
+        <div style={{ 
+          position: 'absolute', top: '-20%', right: '-10%', width: '150px', height: '150px', 
+          backgroundColor: '#fff', opacity: 0.1, borderRadius: '50%', transform: 'scale(1.5)' 
+        }} />
+        <h3 style={{ fontSize: '1.6rem', margin: '0 0 8px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          <Timer size={28} />
+          {uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'}
+        </h3>
+        <p style={{ margin: '0 0 20px 0', fontSize: '1rem', opacity: 0.9 }}>
+          {uiLanguage === 'TR' 
+            ? 'Bugünün özel kelimesini arkadaşınla yarışarak çöz!' 
+            : 'Compete with a friend to solve today\'s special word!'}
+        </p>
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+          <button 
+            className="btn"
+            style={{ 
+              backgroundColor: '#fff', color: 'var(--color-primary)', padding: '12px 24px', 
+              fontSize: '1rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px'
+            }}
+            onClick={() => requireNickname(() => handleCreateDailyRoom())}
+            disabled={isCreating}
+          >
+            <Users size={20} />
+            {uiLanguage === 'TR' ? 'Oda Kur & Kod Gönder' : 'Create Room'}
+          </button>
+        </div>
+      </div>
+
       {/* Oda Kurma Kartları */}
       <div className="room-create-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px' }}>
         <button 
@@ -790,17 +854,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, onPlaySinglePlayer, ui
           </button>
         </div>
       </div>
-
-      <hr style={{ borderTop: '1px solid var(--border-card)', borderBottom: 'none', margin: '32px 0' }} />
-
-      <button 
-        className="btn btn-secondary"
-        style={{ width: '100%', padding: '16px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}
-        onClick={onPlaySinglePlayer}
-      >
-        <Play size={20} />
-        <span>{t.playSingle}</span>
-      </button>
     </div>
   );
 };

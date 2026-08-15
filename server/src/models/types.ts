@@ -54,6 +54,8 @@ export interface Room {
   difficulty?: 'NORMAL' | 'HARDCORE';
   isTeamPlay?: boolean;    // Klasik modda takımlı oyun seçeneği
   gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
+  isDaily?: boolean;       // Günün kelimesi odası mı?
+  chatEnabled?: boolean;   // Sohbet aktif mi?
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;    // 1-5
   targetWord: string;      

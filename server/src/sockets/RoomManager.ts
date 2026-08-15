@@ -25,10 +25,10 @@ export class RoomManager {
     this.io = io;
   }
 
-  private generateRoomId(): string {
+  private generateRoomId(prefix: string = 'WDL-'): string {
     let id;
     do {
-      id = 'WDL-' + Math.floor(100 + Math.random() * 900);
+      id = prefix + Math.floor(100 + Math.random() * 900);
     } while (this.rooms.has(id));
     return id;
   }
@@ -44,9 +44,10 @@ export class RoomManager {
     gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' = 'CLASSIC', 
     isTeamPlay: boolean = false,
     difficulty: 'NORMAL' | 'HARDCORE' = 'NORMAL',
-    chatEnabled: boolean = true
+    chatEnabled: boolean = true,
+    isDaily: boolean = false
   ): { room: Room, player: Player } {
-    const roomId = this.generateRoomId();
+    const roomId = this.generateRoomId(isDaily ? 'WRD-' : 'WDL-');
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
     const validDuration = [60, 90, 120, 150].includes(roundDuration) ? roundDuration : 90;
@@ -86,7 +87,8 @@ export class RoomManager {
       gameMode,
       isTeamPlay,
       chatEnabled,
-      totalRounds: gameMode === 'WORD_RUSH' ? 1 : 5,
+      isDaily,
+      totalRounds: isDaily ? 1 : (gameMode === 'WORD_RUSH' ? 1 : 5),
       players: new Map([[socketId, host]]),
       availableColors,
       lastActivity: Date.now(),
@@ -279,7 +281,10 @@ export class RoomManager {
       } else {
         room.currentRound += 1;
       }
-      room.targetWord = this.dictionaryEngine.getRandomTargetWord(room.language);
+      room.targetWord = room.isDaily 
+        ? this.dictionaryEngine.getDailyWord(room.language) 
+        : this.dictionaryEngine.getRandomTargetWord(room.language);
+      
       if (!room.targetWords) room.targetWords = [];
       room.targetWords.push(room.targetWord);
       room.timeRemaining = room.roundDuration || 90;
@@ -886,7 +891,6 @@ export class RoomManager {
       roundDuration: room.roundDuration || 90,
       timeRemaining: room.timeRemaining,
       maxGuesses: room.maxGuesses,
-      difficulty: room.difficulty,
       targetWord: revealTargetWord ? room.targetWord : '',
       targetWords: room.status === 'GAME_OVER' ? room.targetWords : undefined,
       availableColors: room.availableColors,
