@@ -27,6 +27,13 @@
   --radius-sm: 4px;
 }
 
+body.colorblind-mode {
+  --color-correct: #F5793A; /* High contrast orange */
+  --color-present: #85C0F9; /* High contrast blue */
+  --color-accent: #F5793A;
+  --color-accent-hover: #D95C1C;
+}
+
 .hardcore-mode {
   --color-absent: #A53737;
 }
@@ -42,7 +49,7 @@ body {
   background-color: var(--bg-main);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
@@ -53,7 +60,7 @@ body {
 #root {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
 }
 

@@ -2,6 +2,9 @@ export type Language = 'TR' | 'EN';
 
 export const translations = {
   TR: {
+    howToPlay: 'Nasıl Oynanır?',
+    statistics: 'İstatistikler',
+    copiedToClipboard: 'Panoya kopyalandı!',
     headerSubtitle: 'Canlı Çok Oyunculu & Günün Kelimesi',
     connected: 'Bağlandı',
     disconnected: 'Bağlantı Kesildi',
@@ -126,6 +129,9 @@ export const translations = {
     survivalChampionDesc: 'Zamana karşı en uzun süre dayanan oyuncu şampiyon oldu!'
   },
   EN: {
+    howToPlay: 'How to Play?',
+    statistics: 'Statistics',
+    copiedToClipboard: 'Copied to clipboard!',
     headerSubtitle: 'Live Multiplayer & Daily Word',
     connected: 'Connected',
     disconnected: 'Disconnected',

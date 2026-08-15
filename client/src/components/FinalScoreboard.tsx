@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
-import { Trophy, Crown, Medal, Play, LogOut, Sparkles } from 'lucide-react';
+import { Trophy, Crown, Medal, Play, LogOut, Sparkles, Share2 } from 'lucide-react';
 import { Player } from '../types';
 import { translations, Language } from '../utils/translations';
 import { playWinSound } from '../services/audio';
 import confetti from 'canvas-confetti';
+import toast from 'react-hot-toast';
 
 interface FinalScoreboardProps {
   players: Player[];
@@ -136,6 +137,42 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
     };
     frame();
   }, []);
+
+  const handleShare = () => {
+    const me = players.find(p => p.id === currentPlayerId);
+    if (!me) return;
+    
+    let rank = 1;
+    if (isTeamPlay && teams) {
+      const myTeam = Object.entries(teams).find(([_, data]: any) => data.players.includes(me.id));
+      if (myTeam) {
+        rank = sortedTeams.findIndex(([id]) => id === myTeam[0]) + 1;
+      }
+    } else {
+      rank = sortedPlayers.findIndex(p => p.id === me.id) + 1;
+    }
+
+    const title = `Cowordle (${t[gameMode as keyof typeof t] || gameMode})\n`;
+    const scoreStr = gameMode === 'SURVIVAL' 
+      ? (!me.isEliminated ? '🏆 Hayatta Kaldım!' : `💀 Elendim.`)
+      : `🏆 ${rank}. oldum! Puan: ${me.score || 0}`;
+
+    const textToShare = title + scoreStr;
+
+    if (navigator.share) {
+      navigator.share({ title: 'Cowordle', text: textToShare }).catch(() => copyToClipboard(textToShare));
+    } else {
+      copyToClipboard(textToShare);
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      toast.success(t.copiedToClipboard || 'Sonuç panoya kopyalandı!');
+    }).catch(() => {
+      toast.error('Kopyalama başarısız oldu.');
+    });
+  };
 
   return (
     <div className="final-scoreboard-container" style={{ width: '100%', maxWidth: '620px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.5s ease-out' }}>
@@ -399,6 +436,23 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         >
           <LogOut size={18} />
           <span>{t.leaveMatch}</span>
+        </button>
+
+        <button
+          className="btn btn-secondary"
+          onClick={handleShare}
+          style={{
+            padding: '14px',
+            fontSize: '1rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            borderRadius: '4px',
+          }}
+        >
+          <Share2 size={18} />
+          <span>Paylaş</span>
         </button>
       </div>
 

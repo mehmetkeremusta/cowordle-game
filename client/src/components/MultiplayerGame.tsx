@@ -11,6 +11,7 @@ import { LogOut, Timer, Flame, Play, Users } from 'lucide-react';
 import { playPopSound, playShakeSound, playWinSound, playFlipSound, playTickSound } from '../services/audio';
 import { TileColor } from '../types';
 import { translations, Language } from '../utils/translations';
+import toast from 'react-hot-toast';
 import { ChatBox } from './ChatBox';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
@@ -199,13 +200,13 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
   const handleStartGame = () => {
     if (room.gameMode === 'SURVIVAL' && Object.keys(room.players || {}).length < 2) {
-      alert('Hayatta Kalma modunu başlatmak için en az 2 oyuncu olmalıdır.');
+      toast.error('Hayatta Kalma modunu başlatmak için en az 2 oyuncu olmalıdır.');
       return;
     }
     
     socket.emit('start_game', room.id, (res: { success: boolean; error?: string }) => {
       if (!res.success && res.error) {
-        alert(res.error);
+        toast.error(res.error);
       }
     });
   };

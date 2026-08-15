@@ -8,7 +8,10 @@ import { SinglePlayerGame } from './components/SinglePlayerGame';
 import { toggleMute, getMuted } from './services/audio';
 import { translations, Language } from './utils/translations';
 import { SettingsModal } from './components/SettingsModal';
-import { Settings } from 'lucide-react';
+import { StatsModal } from './components/StatsModal';
+import { TutorialModal } from './components/TutorialModal';
+import { Settings, BarChart3, HelpCircle } from 'lucide-react';
+import { Toaster } from 'react-hot-toast';
 
 type ViewMode = 'LOBBY' | 'ROOM_LOBBY' | 'GAME_SINGLE' | 'GAME_MULTI';
 
@@ -22,6 +25,18 @@ export const App: React.FC = () => {
   const [currentPlayer, setCurrentPlayer] = useState<any>(null);
   
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isStatsOpen, setIsStatsOpen] = useState(false);
+  const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+  const [isColorblind, setIsColorblind] = useState<boolean>(() => localStorage.getItem('wordle_colorblind') === 'true');
+
+  useEffect(() => {
+    if (isColorblind) {
+      document.body.classList.add('colorblind-mode');
+    } else {
+      document.body.classList.remove('colorblind-mode');
+    }
+    localStorage.setItem('wordle_colorblind', String(isColorblind));
+  }, [isColorblind]);
 
   const [uiLanguage, setUiLanguage] = useState<Language>(() => (localStorage.getItem('wordle_language') as Language) || 'TR');
   
@@ -108,7 +123,8 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', padding: '24px 16px' }}>
+    <div className="app-container" style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', padding: '24px 16px' }}>
+      <Toaster position="top-center" toastOptions={{ style: { background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-card)' } }} />
       {/* Header Bar */}
       <header className="app-header" style={{
         display: 'flex',
@@ -147,6 +163,12 @@ export const App: React.FC = () => {
         </div>
 
         <div className="header-badges-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <button onClick={() => setIsTutorialOpen(true)} className="btn btn-secondary" style={{ padding: '6px 10px', color: 'var(--text-primary)' }} title={t.howToPlay || 'Nasıl Oynanır'}>
+            <HelpCircle size={18} />
+          </button>
+          <button onClick={() => setIsStatsOpen(true)} className="btn btn-secondary" style={{ padding: '6px 10px', color: 'var(--text-primary)' }} title={t.statistics || 'İstatistikler'}>
+            <BarChart3 size={18} />
+          </button>
           <button onClick={() => setIsSettingsOpen(true)} className="btn btn-secondary" style={{ padding: '6px 10px', color: 'var(--text-primary)' }}>
             <Settings size={18} />
           </button>
@@ -212,6 +234,20 @@ export const App: React.FC = () => {
         setUiLanguage={handleSetUiLanguage}
         isMuted={isMuted}
         toggleMute={handleMuteToggle}
+        isColorblind={isColorblind}
+        setIsColorblind={setIsColorblind}
+      />
+
+      <StatsModal
+        isOpen={isStatsOpen}
+        onClose={() => setIsStatsOpen(false)}
+        uiLanguage={uiLanguage}
+      />
+
+      <TutorialModal
+        isOpen={isTutorialOpen}
+        onClose={() => setIsTutorialOpen(false)}
+        uiLanguage={uiLanguage}
       />
       
       </main>

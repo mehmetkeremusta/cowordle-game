@@ -9,6 +9,8 @@ interface SettingsModalProps {
   setUiLanguage: (lang: Language) => void;
   isMuted: boolean;
   toggleMute: () => void;
+  isColorblind: boolean;
+  setIsColorblind: (val: boolean) => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -17,7 +19,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   uiLanguage,
   setUiLanguage,
   isMuted,
-  toggleMute
+  toggleMute,
+  isColorblind,
+  setIsColorblind
 }) => {
   if (!isOpen) return null;
 
@@ -77,6 +81,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               style={{ width: '80px' }}
             >
               {!isMuted ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
+            </button>
+          </div>
+
+          {/* Colorblind Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--text-primary)', fontWeight: 'bold' }}>
+              <div style={{ display: 'flex', gap: '4px' }}>
+                <span style={{ width: 14, height: 14, backgroundColor: 'var(--color-correct)', borderRadius: 2 }} />
+                <span style={{ width: 14, height: 14, backgroundColor: 'var(--color-present)', borderRadius: 2 }} />
+              </div>
+              {uiLanguage === 'TR' ? 'Renk Körü Modu' : 'Colorblind Mode'}
+            </div>
+            <button 
+              className={`btn ${isColorblind ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setIsColorblind(!isColorblind)}
+              style={{ width: '80px' }}
+            >
+              {isColorblind ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
             </button>
           </div>
 

@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useWordle } from '../hooks/useWordle';
 import { Board } from './Board';
 import { Keyboard } from './Keyboard';
-import { ArrowLeft, Calendar, Sparkles, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Calendar, Sparkles, RotateCcw, Share2 } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
+import { shareResult } from '../utils/share';
+import { updateStatsOnGameEnd } from '../utils/stats';
 
 interface SinglePlayerGameProps {
   onBackToLobby: () => void;
@@ -27,6 +29,12 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onKeyPress]);
+
+  useEffect(() => {
+    if (gameState.isGameOver) {
+      updateStatsOnGameEnd(gameState.isGameWon);
+    }
+  }, [gameState.isGameOver, gameState.isGameWon]);
 
   const today = new Date();
   const dateFormatted = today.toLocaleDateString(language === 'TR' ? 'tr-TR' : 'en-US', {
@@ -183,13 +191,26 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
             {t.dailyWordInfo}
           </p>
 
-          <button 
-            className="btn btn-secondary" 
-            onClick={resetGame}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontSize: '0.9rem' }}
-          >
-            <RotateCcw size={15} /> {t.resetBoardPractice}
-          </button>
+          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+            <button 
+              className="btn btn-primary" 
+              onClick={() => {
+                const colorsMatrix = gameState.guesses.map(g => evaluateGuess(g, gameState.solution));
+                shareResult(colorsMatrix, gameState.guesses.length, MAX_GUESSES, 'Tek Oyunculu', gameState.isGameWon);
+              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontSize: '0.9rem' }}
+            >
+              <Share2 size={16} /> Paylaş
+            </button>
+
+            <button 
+              className="btn btn-secondary" 
+              onClick={resetGame}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontSize: '0.9rem' }}
+            >
+              <RotateCcw size={15} /> {t.resetBoardPractice}
+            </button>
+          </div>
         </div>
       )}
 
