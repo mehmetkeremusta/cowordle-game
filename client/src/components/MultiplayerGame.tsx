@@ -404,17 +404,19 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     <div className={`game-layout ${room.difficulty === 'HARDCORE' ? 'hardcore-mode' : ''}`} style={{ display: 'flex', gap: '32px', width: '100%', maxWidth: '1200px', margin: '0 auto', flexWrap: 'wrap', justifyContent: 'center' }}>
       
       {/* Sol Panel: Liderlik Tablosu */}
-      <div className="panel-left" style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <Leaderboard 
-          players={Object.values(room.players || {})} 
-          roomStatus={room.status} 
-          awardedPlayers={awardedPlayers}
-          language={room.language}
-          gameMode={room.gameMode}
-          isTeamPlay={room.isTeamPlay}
-          teams={room.teams}
-        />
-      </div>
+      {!room.isDaily && (
+        <div className="panel-left" style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <Leaderboard 
+            players={Object.values(room.players || {})} 
+            roomStatus={room.status} 
+            awardedPlayers={awardedPlayers}
+            language={room.language}
+            gameMode={room.gameMode}
+            isTeamPlay={room.isTeamPlay}
+            teams={room.teams}
+          />
+        </div>
+      )}
 
       {/* Merkez Panel: Canlı Oyun Tahtası veya Tur Sonuçları */}
       <div className="panel-center" style={{ flex: '1', minWidth: '320px', maxWidth: '520px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>

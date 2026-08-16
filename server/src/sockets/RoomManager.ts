@@ -890,6 +890,7 @@ export class RoomManager {
       isTeamPlay: room.isTeamPlay,
       chatEnabled: room.chatEnabled,
       gameMode: room.gameMode,
+      isDaily: room.isDaily,
       status: room.status,
       currentRound: room.currentRound,
       roundDuration: room.roundDuration || 90,
