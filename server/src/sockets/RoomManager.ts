@@ -50,7 +50,7 @@ export class RoomManager {
     const roomId = this.generateRoomId(isDaily ? 'WRD-' : 'WDL-');
     const availableColors = [...PALETTE];
     const color = availableColors.splice(Math.floor(Math.random() * availableColors.length), 1)[0];
-    const validDuration = [60, 90, 120, 150].includes(roundDuration) ? roundDuration : 90;
+    const validDuration = isDaily ? 86400 : ([60, 90, 120, 150].includes(roundDuration) ? roundDuration : 90);
 
     const host: Player = {
       id: socketId,
@@ -77,11 +77,11 @@ export class RoomManager {
       language,
       isHardMode,
       difficulty,
-      status: 'LOBBY',
-      currentRound: 0,
-      targetWord: '',
+      status: isDaily ? 'PLAYING' : 'LOBBY',
+      currentRound: isDaily ? 1 : 0,
+      targetWord: isDaily ? this.dictionaryEngine.getDailyWord(language) : '',
       roundDuration: validDuration,
-      roundStartTime: 0,
+      roundStartTime: isDaily ? Date.now() : 0,
       timeRemaining: validDuration,
       maxGuesses,
       gameMode,
@@ -94,6 +94,10 @@ export class RoomManager {
       lastActivity: Date.now(),
     };
 
+    if (isDaily) {
+      room.targetWords = [room.targetWord];
+    }
+
     this.rooms.set(roomId, room);
     return { room, player: host };
   }
@@ -102,7 +106,7 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) return { room: null, player: null, error: 'Oda bulunamadı veya süresi dolmuş.' };
     if (room.players.size >= 8) return { room: null, player: null, error: 'Oda şu anda tam kapasite dolu.' };
-    if (room.status !== 'LOBBY') return { room: null, player: null, error: 'Oyun devam ediyor, şu an katılamazsınız.' };
+    if (!room.isDaily && room.status !== 'LOBBY') return { room: null, player: null, error: 'Oyun devam ediyor, şu an katılamazsınız.' };
 
     // Prevent duplicate nicknames
     for (const p of room.players.values()) {

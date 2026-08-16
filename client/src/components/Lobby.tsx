@@ -55,7 +55,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   }, []);
 
   const requireNickname = (action: () => void) => {
-    if (isNickSet && nickname.trim()) {
+    const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
+    if (isNickSet && currentNickname.trim()) {
       action();
     } else {
       setPendingAction(() => action);
@@ -70,8 +71,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
 
   const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE'; chatEnabled: boolean }) => {
     setIsCreating(true);
+    const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
     socket.emit('create_room', { 
-      nickname: nickname.trim(), 
+      nickname: currentNickname.trim(), 
       isPublic: settings.isPublic, 
       language: settings.language, 
       roundDuration: settings.roundDuration,
@@ -94,8 +96,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
 
   const handleCreateDailyRoom = () => {
     setIsCreating(true);
+    const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
     socket.emit('create_room', { 
-      nickname: nickname.trim(), 
+      nickname: currentNickname.trim(), 
       isPublic: false, 
       language: uiLanguage, 
       roundDuration: 86400, // Süresiz (24 saat)
@@ -136,7 +139,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
         }
       }
 
-      socket.emit('join_room', { roomId, nickname: nickname.trim() }, (response: any) => {
+      const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
+      socket.emit('join_room', { roomId, nickname: currentNickname.trim() }, (response: any) => {
         if (response.success) {
           onJoinRoom(response.room, response.player);
         } else {
