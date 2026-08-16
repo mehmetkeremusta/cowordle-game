@@ -662,6 +662,7 @@ export class RoomManager {
   private checkAllPlayersFinished(roomId: string) {
     const room = this.rooms.get(roomId);
     if (!room || room.status !== 'PLAYING') return;
+    if (room.isDaily) return; // Günün Kelimesi modu GAME_OVER'a geçmez, odada kalır
 
     let allFinished = true;
     for (const p of room.players.values()) {
@@ -838,7 +839,8 @@ export class RoomManager {
   private gc() {
     const now = Date.now();
     for (const [id, room] of this.rooms.entries()) {
-      if (now - room.lastActivity > 10 * 60 * 1000) {
+      const timeout = room.isDaily ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000;
+      if (now - room.lastActivity > timeout) {
         console.log(`[GC] Zombi oda temizlendi: ${id}`);
         this.clearTimer(id);
         this.rooms.delete(id);
