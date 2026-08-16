@@ -739,7 +739,7 @@ export class RoomManager {
             const timeRemainingSec = Math.max(0, room.roundDuration - timeTakenSec);
             const timeBonus = Math.round((timeRemainingSec / room.roundDuration) * 30);
             
-            const awardedPoints = base + attemptBonus + timeBonus;
+            const awardedPoints = room.isDaily ? 0 : base + attemptBonus + timeBonus;
             p.roundScore = awardedPoints;
             p.score += awardedPoints;
           } else {
@@ -764,7 +764,7 @@ export class RoomManager {
             const greenPoints = foundGreens.size * 5;
             const yellowPoints = foundYellows.size * 2;
             
-            const awardedPoints = greenPoints + yellowPoints;
+            const awardedPoints = room.isDaily ? 0 : greenPoints + yellowPoints;
             p.roundScore = awardedPoints;
             p.score += awardedPoints;
           }
@@ -792,7 +792,7 @@ export class RoomManager {
     }
 
     // 5 tur tamamlandıysa veya sonsuz modlar ise GAME_OVER, aksi halde ROUND_END
-    room.status = (room.currentRound >= 5 || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') ? 'GAME_OVER' : 'ROUND_END';
+    room.status = (room.currentRound >= 5 || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL' || room.isDaily) ? 'GAME_OVER' : 'ROUND_END';
     room.lastActivity = Date.now();
 
     console.log(`[RoomManager] 🏆 Round ${room.currentRound} ended. Revealed solution: ${room.targetWord}`);

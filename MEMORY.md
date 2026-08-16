@@ -128,6 +128,12 @@
   - Filtreleme kutusunun ortasındaki dikey ayırıcı çizgi net ve şık bir beyaz (`rgba(255, 255, 255, 0.25)`) çizgiye dönüştürüldü.
   - Açık oda listesindeki kartların dil rozetlerinde de (`room.language`) sade `TR` ve `EN` gösterimi sağlandı.
 
+* **2026-08-16** — **[Canlı Website, Ürün ve Küreselleşme Denetimi]**:
+  - Canlı Vercel frontend, Render backend health/Socket.IO bağlantısı, masaüstü ve 390px mobil görünüm, kaynak kod, PWA, SEO, erişilebilirlik, güvenlik, performans ve ölçek mimarisi denetlendi.
+  - 390–600px mobil yatay kesilme; tüm arayüzü kilitleyen bağlantı overlay'i; reconnect recovery eksikliği; 1×1 PWA ikonları; eksik robots/sitemap/canonical/social meta; erişilebilirlik ve WebSocket yetkilendirme açıkları en yüksek öncelikli bulgular olarak kaydedildi.
+  - Ürünün küresel lansman hazırlığı uzman puanlamasında 39/100 olarak değerlendirildi; özellik eklemek yerine çekirdek mobil akış, quick match, güvenilirlik, özgün marka/domain, ölçüm ve ölçek altyapısına odaklanan 0–90 günlük yol haritası hazırlandı.
+  - Ayrıntılı rapor: [`COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md`](COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md).
+
 ---
 
 ## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)

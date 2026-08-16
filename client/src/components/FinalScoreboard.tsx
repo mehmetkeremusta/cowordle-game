@@ -20,6 +20,7 @@ interface FinalScoreboardProps {
   isTeamPlay?: boolean;
   teams?: any;
   targetWords?: string[];
+  isDaily?: boolean;
 }
 
 export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
@@ -33,7 +34,8 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   gameMode = 'CLASSIC',
   isTeamPlay = false,
   teams,
-  targetWords
+  targetWords,
+  isDaily = false
 }) => {
   const t = translations[language] || translations['TR'];
 
@@ -225,10 +227,10 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         ) : (
           <>
             <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 6px 0', fontWeight: 800 }}>
-              {gameMode === 'SURVIVAL' ? t.survivalScoreboardTitle : t.finalScoreboardTitle}
+              {isDaily ? (language === 'TR' ? 'Günün Kelimesi Sonuçları' : 'Daily Word Results') : gameMode === 'SURVIVAL' ? t.survivalScoreboardTitle : t.finalScoreboardTitle}
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0' }}>
-              {gameMode === 'SURVIVAL' ? t.survivalChampionDesc : t.championDesc}
+              {isDaily ? (language === 'TR' ? 'Günün kelimesini kimler bulabildi?' : 'Who solved today\'s word?') : gameMode === 'SURVIVAL' ? t.survivalChampionDesc : t.championDesc}
             </p>
           </>
         )}
@@ -342,7 +344,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '0.9rem', color: '#94A3B8', fontWeight: 'bold' }}>2.</div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {gameMode === 'SURVIVAL' ? (second.survivalTotalTime ? `${second.survivalTotalTime} sn` : t.eliminated) : `${second.score || 0}p`}
+                  {isDaily ? (second.hasSolved ? '✓' : '✗') : gameMode === 'SURVIVAL' ? (second.survivalTotalTime ? `${second.survivalTotalTime} sn` : t.eliminated) : `${second.score || 0}p`}
                 </div>
               </div>
             </div>
@@ -366,7 +368,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid #FACC15', borderRadius: '14px 14px 8px 8px', padding: '16px 6px', textAlign: 'center', boxShadow: 'none', }}>
                 <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900, letterSpacing: '1px' }}>👑 {t.champion}</div>
                 <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>
-                  {gameMode === 'SURVIVAL' ? (!winner.isEliminated ? t.alive : `${winner.survivalTotalTime || 0} sn`) : `${winner.score || 0}p`}
+                  {isDaily ? (winner.hasSolved ? '✓' : '✗') : gameMode === 'SURVIVAL' ? (!winner.isEliminated ? t.alive : `${winner.survivalTotalTime || 0} sn`) : `${winner.score || 0}p`}
                 </div>
               </div>
             </div>
@@ -387,7 +389,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(180, 83, 9, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '10px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '0.9rem', color: '#D97706', fontWeight: 'bold' }}>3.</div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {gameMode === 'SURVIVAL' ? (third.survivalTotalTime ? `${third.survivalTotalTime} sn` : t.eliminated) : `${third.score || 0}p`}
+                  {isDaily ? (third.hasSolved ? '✓' : '✗') : gameMode === 'SURVIVAL' ? (third.survivalTotalTime ? `${third.survivalTotalTime} sn` : t.eliminated) : `${third.score || 0}p`}
                 </div>
               </div>
             </div>

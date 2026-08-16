@@ -447,7 +447,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               {room.gameMode === 'WORD_RUSH' && <span>Skor: {currentPlayer?.wordRushScore || 0}</span>}
               {room.gameMode === 'SURVIVAL' && <span>Hayatta Kalma</span>}
               {room.gameMode === 'RELAY_RACE' && <span>Bayrak Yarışı (Tur: {room.currentRound}/5)</span>}
-              {(!room.gameMode || room.gameMode === 'CLASSIC') && <span>{t.round} {room.currentRound}/5</span>}
+              {(!room.gameMode || room.gameMode === 'CLASSIC') && !room.isDaily && <span>{t.round} {room.currentRound}/5</span>}
+              {room.isDaily && <span>{uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'}</span>}
               
               {room.difficulty === 'HARDCORE' && (
                 <span className="badge badge-danger" style={{ fontSize: '0.75rem', padding: '2px 6px' }}>Hardcore</span>
@@ -470,8 +471,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             </span>
           </div>
 
-          {/* 90s Canlı Zamanlayıcı */}
-          {room.status === 'PLAYING' && (
+          {/* Zamanlayıcı */}
+          {room.status === 'PLAYING' && !room.isDaily && (
             <div style={{
               display: 'flex',
               alignItems: 'center',
@@ -540,6 +541,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             isTeamPlay={room.isTeamPlay}
             teams={room.teams}
             targetWords={room.targetWords}
+            isDaily={room.isDaily}
           />
         ) : room.status === 'ROUND_END' ? (
           <div style={{ width: '100%' }}>

@@ -98,7 +98,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       nickname: nickname.trim(), 
       isPublic: false, 
       language: uiLanguage, 
-      roundDuration: 150, // Biraz daha uzun süre verelim
+      roundDuration: 86400, // Süresiz (24 saat)
       maxGuesses: 6,
       isHardMode: false,
       gameMode: 'CLASSIC',
