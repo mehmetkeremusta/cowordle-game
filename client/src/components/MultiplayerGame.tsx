@@ -487,7 +487,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               animation: isTimeCritical ? 'pulse 1s infinite' : 'none'
             }}>
               <Timer size={18} />
-              <span>{timeRemaining}s</span>
+              <span>{timeRemaining === 86400 ? '∞' : timeRemaining + 's'}</span>
             </div>
           )}
 

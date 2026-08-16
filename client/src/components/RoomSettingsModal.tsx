@@ -21,7 +21,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 }) => {
   const t = translations[uiLanguage];
   const [language, setLanguage] = useState<'TR' | 'EN'>(() => (localStorage.getItem('wordle_language') as 'TR'|'EN') || 'TR');
-  const [roundDuration, setRoundDuration] = useState<number>(90);
+  const [roundDuration, setRoundDuration] = useState<number>(86400);
   const [maxGuesses, setMaxGuesses] = useState<number>(() => {
     const saved = localStorage.getItem('wordle_max_guesses');
     return saved ? parseInt(saved, 10) : 6;
@@ -242,15 +242,15 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
             <Timer size={20} /> {t.roundDurationTitle}
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
-            {[60, 90, 120, 150].map((dur) => (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
+            {[60, 90, 120, 150, 86400].map((dur) => (
               <button
                 key={dur}
                 className={`btn ${roundDuration === dur ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ padding: '12px 4px', fontSize: '1rem' }}
                 onClick={() => setRoundDuration(dur)}
               >
-                {dur} {t.seconds}
+                {dur === 86400 ? '∞' : `${dur} ${t.seconds}`}
               </button>
             ))}
           </div>
