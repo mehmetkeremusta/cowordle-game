@@ -44,8 +44,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
-  const effectiveLang = (room.language || uiLanguage) as Language;
-  const t = translations[effectiveLang] || translations['TR'];
+  const t = translations[uiLanguage] || translations['TR'];
 
   // Prop güncellenirse state'e yansıt
   useEffect(() => {
@@ -63,6 +62,12 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       setRoom(updatedRoom);
       if (updatedRoom.targetWord) {
         setRevealedWord(updatedRoom.targetWord);
+      }
+      
+      if (updatedRoom.gameMode === 'DUEL' && updatedRoom.duelState) {
+        setGuesses(updatedRoom.duelState.guessedWords || []);
+        const actualColors = (updatedRoom.duelState.board || []).filter((c: any) => c && c[0] !== 'empty');
+        setGuessesColors(actualColors);
       }
     };
 
@@ -128,6 +133,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     };
   }, []);
 
+  const [duelTurnRemaining, setDuelTurnRemaining] = useState<number>(20);
+
   // Yerel zamanlayıcı (Ağ gecikmelerinde sayacın donmasını engeller)
   useEffect(() => {
     if (room?.status !== 'PLAYING') {
@@ -155,10 +162,15 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
         return updatedRoom;
       });
+      
+      if (room.gameMode === 'DUEL' && room.duelState?.turnExpiresAt) {
+        const remaining = Math.max(0, Math.ceil((room.duelState.turnExpiresAt - Date.now()) / 1000));
+        setDuelTurnRemaining(remaining);
+      }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [room?.status]);
+  }, [room?.status, room?.gameMode, room?.duelState?.turnExpiresAt]);
 
   const myPlayer = room?.players?.[player.id];
   const hasSolved = myPlayer?.hasSolved;
@@ -166,7 +178,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   useEffect(() => {
     if (hasSolved) {
       confetti({
-        particleCount: 150,
+        particleCount: 75,
         spread: 80,
         origin: { y: 0.6 },
         colors: [myPlayer?.color || '#22C55E', '#FFFFFF', '#F59E0B']
@@ -219,8 +231,14 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
     const currentPl = room.players[player.id];
     const maxGuesses = room.maxGuesses || 6;
-    if (currentPl?.isSpectator || currentPl?.hasSolved || currentPl?.attemptsCount >= maxGuesses || currentPl?.isEliminated) {
-      return;
+    
+    if (room.gameMode === 'DUEL' && room.duelState) {
+      if (room.duelState.currentTurnPlayerId !== player.id) return;
+      if ((room.duelState.guessedWords?.length || 0) >= (room.maxGuesses || 6)) return;
+    } else {
+      if (currentPl?.isSpectator || currentPl?.hasSolved || currentPl?.attemptsCount >= maxGuesses || currentPl?.isEliminated) {
+        return;
+      }
     }
 
     if (room.gameMode === 'RELAY_RACE' && room.teams && currentPl?.team) {
@@ -406,19 +424,17 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     <div className={`game-layout ${room.difficulty === 'HARDCORE' ? 'hardcore-mode' : ''}`} style={{ display: 'flex', gap: '32px', width: '100%', maxWidth: '1200px', margin: '0 auto', flexWrap: 'wrap', justifyContent: 'center' }}>
       
       {/* Sol Panel: Liderlik Tablosu */}
-      {!room.isDaily && (
-        <div className="panel-left" style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <Leaderboard 
-            players={Object.values(room.players || {})} 
-            roomStatus={room.status} 
-            awardedPlayers={awardedPlayers}
-            language={room.language}
-            gameMode={room.gameMode}
-            isTeamPlay={room.isTeamPlay}
-            teams={room.teams}
-          />
-        </div>
-      )}
+      <div className="panel-left" style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <Leaderboard 
+          players={Object.values(room.players || {})} 
+          roomStatus={room.status} 
+          awardedPlayers={awardedPlayers}
+          language={effectiveLang}
+          gameMode={room.gameMode}
+          isTeamPlay={room.isTeamPlay}
+          teams={room.teams}
+        />
+      </div>
 
       {/* Merkez Panel: Canlı Oyun Tahtası veya Tur Sonuçları */}
       <div className="panel-center" style={{ flex: '1', minWidth: '320px', maxWidth: '520px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
@@ -446,12 +462,14 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               )}
             </div>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-              <span>{t.roomPrefix} {room.id} ({room.language})</span>
+              <span>{t.roomPrefix} {room.id} ({effectiveLang})</span>
               <span>•</span>
-              {room.gameMode === 'WORD_RUSH' && <span>Skor: {currentPlayer?.wordRushScore || 0}</span>}
-              {room.gameMode === 'SURVIVAL' && <span>Hayatta Kalma</span>}
-              {room.gameMode === 'RELAY_RACE' && <span>Bayrak Yarışı (Tur: {room.currentRound}/5)</span>}
-              {(!room.gameMode || room.gameMode === 'CLASSIC') && !room.isDaily && <span>{t.round} {room.currentRound}/5</span>}
+              {room.gameMode === 'WORD_RUSH' && <span>{t.score || 'Skor'}: {currentPlayer?.wordRushScore || 0}</span>}
+              {room.gameMode === 'SURVIVAL' && <span>{t.survivalMode || 'Hayatta Kalma'}</span>}
+              {room.gameMode === 'RELAY_RACE' && <span>{t.relayRaceMode || 'Bayrak Yarışı'} ({t.round}: {room.currentRound}/5)</span>}
+              {room.gameMode === 'DUEL' && <span>{t.duelMode || '1v1 Düello'} ({t.round}: {room.currentRound}/5)</span>}
+              {room.gameMode === 'SECRET_WORD' && <span>{uiLanguage === 'TR' ? 'Gizli Kelime' : 'Secret Word'} ({t.round}: {room.currentRound}/{room.totalRounds || (room.players ? Object.keys(room.players).length : 5)})</span>}
+              {(!room.gameMode || room.gameMode === 'CLASSIC') && !room.isDaily && <span>{t.round}: {room.currentRound}/5</span>}
               {room.isDaily && <span>{uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'}</span>}
               
               {room.difficulty === 'HARDCORE' && (
@@ -472,10 +490,22 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                    {room.teams[currentPlayer.team].currentTurnPlayerId === player.id ? 'SIRA SİZDE!' : 'Takım Arkadaşınızın Sırası'}
                 </span>
               )}
+
+              {room.gameMode === 'DUEL' && room.duelState && (
+                <span style={{ 
+                  backgroundColor: room.duelState.currentTurnPlayerId === player.id ? 'rgba(34, 197, 94, 0.2)' : 'rgba(244, 63, 94, 0.2)',
+                  color: room.duelState.currentTurnPlayerId === player.id ? 'var(--color-correct)' : '#F43F5E',
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                  fontWeight: 'bold'
+                }}>
+                   {room.duelState.currentTurnPlayerId === player.id ? (t.turnYours || 'SIRA SİZDE!') : (t.turnOpponent || 'RAKİBİN SIRASI')}
+                </span>
+              )}
             </span>
           </div>
 
-          {/* Zamanlayıcı */}
+          {/* Canlı Zamanlayıcı (Duel için tur sayacı öncelikli) */}
           {room.status === 'PLAYING' && !room.isDaily && (
             <div style={{
               display: 'flex',
@@ -484,14 +514,14 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               padding: '6px 14px',
               borderRadius: '4px',
               backgroundColor: 'var(--bg-card)',
-              border: isTimeCritical ? '1px solid #F43F5E' : '1px solid #10B981',
-              color: isTimeCritical ? '#F43F5E' : '#10B981',
+              border: (room.gameMode === 'DUEL' ? (duelTurnRemaining <= 5) : isTimeCritical) ? '1px solid #F43F5E' : '1px solid #10B981',
+              color: (room.gameMode === 'DUEL' ? (duelTurnRemaining <= 5) : isTimeCritical) ? '#F43F5E' : '#10B981',
               fontWeight: 'bold',
               fontSize: '1.1rem',
-              animation: isTimeCritical ? 'pulse 1s infinite' : 'none'
+              animation: (room.gameMode === 'DUEL' ? (duelTurnRemaining <= 5) : isTimeCritical) ? 'pulse 1s infinite' : 'none'
             }}>
               <Timer size={18} />
-              <span>{timeRemaining === 86400 ? '∞' : timeRemaining + 's'}</span>
+              <span>{room.gameMode === 'DUEL' ? `${duelTurnRemaining}s (Tur)` : `${timeRemaining === 86400 ? '∞' : timeRemaining + 's'}`}</span>
             </div>
           )}
 
@@ -556,6 +586,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               nextRoundTime={nextRoundTime}
               gameMode={room.gameMode}
               teams={room.teams}
+              currentPlayerId={player.id}
             />
           </div>
         ) : room.status === 'WORD_SELECTION' ? (
@@ -687,7 +718,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                   guesses={guesses}
                   solution={revealedWord || ''}
                   evaluateGuess={evaluateGuessForBoard}
-                  language={room.language || 'TR'}
+                  language={effectiveLang}
                 />
               )}
             </div>
@@ -696,7 +727,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       </div>
       
       {/* Sağ Panel: Rakiplerin Canlı 6x5 MiniBoard Matrisleri veya Takım Matrisleri */}
-      {room.status !== 'GAME_OVER' && (
+      {room.status !== 'GAME_OVER' && room.gameMode !== 'DUEL' && (
         <div 
           className={`panel-right ${(room.gameMode !== 'RELAY_RACE' && opponents.length === 0) ? 'panel-empty' : ''}`} 
           style={{ 
@@ -708,7 +739,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             gap: '16px' 
           }}
         >
-        {room.gameMode === 'RELAY_RACE' && room.teams ? (
+          {room.gameMode === 'RELAY_RACE' && room.teams ? (
           <>
             <h3 style={{ 
               borderBottom: '1px solid var(--border-color)', 

@@ -6,7 +6,7 @@ interface RoomSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isPublic: boolean;
-  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE'; chatEnabled: boolean }) => void;
+  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE'; chatEnabled: boolean }) => void;
   isCreating: boolean;
   uiLanguage?: Language;
 }
@@ -28,7 +28,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   });
   const [playStyle, setPlayStyle] = useState<'CLASSIC' | 'STRICT' | 'HARDCORE'>('CLASSIC');
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
-  const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'>('CLASSIC');
+  const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL'>('CLASSIC');
   const chatEnabled = false;
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -96,11 +96,12 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
             <Gamepad2 size={20} /> {t.gameMode}
           </label>
           {(() => {
-            const gameModes = [
+            const gameModes: { id: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL' | 'SECRET_WORD', name: string, desc: string, icon: JSX.Element, color: string, gradient: string }[] = [
               { id: 'CLASSIC', name: t.classicMode, desc: t.classicModeDesc, icon: <Gamepad2 size={24} />, color: '#10B981', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))' },
               { id: 'WORD_RUSH', name: t.wordRushMode, desc: t.wordRushModeDesc, icon: <Zap size={24} />, color: '#F59E0B', gradient: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05))' },
               { id: 'SURVIVAL', name: t.survivalMode, desc: t.survivalModeDesc, icon: <Shield size={24} />, color: '#EC4899', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(236,72,153,0.05))' },
               { id: 'RELAY_RACE', name: t.relayRaceMode, desc: t.relayRaceModeDesc, icon: <Flag size={24} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' },
+              { id: 'DUEL', name: t.duelMode || '1v1 Düello', desc: t.duelModeDesc || 'Ortak tahtada sırayla yarışın', icon: <Zap size={24} />, color: '#8B5CF6', gradient: 'linear-gradient(135deg, rgba(139,92,246,0.2), rgba(139,92,246,0.05))' },
               { id: 'SECRET_WORD', name: t.secretWordMode || 'Tuzak', desc: t.secretWordModeDesc || 'Kendi kelimeni sor, diğerleri bilsin', icon: <Ghost size={24} />, color: '#8B5CF6', gradient: 'linear-gradient(135deg, rgba(139,92,246,0.2), rgba(139,92,246,0.05))' }
             ];
             
@@ -239,44 +240,71 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         </div>
 
         {/* Tur Süresi */}
-        <div style={{ marginBottom: '32px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Timer size={20} /> {t.roundDurationTitle}
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
-            {[60, 90, 120, 150, 86400].map((dur) => (
-              <button
-                key={dur}
-                className={`btn ${roundDuration === dur ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '12px 4px', fontSize: '1rem' }}
-                onClick={() => setRoundDuration(dur)}
-              >
-                {dur === 86400 ? '∞' : `${dur} ${t.seconds}`}
-              </button>
-            ))}
+        {gameMode !== 'DUEL' && (
+          <div style={{ marginBottom: '32px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
+              <Timer size={20} /> {t.roundDurationTitle}
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
+              {[60, 90, 120, 150, 86400].map((dur) => (
+                <button
+                  key={dur}
+                  className={`btn ${roundDuration === dur ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ padding: '12px 4px', fontSize: '1rem' }}
+                  onClick={() => setRoundDuration(dur)}
+                >
+                  {dur === 86400 ? '∞' : `${dur} ${t.seconds}`}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Tahmin Hakkı */}
-        <div style={{ marginBottom: '32px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
-            <Hash size={20} /> {t.maxGuessesText}
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
-            {[4, 5, 6, 7, 8].map((g) => (
-              <button
-                key={g}
-                className={`btn ${maxGuesses === g ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '12px 4px', fontSize: '1.1rem' }}
-                onClick={() => setMaxGuesses(g)}
-              >
-                {g}
-              </button>
-            ))}
+        {gameMode !== 'DUEL' && (
+          <div style={{ marginBottom: '32px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', marginBottom: '16px', fontWeight: 'bold', fontSize: '1.1rem' }}>
+              <Hash size={20} /> {t.maxGuessesText}
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>
+              {[4, 5, 6, 7, 8].map((g) => (
+                <button
+                  key={g}
+                  className={`btn ${maxGuesses === g ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ padding: '12px 4px', fontSize: '1.1rem' }}
+                  onClick={() => setMaxGuesses(g)}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
+<<<<<<< HEAD
         {/* Oyun Tarzı (Sadece Klasik Modda) */}
+=======
+        {/* Zor Mod */}
+        {gameMode !== 'DUEL' && (
+          <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
+                {t.hardMode}
+              </label>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t.hardModeDesc}</span>
+            </div>
+            <button 
+              className={`btn ${isHardMode ? 'btn-danger' : 'btn-secondary'}`}
+              onClick={() => setIsHardMode(!isHardMode)}
+              style={{ width: '80px', transition: 'background-color 0.2s' }}
+            >
+              {isHardMode ? t.on : t.off}
+            </button>
+          </div>
+        )}
+
+        {/* Takımlı Oyun Modu (Sadece Klasik Modda Gösterilir) */}
+>>>>>>> origin/main
         {gameMode === 'CLASSIC' && (
           <div style={{ marginBottom: '40px', animation: 'fade-in 0.3s' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem', marginBottom: '16px' }}>

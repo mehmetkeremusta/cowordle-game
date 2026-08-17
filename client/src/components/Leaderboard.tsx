@@ -81,7 +81,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ players, roomStatus, awardedP
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
                   <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: teamColor }}>
-                    {teamData.score || 0}
+                    {teamData.score || 0} {t.points}
                   </span>
                 </div>
               </div>

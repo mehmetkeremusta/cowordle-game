@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, Volume2, VolumeX, Globe, Sun, Moon, Monitor } from 'lucide-react';
-import { Language } from '../utils/translations';
+import { translations, Language } from '../utils/translations';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -28,6 +28,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   setTheme
 }) => {
   if (!isOpen) return null;
+  const t = translations[uiLanguage];
 
   return (
     <div style={{
@@ -51,7 +52,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         animation: 'fade-in 0.2s ease-out'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <h2 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>Ayarlar / Settings</h2>
+          <h2 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>{t.settingsTitle || 'Settings'}</h2>
           <button 
             onClick={onClose}
             style={{
@@ -111,14 +112,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--text-primary)', fontWeight: 'bold' }}>
               {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-              {uiLanguage === 'TR' ? 'Ses Efektleri' : 'Sound Effects'}
+              {t.soundEffects || 'Sound Effects'}
             </div>
             <button 
               className={`btn ${!isMuted ? 'btn-primary' : 'btn-secondary'}`}
               onClick={toggleMute}
               style={{ width: '80px' }}
             >
-              {!isMuted ? (uiLanguage === 'TR' ? 'Açık' : 'On') : (uiLanguage === 'TR' ? 'Kapalı' : 'Off')}
+              {!isMuted ? t.on : t.off}
             </button>
           </div>
 
@@ -144,7 +145,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--text-primary)', fontWeight: 'bold' }}>
               <Globe size={20} />
-              {uiLanguage === 'TR' ? 'Arayüz Dili' : 'UI Language'}
+              {t.uiLanguage || 'UI Language'}
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button 

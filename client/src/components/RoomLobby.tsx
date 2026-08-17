@@ -16,8 +16,7 @@ interface RoomLobbyProps {
 export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player, onLeaveRoom, onGameStart }) => {
   const [room, setRoom] = useState<Room>(initialRoom);
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
-  const effectiveLang = (room.language || uiLanguage) as Language;
-  const t = translations[effectiveLang] || translations['TR'];
+  const t = translations[uiLanguage] || translations['TR'];
 
   useEffect(() => {
     const onRoomUpdated = (updatedRoom: Room) => {
@@ -57,7 +56,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{t.roomPrefix} {room.id}</h2>
           <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
             <span className="badge badge-info">{room.isPublic ? t.publicBadge : t.privateBadge}</span>
-            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>⏱️ {room.roundDuration || 90} {t.seconds}</span>
+            {room.gameMode !== 'DUEL' && <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>⏱️ {room.roundDuration || 90} {t.seconds}</span>}
           </div>
         </div>
         <button className="btn btn-secondary" onClick={handleLeave} style={{ padding: '8px 12px' }}>
@@ -94,7 +93,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       <div style={{ backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', padding: '16px', marginBottom: '24px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', justifyContent: 'center' }}>
           <Users size={20} />
-          <span>{t.opponents} ({players.length}/8)</span>
+          <span>{t.opponents} ({players.length}/{room.gameMode === 'DUEL' ? 2 : 8})</span>
         </h3>
         
         {(room.gameMode === 'RELAY_RACE' || room.isTeamPlay) ? (

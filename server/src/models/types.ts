@@ -51,6 +51,15 @@ export interface RelayTeamState {
   attemptsCount: number;         // Takımın toplam deneme sayısı
 }
 
+export interface DuelState {
+  board: TileColor[][];          // Ortak tahta
+  guessedWords: string[];        // Ortak tahminler
+  currentTurnPlayerId: string | null; // Şu an kimin sırası
+  roundStarterPlayerId: string | null; // Tura kim başladı (sıra değişimi için)
+  turnExpiresAt: number | null;  // Sıranın bitiş zamanı (20 sn)
+  duelScores: { [playerId: string]: number }; // Her oyuncunun kazandığı tur sayısı
+}
+
 export interface Room {
   id: string;              // 6 haneli oda kodu (örn: WDL-842)
   isPublic: boolean;
@@ -58,7 +67,7 @@ export interface Room {
   isHardMode?: boolean;
   difficulty?: 'NORMAL' | 'HARDCORE';
   isTeamPlay?: boolean;    // Klasik modda takımlı oyun seçeneği
-  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD';
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL';
   isDaily?: boolean;       // Günün kelimesi odası mı?
   chatEnabled?: boolean;   // Sohbet aktif mi?
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER' | 'WORD_SELECTION' | 'ROUND_SELECTION';
@@ -72,6 +81,7 @@ export interface Room {
   totalRounds?: number;    // Modlara özel toplam tur (Word Rush: sınırsız ama süreli)
   players: Map<string, Player>;
   teams?: Record<TeamName, RelayTeamState>;
+  duelState?: DuelState;     // Duel Mode State
   availableColors: string[]; // Boşta olan renkler havuzu
   lastActivity: number;    // Garbage Collection için son aktivite zamanı
   

@@ -20,7 +20,7 @@ export const setupSockets = (io: Server) => {
     });
 
     // Lobby: Create room (Protected with RateLimiter & InputValidator)
-    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD'; isTeamPlay?: boolean; difficulty?: 'NORMAL' | 'HARDCORE'; chatEnabled?: boolean; isDaily?: boolean }, callback?: (response: any) => void) => {
+    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL'; isTeamPlay?: boolean; difficulty?: 'NORMAL' | 'HARDCORE'; chatEnabled?: boolean; isDaily?: boolean }, callback?: (response: any) => void) => {
       // 1. Rate Limit Koruması
       const limitCheck = rateLimiter.checkLimit(socket.id, 'create_room');
       if (!limitCheck.allowed) {
@@ -40,9 +40,9 @@ export const setupSockets = (io: Server) => {
       const isHardMode = Boolean(data?.isHardMode);
       const roundDuration = Number(data?.roundDuration) || 90;
       const maxGuesses = Number(data?.maxGuesses) || 6;
-      const gameMode = (data?.gameMode === 'WORD_RUSH' || data?.gameMode === 'SURVIVAL' || data?.gameMode === 'RELAY_RACE') ? data.gameMode : 'CLASSIC';
       const isTeamPlay = Boolean(data?.isTeamPlay);
       const difficulty = data?.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
+      const gameMode = (data?.gameMode === 'WORD_RUSH' || data?.gameMode === 'SURVIVAL' || data?.gameMode === 'RELAY_RACE' || data?.gameMode === 'SECRET_WORD' || data?.gameMode === 'DUEL') ? data.gameMode : 'CLASSIC';
 
       const chatEnabled = data?.chatEnabled !== false; // Varsayılan olarak true
       const isDaily = Boolean(data?.isDaily);
