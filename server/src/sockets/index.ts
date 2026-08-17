@@ -20,7 +20,7 @@ export const setupSockets = (io: Server) => {
     });
 
     // Lobby: Create room (Protected with RateLimiter & InputValidator)
-    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay?: boolean; difficulty?: 'NORMAL' | 'HARDCORE'; chatEnabled?: boolean; isDaily?: boolean }, callback?: (response: any) => void) => {
+    socket.on('create_room', (data: { nickname: string; isPublic: boolean; language: 'EN' | 'TR'; roundDuration?: number; maxGuesses?: number; isHardMode?: boolean; gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD'; isTeamPlay?: boolean; difficulty?: 'NORMAL' | 'HARDCORE'; chatEnabled?: boolean; isDaily?: boolean }, callback?: (response: any) => void) => {
       // 1. Rate Limit Koruması
       const limitCheck = rateLimiter.checkLimit(socket.id, 'create_room');
       if (!limitCheck.allowed) {
@@ -222,6 +222,32 @@ export const setupSockets = (io: Server) => {
       io.to(roomValidation.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
       io.to(roomValidation.roomId).emit('game_started');
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
+    });
+
+    // Room: Submit Secret Word
+    socket.on('submit_secret_word', (data: { roomId: string; word: string }, callback?: (response: any) => void) => {
+      const result = roomManager.submitSecretWord(data.roomId, socket.id, data.word);
+      if (result.error) {
+        if (typeof callback === 'function') callback({ success: false, error: result.error });
+        return;
+      }
+      if (typeof callback === 'function') callback({ success: true });
+      if (result.room) {
+        io.to(data.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+      }
+    });
+
+    // Room: Select Round Slot
+    socket.on('select_round_slot', (data: { roomId: string; slotIndex: number }, callback?: (response: any) => void) => {
+      const result = roomManager.selectRoundSlot(data.roomId, socket.id, data.slotIndex);
+      if (result.error) {
+        if (typeof callback === 'function') callback({ success: false, error: result.error });
+        return;
+      }
+      if (typeof callback === 'function') callback({ success: true });
+      if (result.room) {
+        io.to(data.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+      }
     });
 
     // Room: Submit Guess (Anti-Cheat Server Validated & Rate-Limited)

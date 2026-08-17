@@ -31,6 +31,10 @@ export interface Player {
   
   // Hardcore Mode
   hardcoreCounts?: { correct: number, present: number, absent: number }[];
+  
+  // Secret Word (Tuzak) Mode
+  secretWord?: string;           // Oyuncunun girdiği gizli kelime
+  selectedRound?: number;        // Oyuncunun kelimesinin oynanacağı tur
 }
 
 export interface RelayTeamState {
@@ -53,11 +57,11 @@ export interface Room {
   isHardMode?: boolean;
   difficulty?: 'NORMAL' | 'HARDCORE';
   isTeamPlay?: boolean;    // Klasik modda takımlı oyun seçeneği
-  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD';
   isDaily?: boolean;       // Günün kelimesi odası mı?
   chatEnabled?: boolean;   // Sohbet aktif mi?
-  status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
-  currentRound: number;    // 1-5
+  status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER' | 'WORD_SELECTION' | 'ROUND_SELECTION';
+  currentRound: number;    // 1-5 (veya kişi sayısı kadar)
   targetWord: string;      
   targetWords?: string[];  // Word Rush modundaki kelime listesi
   roundDuration: number;   // 90, 120 veya 150 saniye
@@ -69,4 +73,9 @@ export interface Room {
   teams?: Record<TeamName, RelayTeamState>;
   availableColors: string[]; // Boşta olan renkler havuzu
   lastActivity: number;    // Garbage Collection için son aktivite zamanı
+  
+  // Secret Word Mode States
+  roundSelectionOrder?: string[]; // Seçim yapacak oyuncuların id sırası
+  currentSelectorIndex?: number;  // Şu an kimin seçtiği
+  roundOwners?: Record<number, string>; // Tur no -> Oyuncu ID
 }

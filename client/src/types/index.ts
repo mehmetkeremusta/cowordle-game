@@ -1,4 +1,5 @@
 export type TileColor = 'correct' | 'present' | 'absent' | 'empty';
+export type TeamName = 'RED' | 'BLUE' | 'GREEN' | 'YELLOW';
 
 export interface ChatMessage {
   id: string;
@@ -32,6 +33,10 @@ export interface Player {
   
   // Hardcore Mode
   hardcoreCounts?: { correct: number, present: number, absent: number }[];
+  
+  // Secret Word Mode
+  secretWord?: string;
+  selectedRound?: number;
 }
 
 export interface RelayTeamState {
@@ -51,22 +56,24 @@ export interface Room {
   isHardMode?: boolean;
   difficulty?: 'NORMAL' | 'HARDCORE';
   isTeamPlay?: boolean;
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD';
+  isDaily?: boolean;
   chatEnabled?: boolean;
-  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
-  status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
+  status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER' | 'WORD_SELECTION' | 'ROUND_SELECTION';
   currentRound: number;    // 1-5
   targetWord?: string;      
   roundDuration?: number;  // 90, 120, 150 saniye
   roundStartTime?: number;
   timeRemaining: number;   
   players: Record<string, Player>;
-  availableColors: string[]; // Boşta olan renkler havuzu
+  teams?: Record<TeamName, RelayTeamState>;
+  availableColors: string[];
+  lastActivity: number;
   
-  // Relay Race
-  teams?: {
-    RED: RelayTeamState;
-    BLUE: RelayTeamState;
-  };
+  // Secret Word Mode States
+  roundSelectionOrder?: string[];
+  currentSelectorIndex?: number;
+  roundOwners?: Record<number, string>;
 }
 
 export interface GameState {

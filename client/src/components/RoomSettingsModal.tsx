@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag, ChevronDown, Users } from 'lucide-react';
+import { X, Globe, Lock, Timer, Hash, Gamepad2, Zap, Shield, Flag, ChevronDown, Users, Ghost } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
 
 interface RoomSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isPublic: boolean;
-  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE'; chatEnabled: boolean }) => void;
+  onCreate: (settings: { isPublic: boolean; language: 'EN' | 'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE'; chatEnabled: boolean }) => void;
   isCreating: boolean;
   uiLanguage?: Language;
 }
@@ -100,7 +100,8 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
               { id: 'CLASSIC', name: t.classicMode, desc: t.classicModeDesc, icon: <Gamepad2 size={24} />, color: '#10B981', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05))' },
               { id: 'WORD_RUSH', name: t.wordRushMode, desc: t.wordRushModeDesc, icon: <Zap size={24} />, color: '#F59E0B', gradient: 'linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05))' },
               { id: 'SURVIVAL', name: t.survivalMode, desc: t.survivalModeDesc, icon: <Shield size={24} />, color: '#EC4899', gradient: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(236,72,153,0.05))' },
-              { id: 'RELAY_RACE', name: t.relayRaceMode, desc: t.relayRaceModeDesc, icon: <Flag size={24} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' }
+              { id: 'RELAY_RACE', name: t.relayRaceMode, desc: t.relayRaceModeDesc, icon: <Flag size={24} />, color: '#3B82F6', gradient: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(59,130,246,0.05))' },
+              { id: 'SECRET_WORD', name: t.secretWordMode || 'Tuzak', desc: t.secretWordModeDesc || 'Kendi kelimeni sor, diğerleri bilsin', icon: <Ghost size={24} />, color: '#8B5CF6', gradient: 'linear-gradient(135deg, rgba(139,92,246,0.2), rgba(139,92,246,0.05))' }
             ];
             
             const selected = gameModes.find(m => m.id === gameMode) || gameModes[0];

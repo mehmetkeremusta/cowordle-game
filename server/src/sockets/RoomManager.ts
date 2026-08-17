@@ -259,11 +259,42 @@ export class RoomManager {
     if (room.gameMode === 'SURVIVAL' && room.players.size < 2) {
       return { room: null, error: 'Hayatta Kalma modunu başlatmak için en az 2 oyuncu olmalıdır.' };
     }
+    if (room.gameMode === 'SECRET_WORD' && room.players.size < 2) {
+      return { room: null, error: 'Gizli Kelime modunu başlatmak için en az 2 oyuncu olmalıdır.' };
+    }
 
     this.clearTimer(roomId);
 
     // Yeni tur veya Yeni Maç ayarları
-    const isNewMatch = room.status === 'GAME_OVER' || room.currentRound >= 5;
+    let isNewMatch = room.status === 'GAME_OVER' || room.currentRound >= 5;
+    if (room.gameMode === 'SECRET_WORD') isNewMatch = room.status === 'GAME_OVER' || room.currentRound === 0 || room.currentRound >= (room.totalRounds || room.players.size);
+
+    if (room.gameMode === 'SECRET_WORD' && isNewMatch) {
+      room.status = 'WORD_SELECTION';
+      room.currentRound = 1;
+      room.totalRounds = room.players.size;
+      room.timeRemaining = 30;
+      room.roundSelectionOrder = [];
+      room.currentSelectorIndex = 0;
+      room.roundOwners = {};
+      
+      for (const p of room.players.values()) {
+        p.secretWord = undefined;
+        p.selectedRound = undefined;
+        p.score = 0;
+        p.roundScore = 0;
+        p.attemptsCount = 0;
+        p.hasSolved = false;
+        p.finishTimestamp = null;
+        p.matrix = Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty'));
+        p.guessedWords = [];
+      }
+      room.lastActivity = Date.now();
+      const timer = setInterval(() => this.handleSecretWordSelectionTick(roomId), 1000);
+      this.timers.set(roomId, timer);
+      return { room };
+    }
+
     room.status = 'PLAYING';
     
     if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
@@ -275,9 +306,22 @@ export class RoomManager {
       } else {
         room.timeRemaining = room.roundDuration || 90;
       }
-      // Çok sayıda hedef kelime oluştur (örneğin 100 tane, ki kimse bitiremesin)
+      // Çok sayıda hedef kelime oluştur (Örneğin 100 tane, ki kimse bitiremesin)
       room.targetWords = this.dictionaryEngine.getRandomTargetWords(room.language, 100);
       room.targetWord = room.targetWords[0];
+    } else if (room.gameMode === 'SECRET_WORD') {
+      if (isNewMatch) {
+        room.currentRound = 1;
+        room.targetWords = [];
+      } else {
+        room.currentRound += 1;
+      }
+      const ownerId = room.roundOwners?.[room.currentRound];
+      const owner = ownerId ? room.players.get(ownerId) : null;
+      room.targetWord = owner?.secretWord || this.dictionaryEngine.getRandomTargetWord(room.language);
+      if (!room.targetWords) room.targetWords = [];
+      room.targetWords.push(room.targetWord);
+      room.timeRemaining = room.roundDuration || 90;
     } else {
       if (isNewMatch) {
         room.currentRound = 1;
@@ -292,6 +336,7 @@ export class RoomManager {
       if (!room.targetWords) room.targetWords = [];
       room.targetWords.push(room.targetWord);
       room.timeRemaining = room.roundDuration || 90;
+    }   room.timeRemaining = room.roundDuration || 90;
     }
     
     room.roundStartTime = Date.now();
@@ -796,8 +841,44 @@ export class RoomManager {
       }
     }
 
-    // 5 tur tamamlandıysa veya sonsuz modlar ise GAME_OVER, aksi halde ROUND_END
-    room.status = (room.currentRound >= 5 || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL' || room.isDaily) ? 'GAME_OVER' : 'ROUND_END';
+    if (room.gameMode === 'SECRET_WORD') {
+      const ownerId = room.roundOwners?.[room.currentRound];
+      const owner = ownerId ? room.players.get(ownerId) : null;
+      if (owner) {
+        let finders = 0;
+        let nonFinders = 0;
+        let totalAttemptsOfFinders = 0;
+        
+        for (const p of room.players.values()) {
+          if (p.id === ownerId) continue;
+          if (p.hasSolved) {
+            finders++;
+            totalAttemptsOfFinders += p.attemptsCount;
+          } else {
+            nonFinders++;
+          }
+        }
+        
+        const minFindersRequired = room.players.size <= 4 ? 1 : 2;
+        if (finders < minFindersRequired) {
+          owner.roundScore = -500;
+          owner.score -= 500;
+        } else {
+          const averageAttempts = finders > 0 ? totalAttemptsOfFinders / finders : 0;
+          const attemptBonus = averageAttempts > 0 ? Math.round(averageAttempts * 10) : 0;
+          const nonFinderBonus = nonFinders * 300;
+          const totalBonus = attemptBonus + nonFinderBonus;
+          owner.roundScore = totalBonus;
+          owner.score += totalBonus;
+        }
+      }
+    }
+
+    let isGameOver = room.currentRound >= 5 || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL' || room.isDaily;
+    if (room.gameMode === 'SECRET_WORD') {
+      isGameOver = room.currentRound >= (room.totalRounds || room.players.size);
+    }
+    room.status = isGameOver ? 'GAME_OVER' : 'ROUND_END';
     room.lastActivity = Date.now();
 
     console.log(`[RoomManager] 🏆 Round ${room.currentRound} ended. Revealed solution: ${room.targetWord}`);
@@ -844,6 +925,152 @@ export class RoomManager {
         console.log(`[GC] Zombi oda temizlendi: ${id}`);
         this.clearTimer(id);
         this.rooms.delete(id);
+      }
+    }
+  }
+
+  public submitSecretWord(roomId: string, socketId: string, word: string): { room: Room | null, error?: string } {
+    const room = this.rooms.get(roomId);
+    if (!room || room.status !== 'WORD_SELECTION') return { room: null, error: 'Oda şu an kelime seçim aşamasında değil.' };
+    
+    const player = room.players.get(socketId);
+    if (!player) return { room: null, error: 'Oyuncu bulunamadı.' };
+
+    const cleanWord = word.trim().toLocaleUpperCase('tr-TR');
+    if (!this.dictionaryEngine.isValidWord(cleanWord, room.language)) {
+      return { room: null, error: 'Girilen kelime sözlükte bulunamadı.' };
+    }
+
+    player.secretWord = cleanWord;
+
+    let allSubmitted = true;
+    for (const p of room.players.values()) {
+      if (!p.secretWord) {
+        allSubmitted = false;
+        break;
+      }
+    }
+
+    if (allSubmitted) {
+      this.transitionToRoundSelection(roomId);
+    }
+
+    return { room };
+  }
+
+  private handleSecretWordSelectionTick(roomId: string) {
+    const room = this.rooms.get(roomId);
+    if (!room || room.status !== 'WORD_SELECTION') {
+      this.clearTimer(roomId);
+      return;
+    }
+
+    room.timeRemaining -= 1;
+    if (room.timeRemaining <= 0) {
+      for (const p of room.players.values()) {
+        if (!p.secretWord) {
+          p.secretWord = this.dictionaryEngine.getRandomTargetWord(room.language);
+        }
+      }
+      this.transitionToRoundSelection(roomId);
+    } else if (this.io) {
+      this.io.to(roomId).emit('time_tick', { timeRemaining: room.timeRemaining });
+    }
+  }
+
+  private transitionToRoundSelection(roomId: string) {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    this.clearTimer(roomId);
+
+    room.status = 'ROUND_SELECTION';
+    room.timeRemaining = 15; // Give them 15 seconds each
+    
+    const sortedPlayers = Array.from(room.players.values()).sort((a, b) => b.score - a.score);
+    room.roundSelectionOrder = sortedPlayers.map(p => p.id);
+    room.currentSelectorIndex = 0;
+    room.roundOwners = {};
+
+    room.lastActivity = Date.now();
+    const timer = setInterval(() => this.handleRoundSelectionTick(roomId), 1000);
+    this.timers.set(roomId, timer);
+
+    if (this.io) {
+      this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+    }
+  }
+
+  public selectRoundSlot(roomId: string, socketId: string, slotIndex: number): { room: Room | null, error?: string } {
+    const room = this.rooms.get(roomId);
+    if (!room || room.status !== 'ROUND_SELECTION') return { room: null, error: 'Şu an tur seçim aşamasında değiliz.' };
+    
+    const order = room.roundSelectionOrder || [];
+    const currentIndex = room.currentSelectorIndex || 0;
+    const activePlayerId = order[currentIndex];
+    
+    if (socketId !== activePlayerId) {
+      return { room: null, error: 'Şu an sıra sizde değil.' };
+    }
+
+    if (!room.roundOwners) room.roundOwners = {};
+    if (room.roundOwners[slotIndex]) {
+      return { room: null, error: 'Bu tur zaten seçilmiş.' };
+    }
+
+    const player = room.players.get(socketId);
+    if (player) player.selectedRound = slotIndex;
+    room.roundOwners[slotIndex] = socketId;
+
+    this.advanceRoundSelection(roomId);
+    return { room };
+  }
+
+  private handleRoundSelectionTick(roomId: string) {
+    const room = this.rooms.get(roomId);
+    if (!room || room.status !== 'ROUND_SELECTION') {
+      this.clearTimer(roomId);
+      return;
+    }
+
+    room.timeRemaining -= 1;
+    if (room.timeRemaining <= 0) {
+      const order = room.roundSelectionOrder || [];
+      const currentIndex = room.currentSelectorIndex || 0;
+      const activePlayerId = order[currentIndex];
+      
+      const player = room.players.get(activePlayerId);
+      if (player && room.roundOwners) {
+        for (let i = 1; i <= (room.totalRounds || room.players.size); i++) {
+          if (!room.roundOwners[i]) {
+            room.roundOwners[i] = activePlayerId;
+            player.selectedRound = i;
+            break;
+          }
+        }
+      }
+      this.advanceRoundSelection(roomId);
+    } else if (this.io) {
+      this.io.to(roomId).emit('time_tick', { timeRemaining: room.timeRemaining });
+    }
+  }
+
+  private advanceRoundSelection(roomId: string) {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    
+    room.currentSelectorIndex = (room.currentSelectorIndex || 0) + 1;
+    
+    if (room.currentSelectorIndex >= (room.roundSelectionOrder?.length || 0)) {
+      this.clearTimer(roomId);
+      this.startRound(roomId);
+      if (this.io) {
+        this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+        this.io.to(roomId).emit('game_started');
+      }
+    } else {
+      room.timeRemaining = 15;
+      if (this.io) {
+        this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
       }
     }
   }
