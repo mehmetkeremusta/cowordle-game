@@ -25,6 +25,7 @@ export interface Player {
   lastWordRushSolveTime?: number;
   currentWordIndex?: number;
   isEliminated?: boolean;
+  isSpectator?: boolean;
   survivalTimeRemaining?: number;
   survivalTotalTime?: number;
   

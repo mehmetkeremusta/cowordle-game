@@ -14,6 +14,7 @@ export interface Player {
   color: string;           // Neon Aura Rengi
   matrix: TileColor[][];   // 6x5 renk matrisi
   guessedWords: string[];  // Tahmin edilen kelimeler
+  isSpectator?: boolean;   // Sonradan katılan izleyici mi?
   
   // Word Rush Mode
   currentWordIndex?: number;

@@ -219,7 +219,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
     const currentPl = room.players[player.id];
     const maxGuesses = room.maxGuesses || 6;
-    if (currentPl?.hasSolved || currentPl?.attemptsCount >= maxGuesses || currentPl?.isEliminated) {
+    if (currentPl?.isSpectator || currentPl?.hasSolved || currentPl?.attemptsCount >= maxGuesses || currentPl?.isEliminated) {
       return;
     }
 
@@ -558,6 +558,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               teams={room.teams}
             />
           </div>
+        ) : room.status === 'WORD_SELECTION' ? (
+          <SecretWordSelectionPhase socket={socket} room={room} player={currentPlayer!} uiLanguage={effectiveLang} />
+        ) : room.status === 'ROUND_SELECTION' ? (
+          <RoundSelectionPhase socket={socket} room={room} player={currentPlayer!} uiLanguage={effectiveLang} />
         ) : (
           <>
             {errorMessage && (
@@ -579,36 +583,61 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 {errorMessage}
               </div>
             )}
-            <div style={{ position: 'relative' }}>
-              <Board
-                guesses={guesses}
-                currentGuess={currentGuess}
-                solution={revealedWord || ''}
-                invalidRow={invalidRow}
-                evaluateGuess={evaluateGuessForBoard}
-                maxGuesses={room.maxGuesses || 6}
-                wordLength={WORD_LENGTH}
-                activeTileIndex={activeTileIndex}
-                onTileClick={setActiveTileIndex}
-                isHardcore={room.difficulty === 'HARDCORE'}
-                hardcoreCounts={guessesCounts}
-                onColorToggle={handleColorToggle}
-              />
-              {/* Floating Reaction for Current Player */}
-              {reactions[player.id] && (
-                <div key={reactions[player.id].id} style={{
-                  position: 'absolute',
-                  top: '20px',
-                  right: '-30px',
-                  fontSize: '3rem',
-                  animation: 'floatUpAndFade 2s forwards',
-                  zIndex: 20,
-                  pointerEvents: 'none'
+            
+            {room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === player.id ? (
+              <div style={{ textAlign: 'center', margin: '40px 0', animation: 'fadeIn 0.5s ease-out' }}>
+                <h2 style={{ color: 'var(--color-primary)', fontSize: '2rem', marginBottom: '16px' }}>
+                  {effectiveLang === 'TR' ? 'Senin Kelimen Oynanıyor!' : 'Your Word is Being Played!'}
+                </h2>
+                <div style={{
+                  display: 'inline-block',
+                  padding: '16px 32px',
+                  backgroundColor: 'var(--bg-card)',
+                  border: '2px dashed var(--border-color)',
+                  borderRadius: '12px',
+                  fontSize: '2rem',
+                  letterSpacing: '8px',
+                  fontWeight: 'bold',
+                  color: 'var(--text-primary)'
                 }}>
-                  {reactions[player.id].emoji}
+                  {currentPlayer?.secretWord || '?????'}
                 </div>
-              )}
-            </div>
+                <p style={{ color: 'var(--text-secondary)', marginTop: '24px', fontSize: '1.1rem' }}>
+                  {effectiveLang === 'TR' ? 'Diğer oyuncuların hamlelerini izle!' : 'Watch other players\' moves!'}
+                </p>
+              </div>
+            ) : (
+              <div style={{ position: 'relative' }}>
+                <Board
+                  guesses={guesses}
+                  currentGuess={currentGuess}
+                  solution={revealedWord || ''}
+                  invalidRow={invalidRow}
+                  evaluateGuess={evaluateGuessForBoard}
+                  maxGuesses={room.maxGuesses || 6}
+                  wordLength={WORD_LENGTH}
+                  activeTileIndex={activeTileIndex}
+                  onTileClick={setActiveTileIndex}
+                  isHardcore={room.difficulty === 'HARDCORE'}
+                  hardcoreCounts={guessesCounts}
+                  onColorToggle={handleColorToggle}
+                />
+                {/* Floating Reaction for Current Player */}
+                {reactions[player.id] && (
+                  <div key={reactions[player.id].id} style={{
+                    position: 'absolute',
+                    top: '20px',
+                    right: '-30px',
+                    fontSize: '3rem',
+                    animation: 'floatUpAndFade 2s forwards',
+                    zIndex: 20,
+                    pointerEvents: 'none'
+                  }}>
+                    {reactions[player.id].emoji}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ marginTop: '12px', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               {/* Emoji Picker */}
@@ -642,7 +671,12 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 ))}
               </div>
 
-              {currentPlayer?.isEliminated ? (
+              {currentPlayer?.isSpectator ? (
+                <div style={{ textAlign: 'center', padding: '24px', backgroundColor: 'var(--bg-card)', borderRadius: '4px', border: '1px solid var(--border-color)' }}>
+                  <h3 style={{ margin: 0, color: 'var(--color-primary)' }}>İzleyici Modu</h3>
+                  <p style={{ margin: '8px 0 0 0', color: 'var(--text-muted)' }}>Mevcut maç bitene kadar diğer oyuncuları izliyorsunuz. Yeni maç başladığında oyuna katılacaksınız.</p>
+                </div>
+              ) : currentPlayer?.isEliminated ? (
                 <div style={{ textAlign: 'center', padding: '24px', backgroundColor: 'var(--bg-card)', borderRadius: '4px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
                   <h3 style={{ margin: 0, color: '#ef4444' }}>Elendiniz!</h3>
                   <p style={{ margin: '8px 0 0 0', color: 'var(--text-muted)' }}>Diğer oyuncuları izliyorsunuz.</p>

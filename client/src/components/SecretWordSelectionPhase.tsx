@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Socket } from 'socket.io-client';
 import { Room, Player } from '../types';
 import { Timer, Send } from 'lucide-react';
-import { translations, Language } from '../utils/translations';
+import { Language } from '../utils/translations';
 
 interface SecretWordSelectionPhaseProps {
   socket: Socket;
@@ -15,7 +15,6 @@ export const SecretWordSelectionPhase: React.FC<SecretWordSelectionPhaseProps> =
   const [word, setWord] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const t = translations[uiLanguage];
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -73,10 +72,24 @@ export const SecretWordSelectionPhase: React.FC<SecretWordSelectionPhaseProps> =
           {uiLanguage === 'TR' ? 'Tuzak Kelimeni Belirle!' : 'Set Your Trap Word!'}
         </h2>
         <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>
-          {uiLanguage === 'TR' ? 'Diğer oyuncuların bulmaya çalışacağı, sözlükte geçen geçerli bir 5 harfli kelime gir.' : 'Enter a valid 5-letter word for others to guess.'}
+          {player.isSpectator 
+            ? (uiLanguage === 'TR' ? 'Mevcut maç bitene kadar diğer oyuncuları izliyorsunuz.' : 'You are spectating until the current match ends.') 
+            : (uiLanguage === 'TR' ? 'Diğer oyuncuların bulmaya çalışacağı, sözlükte geçen geçerli bir 5 harfli kelime gir.' : 'Enter a valid 5-letter word for others to guess.')}
         </p>
 
-        {hasSubmitted ? (
+        {player.isSpectator ? (
+          <div style={{
+            padding: '24px',
+            backgroundColor: 'var(--bg-card)',
+            borderRadius: '12px',
+            border: '1px solid var(--border-color)'
+          }}>
+            <h3 style={{ color: 'var(--color-primary)', marginBottom: '8px' }}>İzleyici Modu</h3>
+            <p style={{ color: 'var(--text-muted)', margin: 0 }}>
+              {uiLanguage === 'TR' ? 'Oyuncuların kelimelerini belirlemeleri bekleniyor...' : 'Waiting for players to set their words...'}
+            </p>
+          </div>
+        ) : hasSubmitted ? (
           <div style={{
             padding: '24px',
             backgroundColor: 'var(--bg-card-hover)',

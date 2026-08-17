@@ -69,7 +69,17 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     setModalState({ isOpen: true, isPublic });
   };
 
-  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN'|'TR'; roundDuration: number; maxGuesses: number; isHardMode: boolean; gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE'; isTeamPlay: boolean; difficulty: 'NORMAL' | 'HARDCORE'; chatEnabled: boolean }) => {
+  const handleCreateRoom = (settings: { 
+    isPublic: boolean; 
+    language: 'EN' | 'TR'; 
+    roundDuration: number; 
+    maxGuesses: number; 
+    isHardMode: boolean; 
+    gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD'; 
+    isTeamPlay: boolean; 
+    difficulty: 'NORMAL' | 'HARDCORE'; 
+    chatEnabled: boolean 
+  }) => {
     setIsCreating(true);
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
     socket.emit('create_room', { 

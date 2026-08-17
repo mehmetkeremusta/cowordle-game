@@ -106,14 +106,15 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) return { room: null, player: null, error: 'Oda bulunamadı veya süresi dolmuş.' };
     if (room.players.size >= 8) return { room: null, player: null, error: 'Oda şu anda tam kapasite dolu.' };
-    if (!room.isDaily && room.status !== 'LOBBY') return { room: null, player: null, error: 'Oyun devam ediyor, şu an katılamazsınız.' };
-
+    
     // Prevent duplicate nicknames
     for (const p of room.players.values()) {
       if (p.nickname.toLowerCase() === nickname.toLowerCase()) {
         return { room: null, player: null, error: 'Bu kullanıcı adı odada zaten kullanılıyor.' };
       }
     }
+
+    const isLateJoin = !room.isDaily && room.status !== 'LOBBY';
 
     const color = room.availableColors.splice(Math.floor(Math.random() * room.availableColors.length), 1)[0] || PALETTE[0];
 
@@ -130,6 +131,7 @@ export class RoomManager {
       color,
       matrix: Array.from({ length: room.maxGuesses }, () => Array(5).fill('empty')),
       guessedWords: [],
+      isSpectator: isLateJoin,
     };
 
     room.players.set(socketId, player);
@@ -271,7 +273,7 @@ export class RoomManager {
 
     if (room.gameMode === 'SECRET_WORD' && isNewMatch) {
       room.status = 'WORD_SELECTION';
-      room.currentRound = 1;
+      room.currentRound = 0;
       room.totalRounds = room.players.size;
       room.timeRemaining = 30;
       room.roundSelectionOrder = [];
@@ -281,6 +283,7 @@ export class RoomManager {
       for (const p of room.players.values()) {
         p.secretWord = undefined;
         p.selectedRound = undefined;
+        p.isSpectator = false;
         p.score = 0;
         p.roundScore = 0;
         p.attemptsCount = 0;
@@ -336,7 +339,6 @@ export class RoomManager {
       if (!room.targetWords) room.targetWords = [];
       room.targetWords.push(room.targetWord);
       room.timeRemaining = room.roundDuration || 90;
-    }   room.timeRemaining = room.roundDuration || 90;
     }
     
     room.roundStartTime = Date.now();
@@ -360,6 +362,7 @@ export class RoomManager {
         p.isEliminated = false;
         p.survivalTimeRemaining = room.roundDuration || 60;
         p.survivalTotalTime = 0;
+        p.isSpectator = false;
         if (!p.team && (room.gameMode === 'RELAY_RACE' || room.isTeamPlay)) {
           p.team = ['RED', 'BLUE', 'GREEN', 'YELLOW'][Math.floor(Math.random() * 4)] as TeamName;
         }
@@ -433,7 +436,10 @@ export class RoomManager {
 
       if (currentRoom.gameMode === 'SURVIVAL') {
         let aliveCount = 0;
+        let activePlayersCount = 0;
         for (const p of currentRoom.players.values()) {
+          if (p.isSpectator) continue;
+          activePlayersCount++;
           if (!p.isEliminated) {
             p.survivalTotalTime = (p.survivalTotalTime || 0) + 1;
             p.survivalTimeRemaining = (p.survivalTimeRemaining || 0) - 1;
@@ -447,12 +453,10 @@ export class RoomManager {
         }
         
         if (this.io) {
-          // Oyunculara bireysel süreleri de gönder
           this.io.to(roomId).emit('room_updated', this.serializeRoom(currentRoom));
         }
 
-        // Sadece 1 kişi (veya hiç kimse) hayatta kaldıysa oyunu bitir
-        if (aliveCount <= (currentRoom.players.size > 1 ? 1 : 0)) {
+        if (aliveCount <= (activePlayersCount > 1 ? 1 : 0)) {
            console.log(`[RoomManager] ⏱️ Survival over for room ${roomId}`);
            this.endRound(roomId);
         }
@@ -711,6 +715,7 @@ export class RoomManager {
 
     let allFinished = true;
     for (const p of room.players.values()) {
+      if (p.isSpectator) continue;
       if (p.finishTimestamp === null) {
         allFinished = false;
         break;
@@ -1101,6 +1106,7 @@ export class RoomManager {
         survivalTimeRemaining: val.survivalTimeRemaining,
         survivalTotalTime: val.survivalTotalTime,
         isEliminated: val.isEliminated,
+        isSpectator: val.isSpectator,
         team: val.team,
         currentWordIndex: val.currentWordIndex,
         hardcoreCounts: val.hardcoreCounts

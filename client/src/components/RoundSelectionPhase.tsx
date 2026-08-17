@@ -54,13 +54,17 @@ export const RoundSelectionPhase: React.FC<RoundSelectionPhaseProps> = ({ socket
         </div>
 
         <h2 style={{ fontSize: '1.8rem', marginBottom: '8px', color: 'var(--text-primary)' }}>
-          {uiLanguage === 'TR' ? 'Tur Sıranı Seç!' : 'Choose Your Round!'}
+          {player.isSpectator 
+            ? (uiLanguage === 'TR' ? 'İzleyici Modu' : 'Spectator Mode')
+            : (uiLanguage === 'TR' ? 'Tur Sıranı Seç!' : 'Choose Your Round!')}
         </h2>
         
         <p style={{ color: isActivePlayer ? '#10B981' : 'var(--text-secondary)', fontSize: '1.2rem', fontWeight: isActivePlayer ? 'bold' : 'normal', marginBottom: '32px' }}>
-          {isActivePlayer 
-            ? (uiLanguage === 'TR' ? 'Sıra sende! Hangi turda kelimen oynansın?' : 'Your turn! Pick your round.')
-            : (uiLanguage === 'TR' ? `Sıra ${activePlayerName} adlı oyuncuda...` : `Waiting for ${activePlayerName}...`)
+          {player.isSpectator
+            ? (uiLanguage === 'TR' ? `Mevcut maç bitene kadar izliyorsunuz. Sıra ${activePlayerName} adlı oyuncuda...` : `Spectating until match ends. Waiting for ${activePlayerName}...`)
+            : isActivePlayer 
+              ? (uiLanguage === 'TR' ? 'Sıra sende! Hangi turda kelimen oynansın?' : 'Your turn! Pick your round.')
+              : (uiLanguage === 'TR' ? `Sıra ${activePlayerName} adlı oyuncuda...` : `Waiting for ${activePlayerName}...`)
           }
         </p>
 
