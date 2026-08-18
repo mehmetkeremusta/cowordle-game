@@ -279,7 +279,9 @@ export class RoomManager {
 
     // Yeni tur veya Yeni Maç ayarları
     let isNewMatch = room.status === 'GAME_OVER' || room.currentRound >= 5;
-    if (room.gameMode === 'SECRET_WORD') isNewMatch = room.status === 'GAME_OVER' || room.currentRound === 0 || room.currentRound >= (room.totalRounds || room.players.size);
+    if (room.gameMode === 'SECRET_WORD') {
+      isNewMatch = (room.status === 'GAME_OVER' || room.currentRound === 0 || room.currentRound >= (room.totalRounds || room.players.size)) && room.status !== 'ROUND_SELECTION';
+    }
 
     if (room.gameMode === 'SECRET_WORD' && isNewMatch) {
       room.status = 'WORD_SELECTION';
@@ -1091,6 +1093,25 @@ export class RoomManager {
     room.currentSelectorIndex = 0;
     room.roundOwners = {};
 
+    if (room.roundSelectionOrder.length <= 1) {
+      // Sadece 1 oyuncu varsa direkt otomatik ata ve baslat
+      const lastPlayerId = room.roundSelectionOrder[0];
+      if (lastPlayerId) {
+        const player = room.players.get(lastPlayerId);
+        if (player) {
+          room.roundOwners[1] = lastPlayerId;
+          player.selectedRound = 1;
+        }
+      }
+      room.currentSelectorIndex = 1;
+      this.startRound(roomId);
+      if (this.io) {
+        this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+        this.io.to(roomId).emit('game_started');
+      }
+      return;
+    }
+
     room.lastActivity = Date.now();
     const timer = setInterval(() => this.handleRoundSelectionTick(roomId), 1000);
     this.timers.set(roomId, timer);
@@ -1160,6 +1181,22 @@ export class RoomManager {
     
     room.currentSelectorIndex = (room.currentSelectorIndex || 0) + 1;
     
+    if (room.roundSelectionOrder && room.currentSelectorIndex === room.roundSelectionOrder.length - 1) {
+      // Son oyuncu kaldYYYnda kalan son boY turu otomatik ata
+      const lastPlayerId = room.roundSelectionOrder[room.currentSelectorIndex];
+      const player = room.players.get(lastPlayerId);
+      if (player && room.roundOwners) {
+        for (let i = 1; i <= (room.totalRounds || room.players.size); i++) {
+          if (!room.roundOwners[i]) {
+            room.roundOwners[i] = lastPlayerId;
+            player.selectedRound = i;
+            break;
+          }
+        }
+      }
+      room.currentSelectorIndex++; // Son oyuncuyu da ge
+    }
+
     if (room.currentSelectorIndex >= (room.roundSelectionOrder?.length || 0)) {
       this.clearTimer(roomId);
       this.startRound(roomId);

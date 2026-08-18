@@ -31,7 +31,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   // Filtreleme State'leri
   const [selectedLangFilter, setSelectedLangFilter] = useState<'ALL' | 'TR' | 'EN'>('ALL');
   const [selectedDurationFilter, setSelectedDurationFilter] = useState<'ALL' | number>('ALL');
-  const [selectedGameModeFilter, setSelectedGameModeFilter] = useState<'ALL' | 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL'>('ALL');
+  const [selectedGameModeFilter, setSelectedGameModeFilter] = useState<'ALL' | 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL'>('ALL');
 
   const fetchPublicRooms = () => {
     setIsRefreshing(true);
@@ -397,7 +397,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
               borderRadius: '4px', 
               border: '1px solid var(--border-card)' 
             }}>
-              {(['ALL', 'CLASSIC', 'WORD_RUSH', 'SURVIVAL', 'RELAY_RACE', 'DUEL'] as const).map(mode => (
+              {(['ALL', 'CLASSIC', 'WORD_RUSH', 'SURVIVAL', 'RELAY_RACE', 'SECRET_WORD', 'DUEL'] as const).map(mode => (
                 <button
                   key={mode}
                   type="button"
@@ -417,7 +417,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                     minWidth: '70px'
                   }}
                 >
-                  {mode === 'ALL' ? t.filterAll : mode === 'CLASSIC' ? (t.classicMode || 'Klasik') : mode === 'WORD_RUSH' ? 'Word Rush' : mode === 'SURVIVAL' ? (t.survivalMode || 'Hayatta Kalma') : mode === 'RELAY_RACE' ? (t.relayRaceMode || 'Bayrak Yarışı') : (t.duelMode || '1v1 Düello')}
+                  {mode === 'ALL' ? t.filterAll : mode === 'CLASSIC' ? (t.classicMode || 'Klasik') : mode === 'WORD_RUSH' ? 'Word Rush' : mode === 'SURVIVAL' ? (t.survivalMode || 'Hayatta Kalma') : mode === 'RELAY_RACE' ? (t.relayRaceMode || 'Bayrak Yarışı') : mode === 'SECRET_WORD' ? (t.secretWordMode || 'Tuzak') : (t.duelMode || '1v1 Düello')}
                 </button>
               ))}
             </div>
@@ -528,7 +528,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                         fontWeight: 'bold',
                         marginLeft: '4px'
                       }}>
-                        {(room.gameMode || 'CLASSIC') === 'CLASSIC' ? (t.classicMode || 'Klasik') : (room.gameMode === 'WORD_RUSH' ? 'Word Rush' : (room.gameMode === 'SURVIVAL' ? (t.survivalMode || 'Hayatta Kalma') : (room.gameMode === 'RELAY_RACE' ? (t.relayRaceMode || 'Bayrak Yarışı') : (t.duelMode || '1v1 Düello'))))}
+                        {(room.gameMode || 'CLASSIC') === 'CLASSIC' ? (t.classicMode || 'Klasik') : (room.gameMode === 'WORD_RUSH' ? 'Word Rush' : (room.gameMode === 'SURVIVAL' ? (t.survivalMode || 'Hayatta Kalma') : (room.gameMode === 'RELAY_RACE' ? (t.relayRaceMode || 'Bayrak Yarışı') : (room.gameMode === 'SECRET_WORD' ? (t.secretWordMode || 'Tuzak') : (t.duelMode || '1v1 Düello')))))}
                       </span>
                       {room.difficulty === 'HARDCORE' ? (
                         <span style={{ 
