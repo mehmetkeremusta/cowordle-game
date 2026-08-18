@@ -412,8 +412,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     });
   };
 
-  const opponents = Object.values(room.players || {}).filter((p: any) => p.id !== player.id);
+  const opponents = Object.values(room.players || {}).filter((p: any) => p.id !== player.id && !(room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === p.id));
   const currentPlayer = room.players ? room.players[player.id] : null;
+  const isWordSetter = room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === player.id;
   const roundDuration = room.roundDuration || 90;
   let timeRemaining = room.timeRemaining !== undefined ? room.timeRemaining : roundDuration;
   if (room.gameMode === 'SURVIVAL' && myPlayer?.survivalTimeRemaining !== undefined) {
@@ -617,24 +618,34 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             )}
             
             {room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === player.id ? (
-              <div style={{ textAlign: 'center', margin: '40px 0', animation: 'fadeIn 0.5s ease-out' }}>
-                <h2 style={{ color: 'var(--color-primary)', fontSize: '2rem', marginBottom: '16px' }}>
+              <div style={{ 
+                textAlign: 'center', 
+                padding: '40px 20px',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'center',
+                minHeight: '400px'
+              }}>
+                <h2 style={{ color: 'var(--color-primary)', fontSize: '2.5rem', marginBottom: '32px' }}>
                   {effectiveLang === 'TR' ? 'Senin Kelimen Oynanıyor!' : 'Your Word is Being Played!'}
                 </h2>
                 <div style={{
                   display: 'inline-block',
-                  padding: '16px 32px',
+                  padding: '24px 48px',
                   backgroundColor: 'var(--bg-card)',
-                  border: '2px dashed var(--border-color)',
-                  borderRadius: '12px',
-                  fontSize: '2rem',
-                  letterSpacing: '8px',
-                  fontWeight: 'bold',
+                  border: '3px solid var(--color-primary)',
+                  boxShadow: '0 0 20px rgba(74, 222, 128, 0.2)',
+                  borderRadius: '16px',
+                  fontSize: '3rem',
+                  letterSpacing: '12px',
+                  fontWeight: '900',
                   color: 'var(--text-primary)'
                 }}>
                   {currentPlayer?.secretWord || '?????'}
                 </div>
-                <p style={{ color: 'var(--text-secondary)', marginTop: '24px', fontSize: '1.1rem' }}>
+                <p style={{ color: 'var(--text-secondary)', marginTop: '40px', fontSize: '1.3rem' }}>
                   {effectiveLang === 'TR' ? 'Diğer oyuncuların hamlelerini izle!' : 'Watch other players\' moves!'}
                 </p>
               </div>
@@ -713,7 +724,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                   <h3 style={{ margin: 0, color: '#ef4444' }}>Elendiniz!</h3>
                   <p style={{ margin: '8px 0 0 0', color: 'var(--text-muted)' }}>Diğer oyuncuları izliyorsunuz.</p>
                 </div>
-              ) : (
+              ) : isWordSetter ? null : (
                 <Keyboard
                   onKeyPress={handleKeyPress}
                   guesses={guesses}

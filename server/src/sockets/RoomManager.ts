@@ -800,6 +800,7 @@ export class RoomManager {
     let allFinished = true;
     for (const p of room.players.values()) {
       if (p.isSpectator) continue;
+      if (room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === p.id) continue;
       if (p.finishTimestamp === null) {
         allFinished = false;
         break;
