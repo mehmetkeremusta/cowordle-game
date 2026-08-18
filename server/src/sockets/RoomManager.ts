@@ -1204,7 +1204,9 @@ export class RoomManager {
         isSpectator: val.isSpectator,
         team: val.team,
         currentWordIndex: val.currentWordIndex,
-        hardcoreCounts: val.hardcoreCounts
+        hardcoreCounts: val.hardcoreCounts,
+        secretWord: val.secretWord,
+        selectedRound: val.selectedRound
       };
     }
 
@@ -1229,6 +1231,10 @@ export class RoomManager {
       targetWord: revealTargetWord ? room.targetWord : '',
       targetWords: room.status === 'GAME_OVER' ? room.targetWords : undefined,
       availableColors: room.availableColors,
+      totalRounds: room.totalRounds,
+      roundSelectionOrder: room.roundSelectionOrder,
+      currentSelectorIndex: room.currentSelectorIndex,
+      roundOwners: room.roundOwners,
       players: serializedPlayers,
       teams: room.teams
         ? Object.fromEntries(

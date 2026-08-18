@@ -73,6 +73,11 @@ export interface Room {
   currentRound: number;    // 1-5
   targetWord?: string;      
   roundDuration?: number;  // 90, 120, 150 saniye
+  targetWords?: string[];
+  totalRounds?: number;
+  roundSelectionOrder?: string[];
+  currentSelectorIndex?: number;
+  roundOwners?: Record<number, string>;
   roundStartTime?: number;
   timeRemaining: number;   
   players: Record<string, Player>;
@@ -81,11 +86,6 @@ export interface Room {
   lastActivity: number;
   
   // Secret Word Mode States
-  roundSelectionOrder?: string[];
-  currentSelectorIndex?: number;
-  roundOwners?: Record<number, string>;
-  totalRounds?: number;
-  
   // Duel Mode
   duelState?: DuelState;
 }
