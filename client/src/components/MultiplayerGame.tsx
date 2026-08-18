@@ -620,34 +620,61 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             {room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === player.id ? (
               <div style={{ 
                 textAlign: 'center', 
-                padding: '40px 20px',
+                padding: '20px',
                 flex: 1,
                 display: 'flex',
                 flexDirection: 'column',
-                justifyContent: 'center',
                 alignItems: 'center',
-                minHeight: '400px'
+                gap: '24px'
               }}>
-                <h2 style={{ color: 'var(--color-primary)', fontSize: '2.5rem', marginBottom: '32px' }}>
-                  {effectiveLang === 'TR' ? 'Senin Kelimen Oynanıyor!' : 'Your Word is Being Played!'}
-                </h2>
-                <div style={{
-                  display: 'inline-block',
-                  padding: '24px 48px',
-                  backgroundColor: 'var(--bg-card)',
-                  border: '3px solid var(--color-primary)',
-                  boxShadow: '0 0 20px rgba(74, 222, 128, 0.2)',
-                  borderRadius: '16px',
-                  fontSize: '3rem',
-                  letterSpacing: '12px',
-                  fontWeight: '900',
-                  color: 'var(--text-primary)'
-                }}>
-                  {currentPlayer?.secretWord || '?????'}
+                <div>
+                  <h2 style={{ color: 'var(--color-primary)', fontSize: '1.8rem', margin: '0 0 12px 0' }}>
+                    {effectiveLang === 'TR' ? 'Senin Kelimen Oynanıyor!' : 'Your Word is Being Played!'}
+                  </h2>
+                  <div style={{
+                    display: 'inline-block',
+                    padding: '12px 24px',
+                    backgroundColor: 'var(--bg-card)',
+                    border: '2px solid var(--color-primary)',
+                    boxShadow: '0 0 15px rgba(74, 222, 128, 0.15)',
+                    borderRadius: '12px',
+                    fontSize: '2rem',
+                    letterSpacing: '8px',
+                    fontWeight: 'bold',
+                    color: 'var(--text-primary)'
+                  }}>
+                    {currentPlayer?.secretWord || '?????'}
+                  </div>
                 </div>
-                <p style={{ color: 'var(--text-secondary)', marginTop: '40px', fontSize: '1.3rem' }}>
-                  {effectiveLang === 'TR' ? 'Diğer oyuncuların hamlelerini izle!' : 'Watch other players\' moves!'}
-                </p>
+
+                <div style={{ 
+                  display: 'flex', 
+                  flexWrap: 'wrap', 
+                  gap: '24px', 
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  marginTop: '16px',
+                  backgroundColor: 'var(--bg-card-hover)',
+                  padding: '32px',
+                  borderRadius: '16px',
+                  width: '100%',
+                  minHeight: '300px'
+                }}>
+                  {opponents.length === 0 ? (
+                    <p style={{ color: 'var(--text-muted)' }}>{effectiveLang === 'TR' ? 'Bekleniyor...' : 'Waiting...'}</p>
+                  ) : (
+                    opponents.map((opp: any) => (
+                      <div key={opp.id} style={{ transform: 'scale(1.2)', transformOrigin: 'center' }}>
+                        <MiniBoard 
+                          player={opp} 
+                          reaction={reactions[opp.id]}
+                          isHost={opp.isHost}
+                          showScoreAnimation={showScores}
+                        />
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
             ) : (
               <div style={{ position: 'relative' }}>
@@ -739,7 +766,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       </div>
       
       {/* Sağ Panel: Rakiplerin Canlı 6x5 MiniBoard Matrisleri veya Takım Matrisleri */}
-      {room.status !== 'GAME_OVER' && room.gameMode !== 'DUEL' && (
+      {room.status !== 'GAME_OVER' && room.gameMode !== 'DUEL' && !isWordSetter && (
         <div 
           className={`panel-right ${(room.gameMode !== 'RELAY_RACE' && opponents.length === 0) ? 'panel-empty' : ''}`} 
           style={{ 
