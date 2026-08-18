@@ -44,6 +44,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
+  const effectiveLang = room.language || uiLanguage;
   const t = translations[uiLanguage] || translations['TR'];
 
   // Prop güncellenirse state'e yansıt

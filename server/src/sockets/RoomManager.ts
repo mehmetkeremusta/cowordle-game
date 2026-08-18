@@ -308,9 +308,6 @@ export class RoomManager {
       return { room };
     }
 
-=======
-    const isNewMatch = room.status === 'GAME_OVER' || room.status === 'LOBBY';
->>>>>>> origin/main
     room.status = 'PLAYING';
     
     if (room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') {
@@ -935,7 +932,6 @@ export class RoomManager {
       }
     }
 
-<<<<<<< HEAD
     if (room.gameMode === 'SECRET_WORD') {
       const ownerId = room.roundOwners?.[room.currentRound];
       const owner = ownerId ? room.players.get(ownerId) : null;
@@ -974,10 +970,7 @@ export class RoomManager {
       isGameOver = room.currentRound >= (room.totalRounds || room.players.size);
     }
     room.status = isGameOver ? 'GAME_OVER' : 'ROUND_END';
-=======
-    // 5 tur tamamlandıysa veya sonsuz modlar ise GAME_OVER, aksi halde ROUND_END
-    room.status = (room.currentRound >= 5 || room.gameMode === 'WORD_RUSH' || room.gameMode === 'SURVIVAL') ? 'GAME_OVER' : 'ROUND_END';
-    
+
     // DUEL Tie-breaker check
     if (room.gameMode === 'DUEL' && room.currentRound >= 5 && room.duelState) {
       const scores = Object.values(room.duelState.duelScores);
@@ -986,7 +979,6 @@ export class RoomManager {
         room.status = 'ROUND_END';
       }
     }
->>>>>>> origin/main
     room.lastActivity = Date.now();
 
     console.log(`[RoomManager] 🏆 Round ${room.currentRound} ended. Revealed solution: ${room.targetWord}`);

@@ -26,6 +26,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     const saved = localStorage.getItem('wordle_max_guesses');
     return saved ? parseInt(saved, 10) : 6;
   });
+  const [isHardMode, setIsHardMode] = useState<boolean>(false);
   const [playStyle, setPlayStyle] = useState<'CLASSIC' | 'STRICT' | 'HARDCORE'>('CLASSIC');
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
   const [gameMode, setGameMode] = useState<'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL'>('CLASSIC');
@@ -36,9 +37,9 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 
   const handleSubmit = () => {
     localStorage.setItem('wordle_max_guesses', maxGuesses.toString());
-    const isHardMode = playStyle === 'STRICT';
-    const difficulty = playStyle === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
-    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode, gameMode, isTeamPlay, difficulty, chatEnabled });
+    const finalIsHardMode = gameMode === 'CLASSIC' ? (playStyle === 'STRICT') : isHardMode;
+    const difficulty = gameMode === 'CLASSIC' && playStyle === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
+    onCreate({ isPublic, language, roundDuration, maxGuesses, isHardMode: finalIsHardMode, gameMode, isTeamPlay, difficulty, chatEnabled });
   };
 
   return (
@@ -281,11 +282,8 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           </div>
         )}
 
-<<<<<<< HEAD
-        {/* Oyun Tarzı (Sadece Klasik Modda) */}
-=======
-        {/* Zor Mod */}
-        {gameMode !== 'DUEL' && (
+        {/* Zor Mod (Duel hariç) */}
+        {gameMode !== 'DUEL' && gameMode !== 'CLASSIC' && (
           <div style={{ marginBottom: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem' }}>
@@ -303,8 +301,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
           </div>
         )}
 
-        {/* Takımlı Oyun Modu (Sadece Klasik Modda Gösterilir) */}
->>>>>>> origin/main
+        {/* Oyun Tarzı (Sadece Klasik Modda) */}
         {gameMode === 'CLASSIC' && (
           <div style={{ marginBottom: '40px', animation: 'fade-in 0.3s' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '1.1rem', marginBottom: '16px' }}>
