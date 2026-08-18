@@ -109,8 +109,8 @@ export const SecretWordSelectionPhase: React.FC<SecretWordSelectionPhaseProps> =
               type="text"
               maxLength={5}
               value={word}
-              onChange={(e) => setWord(e.target.value.toLocaleUpperCase(uiLanguage === 'TR' ? 'tr-TR' : 'en-US'))}
-              placeholder="5 HARF..."
+              onChange={(e) => setWord(e.target.value.toLocaleLowerCase(room.language === 'TR' ? 'tr-TR' : 'en-US'))}
+              placeholder="5 harf..."
               style={{
                 width: '100%',
                 padding: '20px',

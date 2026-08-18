@@ -1036,9 +1036,9 @@ export class RoomManager {
     const player = room.players.get(socketId);
     if (!player) return { room: null, error: 'Oyuncu bulunamadı.' };
 
-    const cleanWord = word.trim().toLocaleUpperCase('tr-TR');
+    const cleanWord = word.trim().toLocaleUpperCase(room.language === 'TR' ? 'tr-TR' : 'en-US');
     if (!this.dictionaryEngine.isValidWord(cleanWord, room.language)) {
-      return { room: null, error: 'Girilen kelime sözlükte bulunamadı.' };
+      return { room: null, error: room.language === 'TR' ? 'Girilen kelime sözlükte bulunamadı.' : 'Word not found in dictionary.' };
     }
 
     player.secretWord = cleanWord;
