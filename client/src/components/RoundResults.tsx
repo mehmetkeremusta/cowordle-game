@@ -10,13 +10,14 @@ interface RoundResultsProps {
   solution: string;
   onPlayerAwarded: (playerId: string) => void;
   nextRoundTime?: number | null;
-  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL';
+  gameMode?: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'DUEL' | 'SECRET_WORD';
   teams?: any;
   currentPlayerId?: string;
+  currentRoundOwnerId?: string;
 }
 
 import { playDingSound } from '../services/audio';
-const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayerAwarded, nextRoundTime, gameMode, teams, currentPlayerId }) => {
+const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayerAwarded, nextRoundTime, gameMode, teams, currentPlayerId, currentRoundOwnerId }) => {
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations['TR'];
   const [awardedIndex, setAwardedIndex] = useState(-1);
@@ -164,7 +165,11 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
                   <div>
                     <div style={{ fontWeight: 'bold', fontSize: '1.1rem', color: player.color }}>{player.nickname}</div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      {player.hasSolved ? (gameMode === 'DUEL' ? (t.solvedDuel || 'Bildi') : `${player.attemptsCount} ${t.solvedIn}`) : t.failed}
+                      {gameMode === 'SECRET_WORD' && player.id === currentRoundOwnerId ? (
+                        uiLanguage === 'TR' ? 'Tuzakçı (Kelime Sahibi)' : 'Word Setter'
+                      ) : (
+                        player.hasSolved ? (gameMode === 'DUEL' ? (t.solvedDuel || 'Bildi') : `${player.attemptsCount} ${t.solvedIn}`) : t.failed
+                      )}
                     </div>
                   </div>
                 </div>

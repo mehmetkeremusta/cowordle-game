@@ -589,6 +589,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               gameMode={room.gameMode}
               teams={room.teams}
               currentPlayerId={player.id}
+              currentRoundOwnerId={room.roundOwners?.[room.currentRound]}
             />
           </div>
         ) : room.status === 'WORD_SELECTION' ? (
