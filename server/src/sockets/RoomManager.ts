@@ -356,7 +356,14 @@ export class RoomManager {
     room.roundStartTime = Date.now();
     room.lastActivity = Date.now();
 
-    console.log(`[RoomManager] 🎯 ${isNewMatch ? 'New Match Round 1' : `Round ${room.currentRound}`} started for room ${roomId}. Secret Target: [HIDDEN]`);
+    console.log(`[RoomManager] 🎮 ${isNewMatch ? 'New Match Round 1' : `Round ${room.currentRound}`} started for room ${roomId}. Secret Target: [HIDDEN]`);
+
+    if (isNewMatch) {
+      room.previousMatchScores = {};
+      for (const [pid, p] of room.players.entries()) {
+        room.previousMatchScores[pid] = p.score;
+      }
+    }
 
     // Oyuncu tur durumlarını sıfırla (yeni maçsa toplam puanı da sıfırla)
     const redPlayers: string[] = [];
@@ -1089,7 +1096,17 @@ export class RoomManager {
     room.status = 'ROUND_SELECTION';
     room.timeRemaining = 15; // Give them 15 seconds each
     
-    const sortedPlayers = Array.from(room.players.values()).sort((a, b) => b.score - a.score);
+    let sortedPlayers: Player[];
+    if (room.previousMatchScores && Object.keys(room.previousMatchScores).length > 0) {
+      sortedPlayers = Array.from(room.players.values()).sort((a, b) => {
+        const scoreA = room.previousMatchScores![a.id] || 0;
+        const scoreB = room.previousMatchScores![b.id] || 0;
+        return scoreB - scoreA;
+      });
+    } else {
+      sortedPlayers = Array.from(room.players.values()).sort(() => Math.random() - 0.5);
+    }
+
     room.roundSelectionOrder = sortedPlayers.map(p => p.id);
     room.currentSelectorIndex = 0;
     room.roundOwners = {};

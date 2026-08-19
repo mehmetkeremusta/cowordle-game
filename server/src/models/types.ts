@@ -84,6 +84,7 @@ export interface Room {
   duelState?: DuelState;     // Duel Mode State
   availableColors: string[]; // Boşta olan renkler havuzu
   lastActivity: number;    // Garbage Collection için son aktivite zamanı
+  previousMatchScores?: Record<string, number>; // Önceki turun puanları
   
   // Secret Word Mode States
   roundSelectionOrder?: string[]; // Seçim yapacak oyuncuların id sırası
