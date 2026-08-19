@@ -962,12 +962,12 @@ export class RoomManager {
         
         const minFindersRequired = room.players.size <= 4 ? 1 : 2;
         if (finders < minFindersRequired) {
-          owner.roundScore = -500;
-          owner.score -= 500;
+          owner.roundScore = -100;
+          owner.score -= 100;
         } else {
           const averageAttempts = finders > 0 ? totalAttemptsOfFinders / finders : 0;
           const attemptBonus = averageAttempts > 0 ? Math.round(averageAttempts * 10) : 0;
-          const nonFinderBonus = nonFinders * 300;
+          const nonFinderBonus = nonFinders * 100;
           const totalBonus = attemptBonus + nonFinderBonus;
           owner.roundScore = totalBonus;
           owner.score += totalBonus;
