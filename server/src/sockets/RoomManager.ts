@@ -966,9 +966,12 @@ export class RoomManager {
           owner.roundScore = -50;
           owner.score -= 50;
         } else {
-          // Maksimum ödül 100 puan olacak şekilde kişi başı düşen puan hesaplanır
-          const pointsPerFail = Math.round(100 / guesserCount);
-          const totalBonus = nonFinders * pointsPerFail;
+          // Maksimum ödül 100 puan. En az 1 kişi bilmek zorunda olduğu için max bilemeyen = guesserCount - 1
+          let totalBonus = 0;
+          if (guesserCount > 1) {
+            const maxFailsAllowed = guesserCount - 1;
+            totalBonus = Math.round(nonFinders * (100 / maxFailsAllowed));
+          }
           owner.roundScore = totalBonus;
           owner.score += totalBonus;
         }
