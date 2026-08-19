@@ -20,6 +20,7 @@ export interface Player {
   isHost: boolean;
   color: string;           // Neon Aura Rengi
   matrix: TileColor[][];   // 6x5 renk matrisi
+  guessedWords?: string[]; // Oyuncunun yaptığı tahminler (sunucudan geliyorsa)
   wordRushScore?: number;
   wordRushTotalGuesses?: number;
   lastWordRushSolveTime?: number;

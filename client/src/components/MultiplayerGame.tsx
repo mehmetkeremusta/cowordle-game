@@ -664,12 +664,14 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                     <p style={{ color: 'var(--text-muted)' }}>{effectiveLang === 'TR' ? 'Bekleniyor...' : 'Waiting...'}</p>
                   ) : (
                     opponents.map((opp: any) => (
-                      <div key={opp.id} style={{ transform: 'scale(1.2)', transformOrigin: 'center' }}>
+                      <div key={opp.id}>
                         <MiniBoard 
                           player={opp} 
                           reaction={reactions[opp.id]}
                           isHost={opp.isHost}
                           showScoreAnimation={showScores}
+                          showLetters={true}
+                          large={true}
                         />
                       </div>
                     ))

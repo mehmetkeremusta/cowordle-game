@@ -9,9 +9,16 @@ interface MiniBoardProps {
   isHost?: boolean;
   reaction?: { emoji: string; id: string };
   showScoreAnimation?: boolean;
+  showLetters?: boolean;
+  large?: boolean;
 }
 
-export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, showScoreAnimation }) => {
+export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, showScoreAnimation, showLetters, large }) => {
+  const wrapperWidth = large ? '160px' : '120px';
+  const tileSize = large ? '24px' : '16px';
+  const fontSize = large ? '14px' : '10px';
+  const tileGap = large ? '6px' : '4px';
+
   return (
     <div style={{
       display: 'flex',
@@ -22,22 +29,25 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
       backgroundColor: player.team === 'RED' ? 'rgba(239, 68, 68, 0.05)' : player.team === 'BLUE' ? 'rgba(59, 130, 246, 0.05)' : 'var(--bg-tile-empty)',
       borderRadius: '4px',
       borderLeft: `4px solid ${player.team === 'RED' ? '#ef4444' : player.team === 'BLUE' ? '#3b82f6' : player.color}`,
-      width: '120px',
+      width: wrapperWidth,
       flexShrink: 0,
       position: 'relative',
       overflow: 'visible'
     }}>
       {/* Floating Reaction */}
       {reaction && (
-        <div key={reaction.id} style={{
-          position: 'absolute',
-          top: '-20px',
-          right: '-10px',
-          fontSize: '2rem',
-          animation: 'floatUpAndFade 2s forwards',
-          zIndex: 10,
-          pointerEvents: 'none'
-        }}>
+        <div 
+          key={reaction.id}
+          className="reaction-float"
+          style={{
+            position: 'absolute',
+            top: '-20px',
+            right: '-10px',
+            fontSize: '1.5rem',
+            zIndex: 10,
+            pointerEvents: 'none'
+          }}
+        >
           {reaction.emoji}
         </div>
       )}
@@ -79,9 +89,9 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
         )}
       </div>
       
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: tileGap }}>
         {player.matrix.map((row: TileColor[], i: number) => (
-          <div key={i} style={{ display: 'flex', gap: '4px' }}>
+          <div key={i} style={{ display: 'flex', gap: tileGap }}>
             {row.map((color, j) => {
               let bgColor = 'var(--bg-primary)';
               let borderColor = 'var(--border-tile)';
@@ -90,18 +100,29 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
               else if (color === 'present') { bgColor = 'var(--color-present)'; borderColor = 'var(--color-present)'; }
               else if (color === 'absent') { bgColor = 'var(--color-absent)'; borderColor = 'var(--color-absent)'; }
               
+              const letter = (showLetters && player.guessedWords && player.guessedWords[i]) ? player.guessedWords[i][j] : '';
+
               return (
                 <div
                   key={j}
                   style={{
-                    width: '16px',
-                    height: '16px',
+                    width: tileSize,
+                    height: tileSize,
                     backgroundColor: bgColor,
                     border: `1px solid ${borderColor}`,
                     borderRadius: '4px',
-                    transition: 'all 0.3s ease'
+                    transition: 'all 0.3s ease',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: color !== 'empty' ? '#ffffff' : 'var(--text-primary)',
+                    fontSize: fontSize,
+                    fontWeight: 'bold',
+                    textTransform: 'uppercase'
                   }}
-                />
+                >
+                  {letter}
+                </div>
               );
             })}
           </div>
