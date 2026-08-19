@@ -110,7 +110,12 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   const second = sortedPlayers[1];
   const third = sortedPlayers[2];
 
+  const hasPlayedRef = React.useRef(false);
+
   useEffect(() => {
+    if (hasPlayedRef.current) return;
+    hasPlayedRef.current = true;
+
     let isWinner = false;
     
     if (isTeamPlay && teams) {
