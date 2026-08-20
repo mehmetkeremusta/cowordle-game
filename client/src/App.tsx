@@ -120,7 +120,11 @@ export const App: React.FC = () => {
   const handleJoinRoom = (room: any, player: any) => {
     setCurrentRoom(room);
     setCurrentPlayer(player);
-    setViewMode('ROOM_LOBBY');
+    if (room.status === 'PLAYING' || room.status === 'GAME_OVER') {
+      setViewMode('GAME_MULTI');
+    } else {
+      setViewMode('ROOM_LOBBY');
+    }
   };
 
   const handleLeaveRoom = () => {

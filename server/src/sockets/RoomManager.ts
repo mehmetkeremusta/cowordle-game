@@ -186,7 +186,7 @@ export class RoomManager {
   public getPublicRooms() {
     const publicRooms: any[] = [];
     for (const room of this.rooms.values()) {
-      if (room.isPublic && room.status === 'LOBBY') {
+      if (room.isPublic && (room.status === 'LOBBY' || room.status === 'GAME_OVER')) {
         publicRooms.push({
           id: room.id,
           playersCount: room.players.size,
