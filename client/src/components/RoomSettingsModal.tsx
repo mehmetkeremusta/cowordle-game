@@ -21,11 +21,8 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 }) => {
   const t = translations[uiLanguage];
   const [language, setLanguage] = useState<'TR' | 'EN'>(() => (localStorage.getItem('wordle_language') as 'TR'|'EN') || 'TR');
-  const [roundDuration, setRoundDuration] = useState<number>(86400);
-  const [maxGuesses, setMaxGuesses] = useState<number>(() => {
-    const saved = localStorage.getItem('wordle_max_guesses');
-    return saved ? parseInt(saved, 10) : 6;
-  });
+  const [roundDuration, setRoundDuration] = useState<number>(90);
+  const [maxGuesses, setMaxGuesses] = useState<number>(6);
   const [isHardMode, setIsHardMode] = useState<boolean>(false);
   const [playStyle, setPlayStyle] = useState<'CLASSIC' | 'STRICT' | 'HARDCORE'>('CLASSIC');
   const [isTeamPlay, setIsTeamPlay] = useState<boolean>(false);
