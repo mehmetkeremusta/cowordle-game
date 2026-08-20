@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
-import { Trophy, Crown, Medal, Play, LogOut, Sparkles, Share2 } from 'lucide-react';
+import { Crown, Medal, Play, LogOut, Sparkles, Share2 } from 'lucide-react';
 import { Player } from '../types';
 import { translations, Language } from '../utils/translations';
 import { playWinSound } from '../services/audio';
@@ -11,7 +11,7 @@ import toast from 'react-hot-toast';
 interface FinalScoreboardProps {
   players: Player[];
   currentPlayerId: string;
-  solution: string;
+
   isHost: boolean;
   onPlayAgain: () => void;
   onLeaveRoom: () => void;
@@ -21,12 +21,13 @@ interface FinalScoreboardProps {
   teams?: any;
   targetWords?: string[];
   isDaily?: boolean;
+  onRevealComplete?: () => void;
 }
 
 export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   players,
   currentPlayerId,
-  solution,
+
   isHost,
   onPlayAgain,
   onLeaveRoom,
@@ -35,7 +36,8 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   isTeamPlay = false,
   teams,
   targetWords,
-  isDaily = false
+  isDaily = false,
+  onRevealComplete
 }) => {
   const t = translations[language] || translations['TR'];
 
@@ -88,9 +90,9 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
     return '#FFF';
   };
 
-  const winnerTeam = sortedTeams[0];
-  const secondTeam = sortedTeams[1];
-  const isDraw = winnerTeam && secondTeam && winnerTeam[1].score === secondTeam[1].score;
+
+
+  // const isDraw = winnerTeam && secondTeam && winnerTeam[1].score === secondTeam[1].score;
 
   let maxWordsSeen = 0;
   if (gameMode === 'WORD_RUSH' || gameMode === 'SURVIVAL') {
@@ -110,55 +112,64 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   const second = sortedPlayers[1];
   const third = sortedPlayers[2];
 
+  const [revealStage, setRevealStage] = useState(0);
   const hasPlayedRef = React.useRef(false);
 
   useEffect(() => {
-    if (hasPlayedRef.current) return;
-    hasPlayedRef.current = true;
-
-    let isWinner = false;
-    
-    if (isTeamPlay && teams) {
-      const winningTeamId = sortedTeams[0]?.[0];
-      if (winningTeamId && teams[winningTeamId]?.players.includes(currentPlayerId)) {
-        isWinner = true;
-      }
-    } else {
-      if (sortedPlayers[0]?.id === currentPlayerId) {
-        isWinner = true;
-      }
-    }
-
-    if (isWinner) {
-      // Şampiyonluk konfeti patlaması ve zafer sesi
-      playWinSound();
-
-      const end = Date.now() + 2.5 * 1000;
-      const colors = ['#FACC15', '#60A5FA', '#34D399', '#F43F5E', '#A78BFA'];
-
-      const frame = () => {
-        confetti({
-          particleCount: 4,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0 },
-          colors
-        });
-        confetti({
-          particleCount: 4,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1 },
-          colors
-        });
-
-        if (Date.now() < end) {
-          requestAnimationFrame(frame);
+    // 3. (veya en sonuncu)
+    const t1 = setTimeout(() => { setRevealStage(1); }, 1000);
+    // 2.
+    const t2 = setTimeout(() => { setRevealStage(2); }, 2500);
+    // 1. (Şampiyon)
+    const t3 = setTimeout(() => { 
+      setRevealStage(3); 
+      
+      // Konfeti ve ses
+      if (!hasPlayedRef.current) {
+        hasPlayedRef.current = true;
+        let isWinner = false;
+        
+        if (isTeamPlay && teams) {
+          const winningTeamId = sortedTeams[0]?.[0];
+          if (winningTeamId && teams[winningTeamId]?.players.includes(currentPlayerId)) {
+            isWinner = true;
+          }
+        } else {
+          if (sortedPlayers[0]?.id === currentPlayerId) {
+            isWinner = true;
+          }
         }
-      };
-      frame();
-    }
-  }, [currentPlayerId, isTeamPlay, sortedPlayers, sortedTeams, teams]);
+
+        if (isWinner) {
+          playWinSound();
+          const end = Date.now() + 2.5 * 1000;
+          const colors = ['#FACC15', '#60A5FA', '#34D399', '#F43F5E', '#A78BFA'];
+
+          const frame = () => {
+            confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
+            confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
+            if (Date.now() < end) requestAnimationFrame(frame);
+          };
+          frame();
+        }
+      }
+    }, 4000);
+    
+    // Diğer UI elementleri (Kelimeler, Liderlik Tablosu vs.)
+    const t4 = setTimeout(() => { 
+      setRevealStage(4); 
+      if (onRevealComplete) {
+        onRevealComplete();
+      }
+    }, 6000);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
+    };
+  }, [sortedTeams, sortedPlayers, currentPlayerId, isTeamPlay, teams, onRevealComplete]);
 
   const handleShare = () => {
     const me = players.find(p => p.id === currentPlayerId);
@@ -196,59 +207,15 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
     });
   };
 
+  const getAnimStyle = (stageRequired: number) => ({
+    opacity: revealStage >= stageRequired ? 1 : 0,
+    transform: revealStage >= stageRequired ? 'translateY(0)' : 'translateY(20px)',
+    transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)'
+  });
+
   return (
     <div className="final-scoreboard-container" style={{ width: '100%', maxWidth: '620px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.5s ease-out' }}>
       
-      {/* Şampiyon Başlık & Kupa Kartı */}
-      <div 
-        className="glass-card" 
-        style={{ 
-          textAlign: 'center', 
-          padding: '24px 20px',
-          background: 'linear-gradient(135deg, rgba(250, 204, 21, 0.15) 0%, rgba(30, 41, 59, 0.7) 100%)',
-          border: '1px solid rgba(250, 204, 21, 0.4)',
-          borderRadius: '4px',
-          position: 'relative',
-          overflow: 'hidden'
-        }}
-      >
-        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--bg-card)', border: '2px solid #FACC15', marginBottom: '12px' }}>
-          <Trophy size={36} color="#FACC15" />
-        </div>
-        
-        {sortedTeams.length > 0 ? (
-          <>
-            <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 6px 0', fontWeight: 800 }}>
-              {isDraw ? 'BERABERLİK!' : `${getTeamName(winnerTeam[0])} KAZANDI!`}
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0', display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              {sortedTeams.map(([teamId, data]) => (
-                <span key={teamId} style={{ color: getTeamColor(teamId), fontWeight: 'bold' }}>
-                  {getTeamName(teamId).split(' ')[0]}: {data.score}
-                </span>
-              ))}
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 style={{ fontSize: '1.8rem', color: '#FACC15', margin: '0 0 6px 0', fontWeight: 800 }}>
-              {isDaily ? (language === 'TR' ? 'Günün Kelimesi Sonuçları' : 'Daily Word Results') : gameMode === 'SURVIVAL' ? t.survivalScoreboardTitle : t.finalScoreboardTitle}
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: '0 0 12px 0' }}>
-              {isDaily ? (language === 'TR' ? 'Günün kelimesini kimler bulabildi?' : 'Who solved today\'s word?') : gameMode === 'SURVIVAL' ? t.survivalChampionDesc : t.championDesc}
-            </p>
-          </>
-        )}
-
-        {/* 5. Tur Hedef Kelime Gösterimi */}
-        {solution && gameMode === 'CLASSIC' && (
-          <div style={{ display: 'inline-block', backgroundColor: 'var(--bg-card)', padding: '6px 16px', borderRadius: '4px', border: '1px solid rgba(255, 255, 255, 0.1)', fontSize: '0.9rem' }}>
-            <span style={{ color: 'var(--text-muted)' }}>{t.finalRoundSolution} </span>
-            <strong style={{ color: 'var(--color-correct)', letterSpacing: '2px', fontSize: '1.05rem' }}>{solution}</strong>
-          </div>
-        )}
-      </div>
-
       {/* Şampiyonluk Podyumu (Top 3) */}
       {sortedTeams.length > 0 ? (
         <div 
@@ -265,7 +232,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         >
           {/* 2. Sıra (Gümüş) */}
           {sortedTeams[1] && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', ...getAnimStyle(2) }}>
               <div style={{ position: 'relative' }}>
                 <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[1][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold' }}>2.</div>
                 <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#94A3B8', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
@@ -283,7 +250,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
 
           {/* 1. Sıra (Şampiyon - Altın) */}
           {sortedTeams[0] && (
-            <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2 }}>
+            <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2, ...getAnimStyle(3) }}>
               <Crown size={28} color="#FACC15" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />
               <div style={{ position: 'relative' }}>
                 <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: 'none', }}>
@@ -305,7 +272,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
 
           {/* 3. Sıra (Bronz) */}
           {sortedTeams[2] && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', ...getAnimStyle(1) }}>
               <div style={{ position: 'relative' }}>
                 <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[2][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold' }}>3.</div>
                 <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#B45309', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
@@ -336,7 +303,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         >
           {/* 2. Sıra (Gümüş) */}
           {second && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', ...getAnimStyle(2) }}>
               <div style={{ position: 'relative' }}>
                 <Avatar size={44} name={second.nickname} variant="beam" colors={getAvatarColors(second.color)} />
                 <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#94A3B8', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
@@ -349,7 +316,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '12px 12px 6px 6px', padding: '12px 4px', textAlign: 'center' }}>
                 <div style={{ fontSize: '0.9rem', color: '#94A3B8', fontWeight: 'bold' }}>2.</div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {isDaily ? (second.hasSolved ? '✓' : '✗') : gameMode === 'SURVIVAL' ? (second.survivalTotalTime ? `${second.survivalTotalTime} sn` : t.eliminated) : `${second.score || 0}p`}
+                  {isDaily ? (second.hasSolved ? '✅' : '❌') : gameMode === 'SURVIVAL' ? (second.survivalTotalTime ? `${second.survivalTotalTime} sn` : t.eliminated) : `${second.score || 0}p`}
                 </div>
               </div>
             </div>
@@ -357,7 +324,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
 
           {/* 1. Sıra (Şampiyon - Altın) */}
           {winner && (
-            <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2 }}>
+            <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2, ...getAnimStyle(3) }}>
               <Crown size={28} color="#FACC15" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />
               <div style={{ position: 'relative' }}>
                 <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: 'none', }}>
@@ -373,7 +340,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
               <div style={{ width: '100%', backgroundColor: 'var(--bg-card)', border: '1px solid #FACC15', borderRadius: '14px 14px 8px 8px', padding: '16px 6px', textAlign: 'center', boxShadow: 'none', }}>
                 <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900, letterSpacing: '1px' }}>👑 {t.champion}</div>
                 <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>
-                  {isDaily ? (winner.hasSolved ? '✓' : '✗') : gameMode === 'SURVIVAL' ? (!winner.isEliminated ? t.alive : `${winner.survivalTotalTime || 0} sn`) : `${winner.score || 0}p`}
+                  {isDaily ? (winner.hasSolved ? '✅' : '❌') : gameMode === 'SURVIVAL' ? (!winner.isEliminated ? t.alive : `${winner.survivalTotalTime || 0} sn`) : `${winner.score || 0}p`}
                 </div>
               </div>
             </div>
@@ -381,7 +348,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
 
           {/* 3. Sıra (Bronz) */}
           {third && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', ...getAnimStyle(1) }}>
               <div style={{ position: 'relative' }}>
                 <Avatar size={44} name={third.nickname} variant="beam" colors={getAvatarColors(third.color)} />
                 <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#B45309', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
@@ -402,8 +369,8 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         </div>
       )}
 
-      {wordsToDisplay.length > 0 && (
-        <div style={{ marginTop: '16px', width: '100%', marginBottom: '8px' }}>
+      {revealStage >= 4 && wordsToDisplay.length > 0 && (
+        <div style={{ marginTop: '16px', width: '100%', marginBottom: '8px', animation: 'fadeIn 0.5s ease-out' }}>
           <h4 style={{ color: 'var(--text-muted)', margin: '0 0 12px 0', textAlign: 'center', fontSize: '0.95rem' }}>Oynanan Kelimeler</h4>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
             {wordsToDisplay.map((word, idx) => (
@@ -417,7 +384,8 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
       )}
 
       {/* Aksiyon Butonları */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '4px' }}>
+      {revealStage >= 4 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '4px', animation: 'fadeIn 0.5s ease-out' }}>
         {isHost ? (
           <button
             className="btn btn-primary"
@@ -477,6 +445,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
           <span>Paylaş</span>
         </button>
       </div>
+      )}
 
     </div>
   );

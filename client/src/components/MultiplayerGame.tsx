@@ -42,6 +42,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [reactions, setReactions] = useState<{ [playerId: string]: { emoji: string; id: string } }>({});
   const [showScores, setShowScores] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [finalRevealComplete, setFinalRevealComplete] = useState(false);
 
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const effectiveLang = room.language || uiLanguage;
@@ -102,6 +103,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       setAwardedPlayers(new Set());
       setNextRoundTime(null);
       setReactions({});
+      setFinalRevealComplete(false);
     };
 
     const onRoomReaction = (data: { playerId: string; emoji: string }) => {
@@ -426,8 +428,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     <div className={`game-layout ${room.difficulty === 'HARDCORE' ? 'hardcore-mode' : ''}`} style={{ display: 'flex', gap: '32px', width: '100%', maxWidth: '1200px', margin: '0 auto', flexWrap: 'wrap', justifyContent: 'center' }}>
       
       {/* Sol Panel: Liderlik Tablosu */}
-      <div className="panel-left" style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <Leaderboard 
+      {!(room.status === 'GAME_OVER' && !finalRevealComplete) && (
+        <div className="panel-left" style={{ flex: '1', minWidth: '220px', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <Leaderboard 
           players={Object.values(room.players || {})} 
           roomStatus={room.status} 
           awardedPlayers={awardedPlayers}
@@ -436,7 +439,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           isTeamPlay={room.isTeamPlay}
           teams={room.teams}
         />
-      </div>
+        </div>
+      )}
 
       {/* Merkez Panel: Canlı Oyun Tahtası veya Tur Sonuçları */}
       <div className="panel-center" style={{ flex: '1', minWidth: '320px', maxWidth: '520px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
@@ -568,7 +572,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
           <FinalScoreboard
             players={Object.values(room.players || {})}
             currentPlayerId={player.id}
-            solution={revealedWord || room.targetWord || ''}
             isHost={!!currentPlayer?.isHost}
             onPlayAgain={handleStartGame}
             onLeaveRoom={handleLeave}
@@ -578,6 +581,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             teams={room.teams}
             targetWords={room.targetWords}
             isDaily={room.isDaily}
+            onRevealComplete={() => setFinalRevealComplete(true)}
           />
         ) : room.status === 'ROUND_END' ? (
           <div style={{ width: '100%' }}>
