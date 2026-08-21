@@ -7,6 +7,18 @@ export class MemoryRoomStorage implements IRoomStorage {
   private lockTails = new Map<string, Promise<void>>();
   private playerRooms = new Map<string, Set<string>>();
 
+  async connect(): Promise<void> {
+    // Memory storage is immediately available.
+  }
+
+  isReady(): boolean {
+    return true;
+  }
+
+  async close(): Promise<void> {
+    // Memory storage has no external connections to close.
+  }
+
   async getRoom(roomId: string): Promise<Room | null> {
     const room = this.rooms.get(roomId);
     return room ? decodeRoom(room) : null;

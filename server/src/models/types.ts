@@ -16,6 +16,7 @@ export interface Player {
   guessedWords: string[];  // Tahmin edilen kelimeler
   isSpectator?: boolean;   // Sonradan katılan izleyici mi?
   isDisconnected?: boolean;
+  disconnectedAt?: number;
   disconnectTimeout?: NodeJS.Timeout;
   
   // Word Rush Mode

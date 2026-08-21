@@ -1,6 +1,9 @@
 import { Room } from '../models/types';
 
 export interface IRoomStorage {
+  connect(): Promise<void>;
+  isReady(): boolean;
+  close(): Promise<void>;
   getRoom(roomId: string): Promise<Room | null>;
   saveRoom(roomId: string, room: Room): Promise<void>;
   deleteRoom(roomId: string): Promise<void>;

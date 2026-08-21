@@ -39,9 +39,6 @@ function parseLanguage(value: unknown): Language {
 export const setupSockets = (io: Server, storage: IRoomStorage = createRoomStorage()): RoomManager => {
   const roomManager = new RoomManager(storage);
   roomManager.setIO(io);
-  void roomManager.initialize().catch(error => {
-    console.error('[RoomManager] Failed to restore active rooms:', error);
-  });
   const rateLimiter = RateLimiter.getInstance();
 
   io.on('connection', (socket: Socket) => {

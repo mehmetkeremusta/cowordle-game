@@ -1,26 +1,31 @@
-import express, { Request, Response } from 'express';
-import http from 'http';
-import { Server, Socket } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { createAdapter } from '@socket.io/redis-adapter';
+import express, { Request, Response } from 'express';
+import http from 'http';
 import Redis from 'ioredis';
+import { Server } from 'socket.io';
+import { createAdapter } from '@socket.io/redis-adapter';
 import { setupSockets } from './sockets';
+import { RoomManager } from './sockets/RoomManager';
+import { createRoomStorage, IRoomStorage } from './storage';
 
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = Number(process.env.PORT ?? 3001);
 const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? 'https://cowordle-client.vercel.app')
   .split(',')
   .map(origin => origin.trim())
   .filter(Boolean);
 const isProduction = process.env.NODE_ENV === 'production';
+const redisUrl = process.env.REDIS_URL?.trim();
 
-// Middleware
-app.disable('x-powered-by');
+if (!Number.isInteger(PORT) || PORT <= 0) {
+  throw new Error('PORT must be a positive integer.');
+}
+
 const corsOptions = {
-  origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+  origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) => {
     if (!origin) return callback(null, true);
     if (configuredOrigins.includes(origin)) return callback(null, true);
     if (!isProduction && (
@@ -33,56 +38,155 @@ const corsOptions = {
     callback(new Error('Not allowed by CORS'));
   },
   methods: ['GET', 'POST'],
-  credentials: true
+  credentials: true,
 };
 
+app.disable('x-powered-by');
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '10kb' }));
-app.use((_req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+app.use((_request, response, next) => {
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Referrer-Policy', 'no-referrer');
+  response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();
 });
 
-// Health check endpoint
-app.get('/health', (_req: Request, res: Response) => {
-  res.status(200).json({
-    status: 'ok',
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: corsOptions,
+  maxHttpBufferSize: 10_000,
+});
+const roomStorage: IRoomStorage = createRoomStorage(redisUrl);
+
+let roomManager: RoomManager | null = null;
+let redisPubClient: Redis | null = null;
+let redisSubClient: Redis | null = null;
+let acceptingTraffic = false;
+let shuttingDown = false;
+
+function adapterIsReady(): boolean {
+  if (!redisUrl) return true;
+  return redisPubClient?.status === 'ready' && redisSubClient?.status === 'ready';
+}
+
+app.get('/health', (_request: Request, response: Response) => {
+  const healthy = acceptingTraffic && !shuttingDown && roomStorage.isReady() && adapterIsReady();
+  response.status(healthy ? 200 : 503).json({
+    status: healthy ? 'ok' : 'unavailable',
     timestamp: new Date().toISOString(),
     service: 'pisa-wordle-server',
-    uptime: process.uptime()
+    storage: redisUrl ? 'redis' : 'memory',
+    uptime: process.uptime(),
   });
 });
 
-const server = http.createServer(app);
-
-// Socket.io initialization
-const io = new Server(server, {
-  cors: corsOptions,
-  maxHttpBufferSize: 10000 // 10KB payload limit for security
-});
-
-if (process.env.REDIS_URL) {
-  const pubClient = new Redis(process.env.REDIS_URL);
-  const subClient = pubClient.duplicate();
-  pubClient.on('error', error => console.error('[Redis pub] Connection error:', error.message));
-  subClient.on('error', error => console.error('[Redis sub] Connection error:', error.message));
-  io.adapter(createAdapter(pubClient, subClient));
-  console.log('[Socket.io] Redis adapter configured for scale-out');
-} else {
-  console.log('[Socket.io] REDIS_URL not found, using memory storage (local mode)');
+function createAdapterClient(url: string, label: string): Redis {
+  const client = new Redis(url, {
+    lazyConnect: true,
+    enableReadyCheck: true,
+    connectTimeout: 10_000,
+    maxRetriesPerRequest: null,
+    retryStrategy: attempt => Math.min(attempt * 200, 2_000),
+  });
+  client.on('error', error => console.error(`[Redis ${label}] Connection error:`, error.message));
+  return client;
 }
 
+async function listen(): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const onError = (error: Error) => reject(error);
+    server.once('error', onError);
+    server.listen(PORT, () => {
+      server.off('error', onError);
+      resolve();
+    });
+  });
+}
 
-// Initialize socket handlers
-setupSockets(io);
+async function bootstrap(): Promise<void> {
+  if (isProduction && !redisUrl) {
+    throw new Error('REDIS_URL is required when NODE_ENV=production.');
+  }
 
-server.listen(PORT, () => {
-  console.log(`[Server] Wordle backend running on http://localhost:${PORT}`);
+  await roomStorage.connect();
+
+  if (redisUrl) {
+    redisPubClient = createAdapterClient(redisUrl, 'pub');
+    redisSubClient = createAdapterClient(redisUrl, 'sub');
+    await Promise.all([redisPubClient.connect(), redisSubClient.connect()]);
+    io.adapter(createAdapter(redisPubClient, redisSubClient));
+    console.log('[Socket.io] Redis adapter configured for shared room state');
+  } else {
+    console.log('[Socket.io] Using in-memory storage for local development');
+  }
+
+  roomManager = setupSockets(io, roomStorage);
+  await roomManager.initialize();
+  await listen();
+  acceptingTraffic = true;
+  console.log(`[Server] Wordle backend running on port ${PORT}`);
   console.log('[Socket.io] WebSocket server ready for connections');
-});
+}
+
+async function closeRedisClient(client: Redis | null): Promise<void> {
+  if (!client || client.status === 'end') return;
+  if (client.status === 'wait') {
+    client.disconnect();
+    return;
+  }
+  try {
+    await client.quit();
+  } catch {
+    // The connection is force-closed below if QUIT cannot complete.
+  } finally {
+    client.disconnect();
+  }
+}
+
+async function shutdown(signal: string, exitCode = 0): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  acceptingTraffic = false;
+  console.log(`[Server] ${signal} received; draining active connections`);
+
+  const forcedExit = setTimeout(() => {
+    console.error('[Server] Graceful shutdown timed out');
+    process.exit(1);
+  }, 25_000);
+  forcedExit.unref();
+
+  try {
+    if (roomManager) {
+      for (const socket of io.sockets.sockets.values()) {
+        await roomManager.handleDisconnect(socket.id);
+        socket.removeAllListeners('disconnect');
+      }
+      roomManager.shutdown();
+    }
+
+    await new Promise<void>(resolve => io.close(() => resolve()));
+    await roomStorage.close();
+    await Promise.all([
+      closeRedisClient(redisPubClient),
+      closeRedisClient(redisSubClient),
+    ]);
+    clearTimeout(forcedExit);
+    process.exit(exitCode);
+  } catch (error) {
+    clearTimeout(forcedExit);
+    console.error('[Server] Graceful shutdown failed:', error instanceof Error ? error.message : 'Unknown error');
+    process.exit(1);
+  }
+}
 
 server.on('clientError', (_error, socket) => {
   if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+});
+
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+
+void bootstrap().catch(error => {
+  console.error('[Server] Startup failed:', error instanceof Error ? error.message : 'Unknown error');
+  void shutdown('startup failure', 1);
 });

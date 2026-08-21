@@ -6,6 +6,7 @@ import { decodeRoom, encodeRoom } from './RoomCodec';
 
 export class RedisRoomStorage implements IRoomStorage {
   private redis: Redis;
+  private closed = false;
   private readonly PREFIX = 'cowordle:room:';
   private readonly INDEX_KEY = 'cowordle:rooms';
   private readonly PUBLIC_INDEX_KEY = 'cowordle:public-lobbies';
@@ -13,10 +14,48 @@ export class RedisRoomStorage implements IRoomStorage {
   private readonly PLAYER_PREFIX = 'cowordle:player-rooms:';
 
   constructor(redisUrl: string) {
-    this.redis = new Redis(redisUrl);
+    this.redis = new Redis(redisUrl, {
+      lazyConnect: true,
+      enableReadyCheck: true,
+      connectTimeout: 10_000,
+      maxRetriesPerRequest: 2,
+      retryStrategy: attempt => Math.min(attempt * 200, 2_000),
+    });
     this.redis.on('error', error => {
       console.error('[RedisRoomStorage] Connection error:', error.message);
     });
+  }
+
+  async connect(): Promise<void> {
+    if (this.redis.status === 'ready') {
+      this.closed = false;
+      return;
+    }
+    if (this.redis.status !== 'wait') {
+      throw new Error(`Redis storage cannot connect from status: ${this.redis.status}`);
+    }
+    await this.redis.connect();
+    this.closed = false;
+  }
+
+  isReady(): boolean {
+    return !this.closed && this.redis.status === 'ready';
+  }
+
+  async close(): Promise<void> {
+    this.closed = true;
+    if (this.redis.status === 'end') return;
+    if (this.redis.status === 'wait') {
+      this.redis.disconnect();
+      return;
+    }
+    try {
+      await this.redis.quit();
+    } catch {
+      // The connection is force-closed below if QUIT cannot complete.
+    } finally {
+      this.redis.disconnect();
+    }
   }
 
   async getRoom(roomId: string): Promise<Room | null> {

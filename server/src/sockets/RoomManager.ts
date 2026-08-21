@@ -10,6 +10,8 @@ const MAX_GUESSES = 6;
 const ROUND_DURATION_SECONDS = 90;
 const TOTAL_ROUNDS = 5;
 const NEXT_ROUND_DELAY_MS = 10_000;
+const DEFAULT_DISCONNECT_GRACE_MS = 120_000;
+const DISCONNECTED_SWEEP_INTERVAL_MS = 60_000;
 const PLAYER_COLORS = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
 type JoinResult = { room: Room | null; player: Player | null; error?: string };
@@ -50,6 +52,13 @@ function normalizeNickname(nickname: string): string {
   return nickname.trim().toLocaleLowerCase('tr-TR');
 }
 
+function configuredDisconnectGraceMs(): number {
+  const configured = Number(process.env.RECONNECT_GRACE_MS);
+  return Number.isFinite(configured) && configured >= 30_000
+    ? configured
+    : DEFAULT_DISCONNECT_GRACE_MS;
+}
+
 export class RoomManager {
   private io: Server | null = null;
   private readonly dictionary = DictionaryEngine.getInstance();
@@ -57,8 +66,12 @@ export class RoomManager {
   private readonly roundTimers = new Map<string, NodeJS.Timeout>();
   private readonly nextRoundTimers = new Map<string, NodeJS.Timeout>();
   private readonly disconnectTimers = new Map<string, NodeJS.Timeout>();
+  private disconnectedSweepTimer: NodeJS.Timeout | null = null;
 
-  constructor(private readonly storage: IRoomStorage) {}
+  constructor(
+    private readonly storage: IRoomStorage,
+    private readonly disconnectGraceMs = configuredDisconnectGraceMs(),
+  ) {}
 
   setIO(io: Server): void {
     this.io = io;
@@ -68,7 +81,19 @@ export class RoomManager {
     const rooms = await this.storage.getAllRooms();
     for (const room of rooms) {
       if (room.status === 'PLAYING' && !room.isDaily) this.startTimer(room.id);
+      this.scheduleStoredDisconnects(room);
     }
+    this.startDisconnectedSweep();
+  }
+
+  shutdown(): void {
+    for (const roomId of this.roundTimers.keys()) this.clearRoundTimer(roomId);
+    for (const timer of this.nextRoundTimers.values()) clearTimeout(timer);
+    this.nextRoundTimers.clear();
+    for (const timer of this.disconnectTimers.values()) clearTimeout(timer);
+    this.disconnectTimers.clear();
+    if (this.disconnectedSweepTimer) clearInterval(this.disconnectedSweepTimer);
+    this.disconnectedSweepTimer = null;
   }
 
   async createRoom(
@@ -128,6 +153,7 @@ export class RoomManager {
         room.players.delete(oldSocketId);
         player.id = socketId;
         player.isDisconnected = false;
+        delete player.disconnectedAt;
         room.players.set(socketId, player);
         room.lastActivity = Date.now();
         await this.storage.saveRoom(roomId, room);
@@ -195,6 +221,11 @@ export class RoomManager {
   }
 
   async leaveRoom(roomId: string, socketId: string): Promise<Room | null> {
+    const disconnectTimerKey = `${roomId}:${socketId}`;
+    const disconnectTimer = this.disconnectTimers.get(disconnectTimerKey);
+    if (disconnectTimer) clearTimeout(disconnectTimer);
+    this.disconnectTimers.delete(disconnectTimerKey);
+
     const room = await this.storage.withRoomLock(roomId, async () => {
       const room = await this.storage.getRoom(roomId);
       if (!room) return null;
@@ -343,6 +374,7 @@ export class RoomManager {
         const player = currentRoom?.players.get(socketId);
         if (!currentRoom || !player) return currentRoom;
         player.isDisconnected = true;
+        player.disconnectedAt = Date.now();
         currentRoom.lastActivity = Date.now();
         await this.storage.saveRoom(roomId, currentRoom);
         return currentRoom;
@@ -352,21 +384,7 @@ export class RoomManager {
         continue;
       }
       changes.push({ roomId, room });
-
-      const timerKey = `${roomId}:${socketId}`;
-      const existing = this.disconnectTimers.get(timerKey);
-      if (existing) clearTimeout(existing);
-      const timer = setTimeout(async () => {
-        this.disconnectTimers.delete(timerKey);
-        const currentRoom = await this.storage.getRoom(roomId);
-        if (currentRoom?.players.get(socketId)?.isDisconnected) {
-          const updatedRoom = await this.leaveRoom(roomId, socketId);
-          if (updatedRoom) this.io?.to(roomId).emit('room_updated', this.serializeRoom(updatedRoom));
-          this.io?.emit('public_rooms_updated', await this.getPublicRooms());
-        }
-      }, 30_000);
-      timer.unref();
-      this.disconnectTimers.set(timerKey, timer);
+      this.scheduleDisconnectCleanup(roomId, socketId, room.players.get(socketId)?.disconnectedAt ?? Date.now());
     }
 
     return changes;
@@ -520,5 +538,54 @@ export class RoomManager {
     const nextTimer = this.nextRoundTimers.get(roomId);
     if (nextTimer) clearTimeout(nextTimer);
     this.nextRoundTimers.delete(roomId);
+  }
+
+  private scheduleStoredDisconnects(room: Room): void {
+    room.players.forEach((player, socketId) => {
+      if (!player.isDisconnected) return;
+      this.scheduleDisconnectCleanup(room.id, socketId, player.disconnectedAt ?? room.lastActivity);
+    });
+  }
+
+  private scheduleDisconnectCleanup(roomId: string, socketId: string, disconnectedAt: number): void {
+    const timerKey = `${roomId}:${socketId}`;
+    const existing = this.disconnectTimers.get(timerKey);
+    if (existing) clearTimeout(existing);
+
+    const delay = Math.max(0, disconnectedAt + this.disconnectGraceMs - Date.now());
+    const timer = setTimeout(() => {
+      this.disconnectTimers.delete(timerKey);
+      void this.removePlayerIfStillDisconnected(roomId, socketId, disconnectedAt);
+    }, delay);
+    timer.unref();
+    this.disconnectTimers.set(timerKey, timer);
+  }
+
+  private async removePlayerIfStillDisconnected(
+    roomId: string,
+    socketId: string,
+    disconnectedAt: number,
+  ): Promise<void> {
+    try {
+      const currentRoom = await this.storage.getRoom(roomId);
+      const player = currentRoom?.players.get(socketId);
+      if (!player?.isDisconnected || (player.disconnectedAt ?? currentRoom?.lastActivity) !== disconnectedAt) return;
+
+      const updatedRoom = await this.leaveRoom(roomId, socketId);
+      if (updatedRoom) this.io?.to(roomId).emit('room_updated', this.serializeRoom(updatedRoom));
+      this.io?.emit('public_rooms_updated', await this.getPublicRooms());
+    } catch (error) {
+      console.error(`[RoomManager] Failed to remove disconnected player from ${roomId}:`, error);
+    }
+  }
+
+  private startDisconnectedSweep(): void {
+    if (this.disconnectedSweepTimer) return;
+    this.disconnectedSweepTimer = setInterval(() => {
+      void this.storage.getAllRooms()
+        .then(rooms => rooms.forEach(room => this.scheduleStoredDisconnects(room)))
+        .catch(error => console.error('[RoomManager] Disconnected-player sweep failed:', error));
+    }, DISCONNECTED_SWEEP_INTERVAL_MS);
+    this.disconnectedSweepTimer.unref();
   }
 }

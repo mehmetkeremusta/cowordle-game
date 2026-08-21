@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "lint": "tsc --noEmit",
     "test": "tsx src/tests/validator.test.ts && tsx src/tests/security_ratelimit.test.ts && tsx src/tests/storage.test.ts && tsx src/tests/game_rules.test.ts && tsx src/tests/multiplayer_simulation.test.ts",
+    "test:redis": "tsx src/tests/redis.integration.test.ts",
     "test:load": "artillery run tests/load-smoke.yml",
     "test:load:full": "artillery run tests/load.yml"
   },
