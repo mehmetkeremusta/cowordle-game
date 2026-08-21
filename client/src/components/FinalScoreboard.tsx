@@ -1,421 +1,147 @@
-import { trackShare } from '../services/analytics';
-import React, { useEffect, } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import Avatar from 'boring-avatars';
-import { getAvatarColors } from '../utils/colors';
-import { Crown, Medal, Play, LogOut, Sparkles, Share2 } from 'lucide-react';
-import { Player } from '../types';
-import { translations, Language } from '../utils/translations';
-import { playWinSound } from '../services/audio';
 import confetti from 'canvas-confetti';
+import { Crown, LogOut, Medal, Play, Share2, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Player } from '../types';
+import { playWinSound } from '../services/audio';
+import { trackShare } from '../services/analytics';
+import { getAvatarColors } from '../utils/colors';
+import { Language, translations } from '../utils/translations';
 
 interface FinalScoreboardProps {
   players: Player[];
   currentPlayerId: string;
-
   isHost: boolean;
   onPlayAgain: () => void;
   onLeaveRoom: () => void;
   language?: Language;
-  gameMode?: string;
-  isTeamPlay?: boolean;
-  teams?: any;
   targetWords?: string[];
-  isDaily?: boolean;
-
 }
 
 export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   players,
   currentPlayerId,
-
   isHost,
   onPlayAgain,
   onLeaveRoom,
   language = 'TR',
-  gameMode = 'CLASSIC',
-  isTeamPlay = false,
-  teams,
-  targetWords,
-  isDaily = false,
-
+  targetWords = [],
 }) => {
-  const t = translations[language] || translations['TR'];
-
-  // Puanı en yüksek olana göre sırala, Word Rush için eşitlikte tahmine bak
-  const sortedPlayers = [...players].sort((a, b) => {
-    if (gameMode === 'SURVIVAL') {
-      if (a.isEliminated !== b.isEliminated) {
-        return a.isEliminated ? 1 : -1;
-      }
-      if (!a.isEliminated) {
-        return (b.survivalTimeRemaining || 0) - (a.survivalTimeRemaining || 0);
-      } else {
-        return (b.survivalTotalTime || 0) - (a.survivalTotalTime || 0);
-      }
-    }
-
-    const scoreDiff = (b.score || 0) - (a.score || 0);
-    if (scoreDiff !== 0) return scoreDiff;
-    if (gameMode === 'WORD_RUSH') {
-      // Eşitlik bozucu: Son kelimesini ilk bulan kazanır
-      const timeDiff = (a.lastWordRushSolveTime || 0) - (b.lastWordRushSolveTime || 0);
-      if (timeDiff !== 0) return timeDiff;
-      
-      const guessDiff = (a.wordRushTotalGuesses || 0) - (b.wordRushTotalGuesses || 0);
-      return guessDiff;
-    }
-    return 0;
-  });
-
-  let sortedTeams: [string, any][] = [];
-  if ((gameMode === 'RELAY_RACE' || isTeamPlay) && teams) {
-    sortedTeams = Object.entries(teams)
-      .filter(([_, teamData]: [string, any]) => teamData.players && teamData.players.length > 0)
-      .sort((a: any, b: any) => b[1].score - a[1].score);
-  }
-
-  const getTeamName = (id: string) => {
-    if (id === 'RED') return 'KIRMIZI TAKIM';
-    if (id === 'BLUE') return 'MAVİ TAKIM';
-    if (id === 'GREEN') return 'YEŞİL TAKIM';
-    if (id === 'YELLOW') return 'SARI TAKIM';
-    return 'TAKIM';
-  };
-  
-  const getTeamColor = (id: string) => {
-    if (id === 'RED') return '#EF4444';
-    if (id === 'BLUE') return '#3B82F6';
-    if (id === 'GREEN') return '#22C55E';
-    if (id === 'YELLOW') return '#EAB308';
-    return '#FFF';
-  };
-
-
-
-  // const isDraw = winnerTeam && secondTeam && winnerTeam[1].score === secondTeam[1].score;
-
-  let maxWordsSeen = 0;
-  if (gameMode === 'WORD_RUSH' || gameMode === 'SURVIVAL') {
-    players.forEach(p => {
-      if (p.currentWordIndex !== undefined && p.currentWordIndex + 1 > maxWordsSeen) {
-        maxWordsSeen = p.currentWordIndex + 1;
-      } else if (p.currentWordIndex === undefined && maxWordsSeen === 0) {
-        maxWordsSeen = 1;
-      }
-    });
-  } else {
-    maxWordsSeen = targetWords?.length || 0;
-  }
-  const wordsToDisplay = targetWords ? targetWords.slice(0, maxWordsSeen) : [];
-
-  const winner = sortedPlayers[0];
-  const second = sortedPlayers[1];
-  const third = sortedPlayers[2];
-
-  const hasPlayedRef = React.useRef(false);
+  const t = translations[language] || translations.TR;
+  const sortedPlayers = useMemo(() => [...players].sort((first, second) => second.score - first.score), [players]);
+  const [winner, second, third] = sortedPlayers;
+  const hasCelebrated = useRef(false);
 
   useEffect(() => {
-    if (hasPlayedRef.current) return;
-    hasPlayedRef.current = true;
-
-    let isWinner = false;
-    
-    if (isTeamPlay && teams) {
-      const winningTeamId = sortedTeams[0]?.[0];
-      if (winningTeamId && teams[winningTeamId]?.players.includes(currentPlayerId)) {
-        isWinner = true;
-      }
-    } else {
-      if (sortedPlayers[0]?.id === currentPlayerId) {
-        isWinner = true;
-      }
-    }
-
-    if (isWinner) {
-      playWinSound();
-      const end = Date.now() + 2.5 * 1000;
-      const colors = ['#FACC15', '#60A5FA', '#34D399', '#F43F5E', '#A78BFA'];
-
-      const frame = () => {
-        confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
-        confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
-        if (Date.now() < end) requestAnimationFrame(frame);
-      };
-      frame();
-    }
-  }, [sortedTeams, sortedPlayers, currentPlayerId, isTeamPlay, teams]);
-
-  const handleShare = () => {
-    const me = players.find(p => p.id === currentPlayerId);
-    if (!me) return;
-    
-    let rank = 1;
-    if (isTeamPlay && teams) {
-      const myTeam = Object.entries(teams).find(([_, data]: any) => data.players.includes(me.id));
-      if (myTeam) {
-        rank = sortedTeams.findIndex(([id]) => id === myTeam[0]) + 1;
-      }
-    } else {
-      rank = sortedPlayers.findIndex(p => p.id === me.id) + 1;
-    }
-
-    const textToShare = `${gameMode === 'SURVIVAL' ? 'COWORDLE SURVIVAL' : 'COWORDLE CLASSIC'}\nSıralamam: ${rank}.\nSkor: ${me.score || 0}p\nhttps://cowordle.com`;
-    
-    if (navigator.share) {
-      navigator.share({
-        title: 'COWORDLE Sonuçları',
-        text: textToShare,
-        url: 'https://cowordle.com',
-      }).then(() => trackShare('score')).catch(console.error);
-    } else {
-      copyToClipboard(textToShare);
-    }
-  };
+    if (hasCelebrated.current || winner?.id !== currentPlayerId) return;
+    hasCelebrated.current = true;
+    playWinSound();
+    const end = Date.now() + 2500;
+    const colors = ['#FACC15', '#60A5FA', '#34D399', '#F43F5E', '#A78BFA'];
+    const frame = () => {
+      confetti({ particleCount: 4, angle: 60, spread: 55, origin: { x: 0 }, colors });
+      confetti({ particleCount: 4, angle: 120, spread: 55, origin: { x: 1 }, colors });
+      if (Date.now() < end) requestAnimationFrame(frame);
+    };
+    frame();
+  }, [currentPlayerId, winner?.id]);
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text).then(() => {
       toast.success(t.copiedToClipboard || 'Sonuç panoya kopyalandı!');
       trackShare('score');
-    }).catch(() => {
-      toast.error('Kopyalama başarısız oldu.');
-    });
+    }).catch(() => toast.error(language === 'TR' ? 'Kopyalama başarısız oldu.' : 'Copy failed.'));
+  };
+
+  const handleShare = () => {
+    const currentPlayer = players.find(player => player.id === currentPlayerId);
+    if (!currentPlayer) return;
+    const rank = sortedPlayers.findIndex(player => player.id === currentPlayer.id) + 1;
+    const siteUrl = window.location.origin;
+    const text = language === 'TR'
+      ? `COWORDLE CLASSIC\nSıralamam: ${rank}.\nSkor: ${currentPlayer.score}p\n${siteUrl}`
+      : `COWORDLE CLASSIC\nMy rank: ${rank}.\nScore: ${currentPlayer.score}p\n${siteUrl}`;
+
+    if (navigator.share) {
+      void navigator.share({ title: 'CoWordle', text, url: siteUrl })
+        .then(() => trackShare('score'))
+        .catch(error => {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+          copyToClipboard(text);
+        });
+      return;
+    }
+    copyToClipboard(text);
+  };
+
+  const podiumPlayer = (podiumEntry: Player, rank: 1 | 2 | 3) => {
+    const isWinner = rank === 1;
+    const height = rank === 1 ? 130 : rank === 2 ? 90 : 70;
+    const medalColor = rank === 1 ? '#FACC15' : rank === 2 ? '#94A3B8' : '#B45309';
+    return (
+      <div style={{ flex: isWinner ? 1.2 : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: isWinner ? 2 : 1 }}>
+        {isWinner && <Crown size={28} color="#FACC15" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />}
+        <div style={{ position: 'relative' }}>
+          <div style={isWinner ? { border: '3px solid #FACC15', borderRadius: '50%', padding: '2px' } : undefined}>
+            <Avatar size={isWinner ? 54 : 44} name={podiumEntry.nickname} variant="beam" colors={getAvatarColors(podiumEntry.color)} />
+          </div>
+          <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: medalColor, borderRadius: '50%', width: isWinner ? 26 : 22, height: isWinner ? 26 : 22, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
+            {isWinner ? <Sparkles size={16} color="#000" /> : <Medal size={14} color={rank === 2 ? '#000' : '#FFF'} />}
+          </div>
+        </div>
+        <span style={{ fontWeight: isWinner ? 800 : 700, fontSize: isWinner ? '1.1rem' : '0.95rem', color: podiumEntry.color, maxWidth: isWinner ? 120 : 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {podiumEntry.nickname} {podiumEntry.id === currentPlayerId && t.you}
+        </span>
+        <div style={{ width: '100%', height, backgroundColor: 'var(--bg-card)', border: `1px solid ${medalColor}`, borderBottom: 'none', borderRadius: '12px 12px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '10px 4px', textAlign: 'center' }}>
+          {isWinner && <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900 }}>👑 {t.champion}</div>}
+          {!isWinner && <div style={{ fontSize: '0.9rem', color: medalColor, fontWeight: 'bold' }}>{rank}.</div>}
+          <div style={{ fontSize: isWinner ? '1.4rem' : '1.15rem', fontWeight: 900, color: isWinner ? '#FACC15' : 'var(--text-primary)' }}>{podiumEntry.score}p</div>
+        </div>
+      </div>
+    );
   };
 
   return (
     <div className="final-scoreboard-container" style={{ width: '100%', maxWidth: '620px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px', animation: 'fadeIn 0.5s ease-out' }}>
-      
-      {/* Şampiyonluk Podyumu (Top 3) */}
-      {sortedTeams.length > 0 ? (
-        <div 
-          className="glass-card" 
-          style={{ 
-            padding: '24px 16px 0px 16px', 
-            borderRadius: '4px',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'flex-end',
-            gap: '2px',
-            minHeight: '260px'
-          }}
-        >
-          {/* 2. Sıra (Gümüş) */}
-          {sortedTeams[1] && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-              <div style={{ position: 'relative' }}>
-                <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[1][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold' }}>2.</div>
-                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#94A3B8', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
-                  <Medal size={14} color="#000" />
-                </div>
-              </div>
-              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: getTeamColor(sortedTeams[1][0]), maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {getTeamName(sortedTeams[1][0])}
-              </span>
-              <div style={{ width: '100%', height: '90px', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(148, 163, 184, 0.3)', borderBottom: 'none', borderRadius: '12px 12px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 4px', textAlign: 'center' }}>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{sortedTeams[1][1].score || 0}p</div>
-              </div>
-            </div>
-          )}
-
-          {/* 1. Sıra (Şampiyon - Altın) */}
-          {sortedTeams[0] && (
-            <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2 }}>
-              <Crown size={28} color="#FACC15" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />
-              <div style={{ position: 'relative' }}>
-                <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: 'none', }}>
-                  <div style={{ width: '54px', height: '54px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[0][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold', fontSize: '1.2rem' }}>1.</div>
-                </div>
-                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#FACC15', borderRadius: '50%', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
-                  <Sparkles size={16} color="#000" />
-                </div>
-              </div>
-              <span style={{ fontWeight: 800, fontSize: '1.1rem', color: getTeamColor(sortedTeams[0][0]), maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {getTeamName(sortedTeams[0][0])}
-              </span>
-              <div style={{ width: '100%', height: '130px', backgroundColor: 'var(--bg-card)', border: '1px solid #FACC15', borderBottom: 'none', borderRadius: '14px 14px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '16px 6px', textAlign: 'center', boxShadow: 'none', }}>
-                <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900, letterSpacing: '1px' }}>👑 {t.champion}</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>{sortedTeams[0][1].score || 0}p</div>
-              </div>
-            </div>
-          )}
-
-          {/* 3. Sıra (Bronz) */}
-          {sortedTeams[2] && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-              <div style={{ position: 'relative' }}>
-                <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: getTeamColor(sortedTeams[2][0]), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold' }}>3.</div>
-                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#B45309', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
-                  <Medal size={14} color="#FFF" />
-                </div>
-              </div>
-              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: getTeamColor(sortedTeams[2][0]), maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {getTeamName(sortedTeams[2][0])}
-              </span>
-              <div style={{ width: '100%', height: '70px', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(180, 83, 9, 0.3)', borderBottom: 'none', borderRadius: '12px 12px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '10px 4px', textAlign: 'center' }}>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{sortedTeams[2][1].score || 0}p</div>
-              </div>
-            </div>
-          )}
-        </div>
-      ) : sortedPlayers.length > 0 && (
-        <div 
-          className="glass-card" 
-          style={{ 
-            padding: '24px 16px 0px 16px', 
-            borderRadius: '4px',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'flex-end',
-            gap: '2px',
-            minHeight: '260px'
-          }}
-        >
-          {/* 2. Sıra (Gümüş) */}
-          {second && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-              <div style={{ position: 'relative' }}>
-                <Avatar size={44} name={second.nickname} variant="beam" colors={getAvatarColors(second.color)} />
-                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#94A3B8', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
-                  <Medal size={14} color="#000" />
-                </div>
-              </div>
-              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: second.color, maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {second.nickname} {second.id === currentPlayerId && t.you}
-              </span>
-              <div style={{ width: '100%', height: '90px', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(148, 163, 184, 0.3)', borderBottom: 'none', borderRadius: '12px 12px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '12px 4px', textAlign: 'center' }}>
-                <div style={{ fontSize: '0.9rem', color: '#94A3B8', fontWeight: 'bold' }}>2.</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {isDaily ? (second.hasSolved ? '✅' : '❌') : gameMode === 'SURVIVAL' ? (second.survivalTotalTime ? `${second.survivalTotalTime} sn` : t.eliminated) : `${second.score || 0}p`}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 1. Sıra (Şampiyon - Altın) */}
-          {winner && (
-            <div style={{ flex: 1.2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 2 }}>
-              <Crown size={28} color="#FACC15" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />
-              <div style={{ position: 'relative' }}>
-                <div style={{ border: '3px solid #FACC15', borderRadius: '50%', padding: '2px', boxShadow: 'none', }}>
-                  <Avatar size={54} name={winner.nickname} variant="beam" colors={getAvatarColors(winner.color)} />
-                </div>
-                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#FACC15', borderRadius: '50%', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
-                  <Sparkles size={16} color="#000" />
-                </div>
-              </div>
-              <span style={{ fontWeight: 800, fontSize: '1.1rem', color: winner.color, maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {winner.nickname} {winner.id === currentPlayerId && t.you}
-              </span>
-              <div style={{ width: '100%', height: '130px', backgroundColor: 'var(--bg-card)', border: '1px solid #FACC15', borderBottom: 'none', borderRadius: '14px 14px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '16px 6px', textAlign: 'center', boxShadow: 'none', }}>
-                <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900, letterSpacing: '1px' }}>👑 {t.champion}</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FACC15' }}>
-                  {isDaily ? (winner.hasSolved ? '✅' : '❌') : gameMode === 'SURVIVAL' ? (!winner.isEliminated ? t.alive : `${winner.survivalTotalTime || 0} sn`) : `${winner.score || 0}p`}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 3. Sıra (Bronz) */}
-          {third && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-              <div style={{ position: 'relative' }}>
-                <Avatar size={44} name={third.nickname} variant="beam" colors={getAvatarColors(third.color)} />
-                <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: '#B45309', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
-                  <Medal size={14} color="#FFF" />
-                </div>
-              </div>
-              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: third.color, maxWidth: '90px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {third.nickname} {third.id === currentPlayerId && t.you}
-              </span>
-              <div style={{ width: '100%', height: '70px', backgroundColor: 'var(--bg-card)', border: '1px solid rgba(180, 83, 9, 0.3)', borderBottom: 'none', borderRadius: '12px 12px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '10px 4px', textAlign: 'center' }}>
-                <div style={{ fontSize: '0.9rem', color: '#D97706', fontWeight: 'bold' }}>3.</div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {isDaily ? (third.hasSolved ? '✅' : '❌') : gameMode === 'SURVIVAL' ? (third.survivalTotalTime ? `${third.survivalTotalTime} sn` : t.eliminated) : `${third.score || 0}p`}
-                </div>
-              </div>
-            </div>
-          )}
+      {winner && (
+        <div className="glass-card" style={{ padding: '24px 16px 0', borderRadius: '4px', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: '2px', minHeight: '260px' }}>
+          {second && podiumPlayer(second, 2)}
+          {podiumPlayer(winner, 1)}
+          {third && podiumPlayer(third, 3)}
         </div>
       )}
 
-      {wordsToDisplay.length > 0 && (
-        <div style={{ marginTop: '16px', width: '100%', marginBottom: '8px', animation: 'fadeIn 0.5s ease-out' }}>
-          <h4 style={{ color: 'var(--text-muted)', margin: '0 0 12px 0', textAlign: 'center', fontSize: '0.95rem' }}>Oynanan Kelimeler</h4>
+      {targetWords.length > 0 && (
+        <div style={{ marginTop: '16px', width: '100%', marginBottom: '8px' }}>
+          <h4 style={{ color: 'var(--text-muted)', margin: '0 0 12px', textAlign: 'center', fontSize: '0.95rem' }}>
+            {language === 'TR' ? 'Oynanan Kelimeler' : 'Played Words'}
+          </h4>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
-            {wordsToDisplay.map((word, idx) => (
-              <span key={idx} style={{ padding: '6px 12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '4px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                <span style={{ color: 'var(--text-muted)', marginRight: '6px', fontSize: '0.8rem' }}>{idx + 1}.</span>
-                {word}
+            {targetWords.map((word, index) => (
+              <span key={`${word}-${index}`} style={{ padding: '6px 12px', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '4px', fontSize: '0.9rem', fontWeight: 600 }}>
+                <span style={{ color: 'var(--text-muted)', marginRight: '6px', fontSize: '0.8rem' }}>{index + 1}.</span>{word}
               </span>
             ))}
           </div>
         </div>
       )}
 
-      {/* Aksiyon Butonları */}
-      {(
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '4px', animation: 'fadeIn 0.5s ease-out' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '4px' }}>
         {isHost ? (
-          <button
-            className="btn btn-primary"
-            onClick={onPlayAgain}
-            style={{
-              padding: '16px',
-              fontSize: '1.1rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '10px',
-              borderRadius: '4px',
-              boxShadow: 'none',
-            }}
-          >
-            <Play size={20} />
-            <span>{t.playAgain}</span>
+          <button className="btn btn-primary" onClick={onPlayAgain} style={{ padding: '16px', fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+            <Play size={20} /><span>{t.playAgain}</span>
           </button>
         ) : (
-          <div style={{ padding: '14px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', color: 'var(--text-muted)', textAlign: 'center', fontSize: '0.95rem' }}>
-            {t.waitingHostNewMatch}
-          </div>
+          <div style={{ padding: '14px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', color: 'var(--text-muted)', textAlign: 'center' }}>{t.waitingHostNewMatch}</div>
         )}
-
-        <button
-          className="btn btn-secondary"
-          onClick={onLeaveRoom}
-          style={{
-            padding: '14px',
-            fontSize: '1rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            borderRadius: '4px',
-          }}
-        >
-          <LogOut size={18} />
-          <span>{t.leaveMatch}</span>
+        <button className="btn btn-secondary" onClick={onLeaveRoom} style={{ padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          <LogOut size={18} /><span>{t.leaveMatch}</span>
         </button>
-
-        <button
-          className="btn btn-secondary"
-          onClick={handleShare}
-          style={{
-            padding: '14px',
-            fontSize: '1rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            borderRadius: '4px',
-          }}
-        >
-          <Share2 size={18} />
-          <span>Paylaş</span>
+        <button className="btn btn-secondary" onClick={handleShare} style={{ padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          <Share2 size={18} /><span>{language === 'TR' ? 'Paylaş' : 'Share'}</span>
         </button>
       </div>
-      )}
-
     </div>
   );
 };

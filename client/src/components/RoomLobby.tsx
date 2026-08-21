@@ -58,7 +58,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{t.roomPrefix} {room.id}</h2>
           <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
             <span className="badge badge-info">{room.isPublic ? t.publicBadge : t.privateBadge}</span>
-            {room.gameMode !== 'DUEL' && <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>⏱️ {room.roundDuration || 90} {t.seconds}</span>}
+            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>⏱️ 90 {t.seconds}</span>
           </div>
         </div>
         <button className="btn btn-secondary" onClick={handleLeave} style={{ padding: '8px 12px' }}>
@@ -106,68 +106,24 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       <div style={{ backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', padding: '16px', marginBottom: '24px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', justifyContent: 'center' }}>
           <Users size={20} />
-          <span>{t.opponents} ({players.length}/{room.gameMode === 'DUEL' ? 2 : 8})</span>
+          <span>{t.opponents} ({players.length}/8)</span>
         </h3>
-        
-        {(room.gameMode === 'RELAY_RACE' || room.isTeamPlay) ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            {[
-              { id: 'RED', label: 'Kırmızı Takım', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)', border: 'rgba(239, 68, 68, 0.3)' },
-              { id: 'BLUE', label: 'Mavi Takım', color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.1)', border: 'rgba(59, 130, 246, 0.3)' },
-              { id: 'GREEN', label: 'Yeşil Takım', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.1)', border: 'rgba(34, 197, 94, 0.3)' },
-              { id: 'YELLOW', label: 'Sarı Takım', color: '#eab308', bg: 'rgba(234, 179, 8, 0.1)', border: 'rgba(234, 179, 8, 0.3)' }
-            ].map(team => (
-              <div key={team.id} style={{ backgroundColor: team.bg, padding: '12px', borderRadius: '4px', border: `1px solid ${team.border}` }}>
-                <h4 style={{ color: team.color, marginBottom: '12px' }}>{team.label}</h4>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {players.filter(p => p.team === team.id).map(p => (
-                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Avatar size={24} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
-                        <span style={{ fontSize: '0.9rem', color: p.color }}>{p.nickname}</span>
-                      </div>
-                      {isHost && p.id !== player.id && (
-                        <select 
-                          style={{ padding: '2px 4px', fontSize: '0.7rem', backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', borderRadius: '4px', }}
-                          onChange={(e) => socket.emit('change_team', { roomId: room.id, playerId: p.id, team: e.target.value })}
-                          value={team.id}
-                        >
-                          <option value="RED">Kırmızı</option>
-                          <option value="BLUE">Mavi</option>
-                          <option value="GREEN">Yeşil</option>
-                          <option value="YELLOW">Sarı</option>
-                        </select>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {currentPlayer?.team !== team.id && (
-                  <button className="btn btn-secondary" style={{ marginTop: '12px', width: '100%', fontSize: '0.8rem' }} onClick={() => socket.emit('change_team', { roomId: room.id, playerId: player.id, team: team.id })}>
-                    Katıl
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
-            {players.map((p: Player) => {
-              return (
-                <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', borderLeft: `4px solid ${p.color}` }}>
-                  <Avatar size={36} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
-                  {p.isHost && (
-                    <span title={t.hostBadge} style={{ display: 'inline-flex', alignItems: 'center' }}>
-                      <Crown size={18} color="var(--color-accent)" />
-                    </span>
-                  )}
-                  <span style={{ fontWeight: p.id === player.id ? 'bold' : 'normal', color: p.color, fontSize: '1.1rem' }}>
-                    {p.nickname} {p.id === player.id && ` ${t.you}`}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
+          {players.map((p: Player) => (
+            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', borderLeft: `4px solid ${p.color}` }}>
+              <Avatar size={36} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
+              {p.isHost && (
+                <span title={t.hostBadge} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                  <Crown size={18} color="var(--color-accent)" />
+                </span>
+              )}
+              <span style={{ fontWeight: p.id === player.id ? 'bold' : 'normal', color: p.color, fontSize: '1.1rem' }}>
+                {p.nickname} {p.id === player.id && ` ${t.you}`}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {isHost ? (

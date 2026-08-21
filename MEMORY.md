@@ -160,6 +160,13 @@
   - Son doğrulama sonuçları: lint ve build başarılı; güvenlik/rate-limit 25/25, multiplayer simülasyonu 56/56, gerçek Redis entegrasyonu 6/6 ve production Playwright masaüstü+Pixel 5 paketi 10/10. Sekiz eşzamanlı tahmin 13 ms içinde işlendi.
   - Ücretsiz sınır: Render Free tek backend instance ve cold start davranışıyla çalışır; Redis kalıcılığı restart kurtarmasını sağlar fakat aynı anda birden fazla backend instance'ı veya sağlayıcı düzeyinde kesintisiz HA kanıtlanmış değildir. Upstash Free kota ve SLA sınırları izlenmelidir.
 
+* **2026-08-21** — **[Classic-Only Son Konsolidasyon ve Üretim Monitörü]**:
+  - İstemci ve sunucu sözleşmeleri yalnızca güncel Classic çok oyunculu akışa indirildi. Artık erişilemeyen Word Rush, Survival, Relay, Duel, Hardcore, takım, gizli kelime seçimi ve tur seçimi dalları kaldırıldı; iki kullanılmayan seçim bileşeni silindi. Toplam değişiklik yaklaşık 1.900 satır eski kodu temizledi.
+  - Açık oda filtreleri yalnızca kelime diline indirildi; oda kurma ve ayarlar 5 tur, 90 saniye, 6 tahmin ve 8 oyunculuk sabit ürün kararlarıyla eşleştirildi. Liderlik, tur sonucu ve final podyumu yalnızca bireysel Classic skor modelini kullanacak şekilde tiplendirildi.
+  - Davet ve sonuç paylaşımı sabit bir alan adına bağlı olmaktan çıkarılıp çalışılan deployment'ın `window.location.origin` değerini kullanacak hale getirildi. İstemci tepki emojileri sunucunun izin listesiyle birebir eşitlendi.
+  - `.github/workflows/production-monitor.yml` eklendi. Saatlik kontrol Vercel ana sayfasını, Render `/health` yanıtında Redis readiness durumunu ve production origin'iyle Socket.IO polling handshake'ini denetler; aynı workflow gerektiğinde elle de çalıştırılabilir.
+  - Son yerel doğrulamada TypeScript lint ve production build sıfır hatayla geçti; istemci ana paketi 313,15 kB / 95,22 kB gzip oldu. Validator/storage/game-rule testleri, güvenlik ve rate-limit 25/25, çok oyunculu simülasyon 56/56 ve 8 eşzamanlı tahmin kontrolü başarılıdır. Playwright'ın 10 masaüstü+mobil senaryosunun tamamı çalıştı; Windows'ta sonuçlardan sonra web-server kapanış süreci takıldığı için test süreçleri hedefli biçimde sonlandırıldı. Linux GitHub Actions ve production tarayıcı koşusu yayın kapısı olarak kullanılacaktır.
+
 ---
 
 ## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)
@@ -215,7 +222,7 @@ Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGu
 ## ⏩ Sıradaki Adım
 * Sohbet içinde görünmüş olan production Redis kimlik bilgisini yeniden döndürmek; yeni değeri paylaşmadan doğrudan Render secret olarak güncellemek ve eski değerin geçersiz olduğunu doğrulamak.
 * Trafik artmadan önce Upstash komut/kota kullanımını ve Render cold start etkisini izlemek; ölçek ihtiyacı doğduğunda ücretli veya en az iki instance'lı staging ortamında gerçek multi-instance failover ve full `npm run test:load:full` senaryosunu çalıştırmak.
-* İzleme/uyarı panolarını (error rate, disconnect rate, matchmaking süresi, p95 gecikme) ve olay bazlı alarm eşiklerini üretim trafiği oluşmadan önce tamamlamak.
+* Saatlik availability monitörü aktiftir; uygulama içi error rate, disconnect rate, matchmaking süresi ve p95 gecikme panoları ile olay bazlı alarm eşiklerini üretim trafiği oluşmadan önce tamamlamak.
 * Özgün alan adı ve kurumsal e-posta, analytics/cookie consent gereksinimi, veri saklama politikası ve hukukçu onaylı gizlilik/şartlar metinlerini tamamlamak.
 * İlk kullanıcı kohortunda Quick Match başarı oranı, eşleşme süresi, davet paylaşım oranı ve D1/D7 geri dönüşünü ölçerek küresel büyüme kararlarını gerçek veriye bağlamak.
 

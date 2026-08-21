@@ -302,7 +302,7 @@ export const App: React.FC = () => {
           </React.Suspense>
         )}
 
-        {viewMode === 'GAME_MULTI' && (
+        {viewMode === 'GAME_MULTI' && currentRoom && currentPlayer && (
           <MultiplayerGame
             room={currentRoom}
             player={currentPlayer}

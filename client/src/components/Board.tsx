@@ -12,9 +12,6 @@ interface BoardProps {
   wordLength: number;
   activeTileIndex?: number;
   onTileClick?: (index: number) => void;
-  isHardcore?: boolean;
-  hardcoreCounts?: { correct: number, present: number, absent: number }[];
-  onColorToggle?: (rowIndex: number, colIndex: number) => void;
 }
 
 export const Board: React.FC<BoardProps> = ({
@@ -26,10 +23,7 @@ export const Board: React.FC<BoardProps> = ({
   maxGuesses,
   wordLength,
   activeTileIndex,
-  onTileClick,
-  isHardcore,
-  hardcoreCounts,
-  onColorToggle
+  onTileClick
 }) => {
   const emptyRowsCount = Math.max(0, maxGuesses - 1 - guesses.length);
   const emptyRows = Array.from({ length: emptyRowsCount });
@@ -39,15 +33,11 @@ export const Board: React.FC<BoardProps> = ({
       {guesses.map((guess, i) => (
         <Row
           key={i}
-          rowIndex={i}
           guess={guess}
           solution={solution}
           isCompleted={true}
           evaluateGuess={evaluateGuess}
           wordLength={wordLength}
-          isHardcore={isHardcore}
-          hardcoreCount={hardcoreCounts?.[i]}
-          onColorToggle={onColorToggle}
         />
       ))}
       

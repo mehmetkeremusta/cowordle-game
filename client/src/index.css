@@ -64,10 +64,6 @@ body.colorblind-mode {
   --color-accent-hover: #D95C1C;
 }
 
-.hardcore-mode {
-  --color-absent: #A53737;
-}
-
 * {
   box-sizing: border-box;
   margin: 0;

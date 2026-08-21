@@ -18,14 +18,10 @@ interface LobbyProps {
 interface PublicRoom {
   id: string;
   language: 'EN' | 'TR';
-  gameMode: NonNullable<Room['gameMode']>;
   status: Room['status'];
   playersCount: number;
   maxPlayers: number;
-  roundDuration: number;
   currentRound: number;
-  difficulty?: Room['difficulty'];
-  isHardMode?: boolean;
 }
 
 type RoomResponse =
@@ -56,10 +52,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     if (player.sessionToken) localStorage.setItem(`cowordle_session_${roomId}`, player.sessionToken);
   };
 
-  // Filtreleme State'leri
   const [selectedLangFilter, setSelectedLangFilter] = useState<'ALL' | 'TR' | 'EN'>('ALL');
-  const [selectedDurationFilter, setSelectedDurationFilter] = useState<'ALL' | number>('ALL');
-  const [selectedGameModeFilter, setSelectedGameModeFilter] = useState<'ALL' | 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL'>('ALL');
 
   const fetchPublicRooms = () => {
     setIsRefreshing(true);
@@ -97,30 +90,13 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     setModalState({ isOpen: true, isPublic });
   };
 
-  const handleCreateRoom = (settings: { 
-    isPublic: boolean; 
-    language: 'EN' | 'TR'; 
-    roundDuration: number; 
-    maxGuesses: number; 
-    isHardMode: boolean; 
-    gameMode: 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL'; 
-    isTeamPlay: boolean; 
-    difficulty: 'NORMAL' | 'HARDCORE'; 
-    chatEnabled: boolean 
-  }) => {
+  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN' | 'TR' }) => {
     setIsCreating(true);
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
     socket.emit('create_room', { 
       nickname: currentNickname.trim(), 
       isPublic: settings.isPublic, 
-      language: settings.language, 
-      roundDuration: settings.roundDuration,
-      maxGuesses: settings.maxGuesses,
-      isHardMode: settings.isHardMode,
-      gameMode: settings.gameMode,
-      isTeamPlay: settings.isTeamPlay,
-      difficulty: settings.difficulty,
-      chatEnabled: settings.chatEnabled
+      language: settings.language,
     }, (response: RoomResponse) => {
       setIsCreating(false);
       if (response.success) {
@@ -140,13 +116,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       nickname: currentNickname.trim(), 
       isPublic: false, 
       language: uiLanguage, 
-      roundDuration: 86400, // Süresiz (24 saat)
-      maxGuesses: 6,
-      isHardMode: false,
-      gameMode: 'CLASSIC',
-      isTeamPlay: false,
-      difficulty: 'NORMAL',
-      chatEnabled: false,
       isDaily: true
     }, (response: RoomResponse) => {
       setIsCreating(false);
@@ -238,19 +207,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     );
   }
 
-  // Filtrelenmiş Odalar
-  const filteredRooms = publicRooms.filter(room => {
-    if (selectedLangFilter !== 'ALL' && room.language !== selectedLangFilter) {
-      return false;
-    }
-    if (selectedDurationFilter !== 'ALL' && (room.roundDuration || 90) !== selectedDurationFilter) {
-      return false;
-    }
-    if (selectedGameModeFilter !== 'ALL' && (room.gameMode || 'CLASSIC') !== selectedGameModeFilter) {
-      return false;
-    }
-    return true;
-  });
+  const filteredRooms = publicRooms.filter(room => selectedLangFilter === 'ALL' || room.language === selectedLangFilter);
 
   // --- 🌐 AÇIK ODALAR SAYFASI (Dedicated Public Rooms View) ---
   if (viewMode === 'PUBLIC_ROOMS') {
@@ -318,7 +275,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
           }}
         />
 
-        {/* 🔍 Filtreleme Kartı (Dil & Süre Üstte, Seçenekler Altta) */}
+        {/* Classic odalar için yalnızca kelime dili filtresi gerekir. */}
         <div style={{
           marginBottom: '20px',
           padding: '16px',
@@ -327,9 +284,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
           border: '1px solid var(--border-card)',
           boxShadow: 'none',
         }}>
-          <div className="public-rooms-filter-grid">
-            {/* 1. Dil Filtresi Sütunu */}
-            <div className="public-rooms-filter-col">
+          <div className="public-rooms-filter-col">
               <span style={{ 
                 fontSize: '0.85rem', 
                 color: 'var(--text-secondary)', 
@@ -373,117 +328,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                   </button>
                 ))}
               </div>
-            </div>
-
-            {/* Dikey Ayırıcı Çizgi */}
-            <div 
-              className="public-rooms-filter-divider" 
-              style={{
-                width: '1.5px',
-                minWidth: '1.5px',
-                backgroundColor: 'var(--bg-card)',
-                borderRadius: '4px',
-                alignSelf: 'stretch',
-                margin: '2px 4px'
-              }}
-            />
-
-            {/* 2. Süre Filtresi Sütunu */}
-            <div className="public-rooms-filter-col">
-              <span style={{ 
-                fontSize: '0.85rem', 
-                color: 'var(--text-secondary)', 
-                fontWeight: 'bold', 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '6px' 
-              }}>
-                <Timer size={15} color="var(--color-accent)" />
-                {t.roundDuration}
-              </span>
-              <div style={{ 
-                display: 'grid', 
-                gridTemplateColumns: 'repeat(4, 1fr)', 
-                gap: '4px', 
-                width: '100%',
-                backgroundColor: 'var(--bg-main)', 
-                padding: '4px', 
-                borderRadius: '4px', 
-                border: '1px solid var(--border-card)' 
-              }}>
-                {(['ALL', 90, 120, 150] as const).map(dur => (
-                  <button
-                    key={dur}
-                    type="button"
-                    onClick={() => setSelectedDurationFilter(dur)}
-                    style={{
-                      padding: '8px 2px',
-                      borderRadius: '4px',
-                      fontSize: '0.85rem',
-                      fontWeight: 'bold',
-                      border: 'none',
-                      cursor: 'pointer',
-                      backgroundColor: selectedDurationFilter === dur ? 'var(--color-primary)' : 'transparent',
-                      color: selectedDurationFilter === dur ? '#fff' : 'var(--text-muted)',
-                      transition: 'all 0.15s ease',
-                      textAlign: 'center'
-                    }}
-                  >
-                    {dur === 'ALL' ? t.filterAll : `${dur}s`}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* 3. Oyun Modu Filtresi (Yeni Satır) */}
-          <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-            <span style={{ 
-              fontSize: '0.85rem', 
-              color: 'var(--text-secondary)', 
-              fontWeight: 'bold', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '6px' 
-            }}>
-              <Filter size={15} color="var(--color-accent)" />
-              Oyun Modu
-            </span>
-            <div style={{ 
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              gap: '6px', 
-              width: '100%',
-              backgroundColor: 'var(--bg-main)', 
-              padding: '6px', 
-              borderRadius: '4px', 
-              border: '1px solid var(--border-card)' 
-            }}>
-              {(['ALL', 'CLASSIC'] as const).map(mode => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setSelectedGameModeFilter(mode)}
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: '4px',
-                    fontSize: '0.85rem',
-                    fontWeight: 'bold',
-                    border: 'none',
-                    cursor: 'pointer',
-                    backgroundColor: selectedGameModeFilter === mode ? 'var(--color-primary)' : 'transparent',
-                    color: selectedGameModeFilter === mode ? '#fff' : 'var(--text-muted)',
-                    transition: 'all 0.15s ease',
-                    textAlign: 'center',
-                    flex: '1 1 auto',
-                    minWidth: '70px'
-                  }}
-                >
-                  {mode === 'ALL' ? t.filterAll : mode === 'CLASSIC' ? (t.classicMode || 'Klasik') : mode === 'WORD_RUSH' ? 'Word Rush' : mode === 'SURVIVAL' ? (t.survivalMode || 'Hayatta Kalma') : mode === 'RELAY_RACE' ? (t.relayRaceMode || 'Bayrak Yarışı') : mode === 'SECRET_WORD' ? (t.secretWordMode || 'Tuzak') : (t.duelMode || '1v1 Düello')}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
@@ -543,8 +387,6 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                 style={{ padding: '6px 14px', fontSize: '0.85rem' }}
                 onClick={() => {
                   setSelectedLangFilter('ALL');
-                  setSelectedDurationFilter('ALL');
-                  setSelectedGameModeFilter('ALL');
                 }}
               >
                 {t.clearFilters}
@@ -582,56 +424,21 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                       }}>
                         {room.language}
                       </span>
-                      <span style={{ 
-                        fontSize: '0.75rem', 
-                        padding: '2px 8px', 
-                        borderRadius: '4px', 
-                        border: '1px solid var(--border-card)',
-                        color: 'var(--text-secondary)',
-                        fontWeight: 'bold',
-                        marginLeft: '4px'
-                      }}>
-                        {(room.gameMode || 'CLASSIC') === 'CLASSIC' ? (t.classicMode || 'Klasik') : (room.gameMode === 'WORD_RUSH' ? 'Word Rush' : (room.gameMode === 'SURVIVAL' ? (t.survivalMode || 'Hayatta Kalma') : (room.gameMode === 'RELAY_RACE' ? (t.relayRaceMode || 'Bayrak Yarışı') : (room.gameMode === 'SECRET_WORD' ? (t.secretWordMode || 'Tuzak') : (t.duelMode || '1v1 Düello')))))}
-                      </span>
-                      {room.difficulty === 'HARDCORE' ? (
-                        <span style={{ 
-                          fontSize: '0.75rem', 
-                          padding: '2px 8px', 
-                          borderRadius: '4px', 
-                          backgroundColor: 'var(--bg-card)',
-                          color: 'var(--text-primary)',
-                          fontWeight: 'bold',
-                          marginLeft: '4px'
-                        }}>
-                          Hardcore
-                        </span>
-                      ) : room.isHardMode ? (
-                        <span style={{ 
-                          fontSize: '0.75rem', 
-                          padding: '2px 8px', 
-                          borderRadius: '4px', 
-                          backgroundColor: 'var(--bg-card)',
-                          color: 'var(--text-primary)',
-                          fontWeight: 'bold',
-                          marginLeft: '4px'
-                        }}>
-                          Katı
-                        </span>
-                      ) : null}
+                      <span className="badge badge-info">{t.classicMode || 'Klasik'}</span>
                     </div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span>👥 {room.playersCount}/{room.gameMode === 'DUEL' ? 2 : 8} {t.players}</span>
-                      {room.gameMode !== 'DUEL' && <span>•</span>}
-                      {room.gameMode !== 'DUEL' && <span>⏱️ {room.roundDuration || 90} {t.seconds}</span>}
+                      <span>👥 {room.playersCount}/8 {t.players}</span>
+                      <span>•</span>
+                      <span>⏱️ 90 {t.seconds}</span>
                     </div>
                   </div>
                   <button 
                     className="btn btn-primary"
                     style={{ padding: '10px 20px', fontSize: '0.95rem', fontWeight: 'bold' }}
                     onClick={() => requireNickname(() => handleJoinRoom(room.id))}
-                    disabled={room.playersCount >= (room.gameMode === 'DUEL' ? 2 : 8)}
+                    disabled={room.playersCount >= 8}
                   >
-                    {room.playersCount >= (room.gameMode === 'DUEL' ? 2 : 8) ? 'Dolu' : t.join}
+                    {room.playersCount >= 8 ? 'Dolu' : t.join}
                   </button>
                 </div>
               ))}

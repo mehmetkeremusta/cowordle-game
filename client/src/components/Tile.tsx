@@ -8,34 +8,24 @@ interface TileProps {
   isActive?: boolean;
   onClick?: () => void;
   isClickable?: boolean;
-  instant?: boolean;
 }
 
-export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0, isActive = false, onClick, isClickable = false, instant = false }) => {
+export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0, isActive = false, onClick, isClickable = false }) => {
   const [isFlipping, setIsFlipping] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<TileColor>('empty');
 
   useEffect(() => {
     if (status !== 'empty' && status !== currentStatus) {
-      if (instant) {
-        setCurrentStatus(status);
-      } else {
-        const timeout1 = setTimeout(() => {
-          setIsFlipping(true);
-          setTimeout(() => {
-            setCurrentStatus(status);
-          }, 150); // Swap color halfway through the flip
-          
-          setTimeout(() => {
-            setIsFlipping(false);
-          }, 300); // Complete flip animation
-        }, delay);
-        return () => clearTimeout(timeout1);
-      }
+      const timeout1 = setTimeout(() => {
+        setIsFlipping(true);
+        setTimeout(() => setCurrentStatus(status), 150);
+        setTimeout(() => setIsFlipping(false), 300);
+      }, delay);
+      return () => clearTimeout(timeout1);
     } else if (status === 'empty') {
       setCurrentStatus('empty');
     }
-  }, [status, delay, currentStatus, instant]);
+  }, [status, delay, currentStatus]);
 
   const hasLetter = !!letter;
   const isFilled = currentStatus !== 'empty';

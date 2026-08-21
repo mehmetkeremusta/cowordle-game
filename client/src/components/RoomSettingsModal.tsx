@@ -5,13 +5,6 @@ import { Language, translations } from '../utils/translations';
 interface RoomSettings {
   isPublic: boolean;
   language: 'EN' | 'TR';
-  roundDuration: 90;
-  maxGuesses: 6;
-  isHardMode: false;
-  gameMode: 'CLASSIC';
-  isTeamPlay: false;
-  difficulty: 'NORMAL';
-  chatEnabled: false;
 }
 
 interface RoomSettingsModalProps {
@@ -69,13 +62,6 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     onCreate({
       isPublic,
       language,
-      roundDuration: 90,
-      maxGuesses: 6,
-      isHardMode: false,
-      gameMode: 'CLASSIC',
-      isTeamPlay: false,
-      difficulty: 'NORMAL',
-      chatEnabled: false,
     });
   };
 
