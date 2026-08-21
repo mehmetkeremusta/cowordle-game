@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **8 durak tamamlandı; yerel çalışma ağacı launch-candidate olarak doğrulandı.** Bu oturumdaki değişiklikler henüz GitHub'a push edilmedi veya Vercel/Render'a deploy edilmedi. Canlıya çıkış için production ortam değişkenleri, yönetilen Redis ve staging doğrulaması gerekiyor.
+* **Mevcut Durum:** 🟢 **8 durak tamamlandı; launch-candidate GitHub'a pushlandı ve Vercel Preview üzerinde doğrulandı.** Güncel kod `mehmetkeremusta/cowordle` reposundaki `codex/global-launch-readiness` branch'indedir. Preview hazırdır; production alan adı henüz bu sürüme geçirilmedi. Production lansmanı için PR/merge, backend ortamı ve yönetilen Redis doğrulaması gerekiyor.
 
 ---
 
@@ -144,8 +144,9 @@
   - Chat ve oyuncu havuzunu bölen karmaşık modlar kaldırıldı. Tarayıcı diline göre EN/TR varsayılanı, erişilebilir modal/odak durumları, 320px taşma kontrolü, privacy/terms bağlantıları ve veri minimizasyonlu analytics servisi eklendi.
   - SEO/PWA üretim dosyaları düzeltildi: canonical/hreflang/Open Graph/Twitter etiketleri, robots, sitemap, gerçek PNG PWA ikonları, manifest, service worker, güvenlik/CSP başlıkları ve sosyal paylaşım görseli. Günün Kelimesi ile büyük sözlükler lazy chunk'a ayrıldı; ilk JS paketi yaklaşık 351 KB / 103 KB gzip seviyesine indi.
   - Bağımlılıklar Node 22.18+ ve güncel Vite hattına taşındı; `npm audit` 0 bilinen açık verdi. Exact-origin CORS, istek boyutu sınırı, güvenlik başlıkları, rate limit ve hata sınırı güçlendirildi.
-  - Doğrulama: birleşik `npm run check` başarılı; güvenlik doğrulamalarında 25/25, çok oyunculu simülasyonda 56/56, Playwright masaüstü+mobil akışlarında 10/10 test geçti. Son koşuda 8 eşzamanlı tahmin 21 ms içinde işlendi. Yerel Artillery smoke koşusunda 10/10 sanal kullanıcı, 0 hata ve 9.9 ms p95 görüldü; sonraki tekrar denemesi koddan bağımsız Windows `uv_os_get_passwd/ENOMEM` ortam hatasına takıldı.
-  - Bu çalışma yalnızca yerel çalışma ağacında yapıldı. GitHub push/deploy yapılmadı; gerçek production Redis üzerinde failover, çok-instance ve tam staging yük testi henüz doğrulanmadı.
+  - Doğrulama: birleşik `npm run check` başarılı; güvenlik doğrulamalarında 25/25, çok oyunculu simülasyonda 56/56, Playwright masaüstü+mobil akışlarında 10/10 test geçti. Son koşuda 8 eşzamanlı tahmin 27 ms içinde işlendi. Yerel Artillery smoke koşusunda 10/10 sanal kullanıcı, 0 hata ve 9.9 ms p95 görüldü; sonraki tekrar denemesi koddan bağımsız Windows `uv_os_get_passwd/ENOMEM` ortam hatasına takıldı.
+  - Ürün commit'i `fe7e3fa` ve CI commit'i `d0fd078`, GitHub'daki `codex/global-launch-readiness` branch'ine pushlandı. Vercel Preview deployment `dpl_2hPkNwiaM2wsHNMA8SyL7QxQ2K2U` başarıyla `READY` oldu. `VITE_SOCKET_URL` değerinin hem Production hem Preview kapsamında zaten bulunduğu doğrulandı; yeni değişken eklenmedi.
+  - Preview ana sayfası kimliği doğrulanmış istekte `200 OK` döndürdü; CSP, HSTS, frame, MIME ve izin başlıkları aktifti. Derlenen pakette `https://cowordle-5t5f.onrender.com` adresi doğrulandı ve backend'e gerçek WebSocket bağlantısı kurularak public-room callback'i başarıyla alındı. Production deploy/promote yapılmadı; gerçek production Redis üzerinde failover, çok-instance ve tam staging yük testi henüz doğrulanmadı.
 
 ---
 
@@ -200,8 +201,8 @@ Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGu
 ---
 
 ## ⏩ Sıradaki Adım
-* Production ortamlarında `REDIS_URL`, backend `ALLOWED_ORIGINS` ve frontend `VITE_SOCKET_URL` değerlerini tanımlamak; isteğe bağlı analytics endpoint'ini ve veri saklama politikasını netleştirmek.
-* Değişiklikleri gözden geçirip commit/push etmek; ayrı bir staging ortamına backend + frontend deploy etmek.
+* GitHub `codex/global-launch-readiness` branch'ini gözden geçirip PR üzerinden `main` ile birleştirmek. Vercel Preview doğrulandı; production promotion ayrıca onaylanmalı.
+* Backend production ortamında `REDIS_URL` ve `ALLOWED_ORIGINS` değerlerini doğrulamak. Frontend `VITE_SOCKET_URL` hem Preview hem Production için zaten tanımlıdır; isteğe bağlı analytics endpoint'ini ve veri saklama politikasını netleştirmek.
 * Yönetilen gerçek Redis ile restart/failover, iki veya daha fazla backend instance'ı, reconnect ve full `npm run test:load:full` senaryolarını staging üzerinde çalıştırmak.
 * İzleme/uyarı (error rate, disconnect rate, matchmaking süresi, p95 gecikme), özel alan adı, cookie/analytics consent gereksinimi ve hukukçu onaylı gizlilik/şartlar metinlerini tamamladıktan sonra production lansmanı yapmak.
 
