@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **8 durak tamamlandı ve launch-candidate production'a alındı.** Uygulama kodu `cc66ba4`, hem `mehmetkeremusta/cowordle` hem `ahmetfurkanyasarr/cowordle` reposunun `main` branch'indedir. Doğrulanan release dağıtımları Render'da `dep-da44tnrl550s73e15f3g`, Vercel'de `dpl_EpM6jn1pcQNbM4qhAMqXiCLccuQG` kimliklerini taşır. `https://cowordle-client.vercel.app` üzerinde masaüstü ve mobil production E2E paketi 10/10 başarıyla geçmiştir. Yönetilen gerçek Redis failover ve çok-instance staging yük testi operasyonel takip maddesi olarak devam ediyor.
+* **Mevcut Durum:** 🟢 **8 durak tamamlandı; yönetilen Redis kullanan launch-candidate production canlı ve yeniden başlatma kurtarması doğrulandı.** Dayanıklı Redis sürümü `c4fc08b`, hem `mehmetkeremusta/cowordle` hem `ahmetfurkanyasarr/cowordle` reposunun `main` branch'indedir. Doğrulanan uygulama dağıtımı Render'da `dep-da48ma9t0dsc73abop60` kimliğiyle canlıdır; `/health` yanıtı `storage: redis` ve sağlıklı durum döndürür. Kontrollü Render yeniden başlatmasında istemci gerçek bağlantı kopmasını yaşadı, aynı session token ile otomatik bağlandı ve `WDL-P9XA44` test lobisine geri döndü. `https://cowordle-client.vercel.app` üzerinde masaüstü ve mobil production E2E paketi yeniden 10/10 başarıyla geçti. Render Free halen tek instance çalıştırdığı için bu doğrulama restart dayanıklılığını kanıtlar; gerçek çok-instance yüksek erişilebilirlik ve staging yük testi operasyonel takip maddesidir.
 
 ---
 
@@ -29,7 +29,7 @@
 | **2026-08-06** | **Port & Monorepo** | Server: `3001`, Client: `5173` (NPM Workspaces) | Bağımsız, temiz, TypeScript ve Socket.io tam uyumlu monorepo mimarisi. |
 | **2026-08-21** | **Kapsam Konsolidasyonu (önceki dinamik ayar kararlarını geçersiz kılar)** | Çok oyunculuda yalnızca Classic: 5 tur, tur başına 90 saniye, 6 tahmin; ayrıca tek oyunculu Günün Kelimesi. Chat, takım/relay/survival ve dinamik süre/tahmin ayarları kaldırıldı. | Oyuncu havuzunun bölünmesini, onboarding karmaşasını ve test matrisinin gereksiz büyümesini engellemek; tek güçlü çekirdek döngüye odaklanmak. |
 | **2026-08-21** | **Dayanıklı Oda Durumu** | Storage arayüzü + Redis implementasyonu + dağıtık oda kilidi + Socket.IO Redis adapter; `REDIS_URL` yoksa yalnızca yerel geliştirmede bellek içi storage. | Yeniden başlatmada veri kaybını azaltmak, aynı odayı birden fazla sunucu instance'ında güvenli işlemek ve yatay ölçeklemeyi mümkün kılmak. |
-| **2026-08-21** | **Oturum Kurtarma ve Gizlilik** | Oda bazlı session token ile 30 saniyelik reconnect; analytics olaylarında nickname, oda kodu, kelime ve token toplanmaz. | Mobil ağ geçişlerinde oyuncuyu maçta tutmak ve ölçüm altyapısını veri minimizasyonuyla kurmak. |
+| **2026-08-21** | **Oturum Kurtarma ve Gizlilik** | Oda bazlı session token ile production'da 120 saniyelik, yapılandırılabilir reconnect süresi; analytics olaylarında nickname, oda kodu, kelime ve token toplanmaz. | Mobil ağ geçişleri ve ücretsiz Render yeniden başlatmalarında oyuncuyu maçta tutmak; ölçüm altyapısını veri minimizasyonuyla kurmak. |
 
 ---
 
@@ -150,6 +150,16 @@
   - Render otomatik deployment'ı `cc66ba4` commit'ini `dep-da44tnrl550s73e15f3g` kimliğiyle canlıya aldı. Production origin'inden gerçek WebSocket bağlantısı ve `quick_match` callback'i başarıyla doğrulandı. Ardından yeni frontend `dpl_EpM6jn1pcQNbM4qhAMqXiCLccuQG` kimliğiyle tekrar production'a yükseltildi.
   - `https://cowordle-client.vercel.app` üzerinde gerçek Chrome ile masaüstü ve Pixel 5 profillerinde toplam 10 production E2E testi 10/10 geçti: lobi, Quick Match, davet deep-link'i, çevrimdışı kalıp session-token ile yeniden katılma ve 320px yatay taşma senaryoları doğrulandı. CSP, HSTS, frame, MIME ve izin başlıkları aktiftir. Gerçek production Redis üzerinde failover, çok-instance ve tam staging yük testi henüz doğrulanmadı.
 
+* **2026-08-21** — **[Production Redis, Sağlık Kontrolü ve Restart Kurtarma Doğrulaması]**:
+  - Upstash Free üzerinde yönetilen Redis oluşturuldu; gizli `REDIS_URL` yalnızca Render environment değişkeni olarak tanımlandı ve hiçbir proje dosyasına yazılmadı. Production sunucu artık `REDIS_URL` yoksa bellek içi moda sessizce düşmek yerine açılışı reddediyor.
+  - Redis oda storage'ı ve Socket.IO Redis adapter bağlantıları sunucu trafik kabul etmeden önce bekleniyor. `/health`, storage ve adapter hazır değilse başarısız; hazır olduğunda `storage: redis` ile 200 döndürüyor. Redis istemcilerine sınırlı yeniden deneme, readiness ve deterministik kapatma yaşam döngüsü eklendi.
+  - `SIGTERM`/`SIGINT` graceful shutdown akışı eklendi: bağlı oyuncular ortak storage üzerinde disconnected olarak işaretleniyor, oda zamanlayıcıları durduruluyor ve Socket.IO/Redis bağlantıları kontrollü kapanıyor. Reconnect süresi production'da `RECONNECT_GRACE_MS=120000`; stale disconnected-player temizliği restart sonrasında da yeniden planlanıyor.
+  - Gerçek Upstash üzerinde bağımsız istemcilerin aynı oda durumunu görmesi, session token round-trip, public lobi indeksi, dağıtık kilit ve temiz kapanıştan oluşan 6/6 entegrasyon kontrolü geçti. Yerel production `/health` ve Quick Match kontrolleri de Redis ile başarılı oldu.
+  - Uygulama commit'i `c4fc08b` iki reponun feature/main branch'lerine pushlandı. Render uygulama dağıtımı `dep-da48ma9t0dsc73abop60` canlıya geçti; production `/health` `storage: redis` döndürdü ve Quick Match başarılı oldu.
+  - Kontrollü production restart testinde `WDL-P9XA44` odasındaki istemci gerçek `transport close` gördü, otomatik yeniden bağlandı ve aynı session token ile aynı `LOBBY` durumuna döndü. Test odası sonrasında temizlendi.
+  - Son doğrulama sonuçları: lint ve build başarılı; güvenlik/rate-limit 25/25, multiplayer simülasyonu 56/56, gerçek Redis entegrasyonu 6/6 ve production Playwright masaüstü+Pixel 5 paketi 10/10. Sekiz eşzamanlı tahmin 13 ms içinde işlendi.
+  - Ücretsiz sınır: Render Free tek backend instance ve cold start davranışıyla çalışır; Redis kalıcılığı restart kurtarmasını sağlar fakat aynı anda birden fazla backend instance'ı veya sağlayıcı düzeyinde kesintisiz HA kanıtlanmış değildir. Upstash Free kota ve SLA sınırları izlenmelidir.
+
 ---
 
 ## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)
@@ -203,7 +213,8 @@ Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGu
 ---
 
 ## ⏩ Sıradaki Adım
-* Yönetilen gerçek Redis ile restart/failover, iki veya daha fazla backend instance'ı, reconnect ve full `npm run test:load:full` senaryolarını ayrı bir staging ortamında çalıştırmak.
+* Sohbet içinde görünmüş olan production Redis kimlik bilgisini yeniden döndürmek; yeni değeri paylaşmadan doğrudan Render secret olarak güncellemek ve eski değerin geçersiz olduğunu doğrulamak.
+* Trafik artmadan önce Upstash komut/kota kullanımını ve Render cold start etkisini izlemek; ölçek ihtiyacı doğduğunda ücretli veya en az iki instance'lı staging ortamında gerçek multi-instance failover ve full `npm run test:load:full` senaryosunu çalıştırmak.
 * İzleme/uyarı panolarını (error rate, disconnect rate, matchmaking süresi, p95 gecikme) ve olay bazlı alarm eşiklerini üretim trafiği oluşmadan önce tamamlamak.
 * Özgün alan adı ve kurumsal e-posta, analytics/cookie consent gereksinimi, veri saklama politikası ve hukukçu onaylı gizlilik/şartlar metinlerini tamamlamak.
 * İlk kullanıcı kohortunda Quick Match başarı oranı, eşleşme süresi, davet paylaşım oranı ve D1/D7 geri dönüşünü ölçerek küresel büyüme kararlarını gerçek veriye bağlamak.
