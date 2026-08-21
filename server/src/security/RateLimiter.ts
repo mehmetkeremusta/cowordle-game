@@ -10,7 +10,6 @@ export class RateLimiter {
     guess: { maxRequests: 3, windowMs: 1000, minIntervalMs: 250 },
     create_room: { maxRequests: 5, windowMs: 60000, minIntervalMs: 500 },
     join_room: { maxRequests: 10, windowMs: 60000, minIntervalMs: 300 },
-    chat: { maxRequests: 3, windowMs: 2000, minIntervalMs: 500 },
   };
 
   // Map of `${action}:${key}` to timestamp array
@@ -18,7 +17,8 @@ export class RateLimiter {
 
   private constructor() {
     // Periyodik temizlik (her 60 saniyede bir eski kayıtları sil)
-    setInterval(() => this.cleanup(), 60000);
+    const cleanupTimer = setInterval(() => this.cleanup(), 60000);
+    cleanupTimer.unref();
   }
 
   public static getInstance(): RateLimiter {
@@ -31,7 +31,7 @@ export class RateLimiter {
   /**
    * İstek sınırını kontrol et
    */
-  public checkLimit(key: string, action: 'guess' | 'create_room' | 'join_room' | 'chat'): {
+  public checkLimit(key: string, action: 'guess' | 'create_room' | 'join_room'): {
     allowed: boolean;
     retryAfterMs?: number;
     error?: string;

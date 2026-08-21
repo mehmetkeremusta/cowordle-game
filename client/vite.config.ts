@@ -7,11 +7,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['icon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'og-image.png'],
       manifest: {
-        name: 'Cowordle',
-        short_name: 'Cowordle',
-        description: 'Multiplayer Wordle Clone',
+        name: 'CoWordle — Live Multiplayer Word Game',
+        short_name: 'CoWordle',
+        description: 'Play live five-letter word matches with friends or join a public room.',
+        lang: 'en',
         theme_color: '#0F172A',
         background_color: '#0F172A',
         display: 'standalone',
@@ -19,12 +20,8 @@ export default defineConfig({
           {
             src: 'pwa-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'pwa-512x512.png',

@@ -89,10 +89,11 @@ assert(InputValidator.validateRowIndex(0).isValid === true, 'Row index 0 valid')
 assert(InputValidator.validateRowIndex(5).isValid === true, 'Row index 5 valid');
 assert(InputValidator.validateRowIndex(-1).isValid === false, 'Row index -1 invalid');
 assert(InputValidator.validateRowIndex(6).isValid === false, 'Row index 6 invalid');
-assert(InputValidator.validateRowIndex('0' as any).isValid === false, 'String row index invalid');
+assert(InputValidator.validateRowIndex('0').isValid === false, 'String row index invalid');
 
-assert(InputValidator.validateRoomId('WDL-842').isValid === true, 'Valid room ID WDL-842 accepted');
-assert(InputValidator.validateRoomId('wdl-123').isValid === true && InputValidator.validateRoomId('wdl-123').roomId === 'WDL-123', 'Lowercase room ID normalized');
+assert(InputValidator.validateRoomId('WDL-A7K9QX').isValid === true, 'Valid six-character room ID accepted');
+assert(InputValidator.validateRoomId('wdl-a7k9qx').isValid === true && InputValidator.validateRoomId('wdl-a7k9qx').roomId === 'WDL-A7K9QX', 'Lowercase room ID normalized');
+assert(InputValidator.validateRoomId('WDL-842').isValid === false, 'Legacy short room ID rejected');
 assert(InputValidator.validateRoomId('INVALID_ROOM_ID_TOO_LONG').isValid === false, 'Overly long room ID rejected');
 
 console.log(`\n🎉 All ${passedTests}/${totalTests} Security & RateLimiting Tests Passed Successfully!\n`);

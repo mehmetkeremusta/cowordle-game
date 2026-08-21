@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cowordle-client.vercel.app/sitemap.xml

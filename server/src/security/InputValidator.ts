@@ -70,8 +70,8 @@ export class InputValidator {
       return { isValid: false, index: -1, error: 'Geçersiz satır numarası.' };
     }
 
-    if (input < 0 || input > 7) {
-      return { isValid: false, index: -1, error: 'Satır numarası 0 ile 7 arasında olmalıdır.' };
+    if (input < 0 || input > 5) {
+      return { isValid: false, index: -1, error: 'Satır numarası 0 ile 5 arasında olmalıdır.' };
     }
 
     return { isValid: true, index: input };
@@ -86,7 +86,8 @@ export class InputValidator {
     }
 
     const trimmed = input.trim().toUpperCase();
-    if (!/^WDL-[0-9]{3,4}$/.test(trimmed) && !/^[A-Z0-9-]{3,10}$/.test(trimmed)) {
+    // RoomManager uses an ambiguity-free alphabet and a six-character suffix.
+    if (!/^WDL-[A-HJ-NP-Z2-9]{6}$/.test(trimmed)) {
       return { isValid: false, roomId: '', error: 'Geçersiz oda kodu formatı.' };
     }
 

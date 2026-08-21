@@ -1,3 +1,4 @@
+import { trackShare } from '../services/analytics';
 import React, { useEffect, } from 'react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
@@ -166,7 +167,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         title: 'COWORDLE Sonuçları',
         text: textToShare,
         url: 'https://cowordle.com',
-      }).catch(console.error);
+      }).then(() => trackShare('score')).catch(console.error);
     } else {
       copyToClipboard(textToShare);
     }
@@ -175,6 +176,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text).then(() => {
       toast.success(t.copiedToClipboard || 'Sonuç panoya kopyalandı!');
+      trackShare('score');
     }).catch(() => {
       toast.error('Kopyalama başarısız oldu.');
     });

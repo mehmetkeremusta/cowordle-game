@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **Faz 1 - Faz 6 Tamamlandı & GitHub'a Push Edildi!** — **Faz 7 (Son Entegrasyon & Canlı Testler)** aşamasına hazır.
+* **Mevcut Durum:** 🟢 **8 durak tamamlandı; yerel çalışma ağacı launch-candidate olarak doğrulandı.** Bu oturumdaki değişiklikler henüz GitHub'a push edilmedi veya Vercel/Render'a deploy edilmedi. Canlıya çıkış için production ortam değişkenleri, yönetilen Redis ve staging doğrulaması gerekiyor.
 
 ---
 
@@ -21,12 +21,15 @@
 | **2026-08-06** | **Günün Kelimesi** | Süresiz (Tekil Mod) | Klasik Wordle rahatlığında, zaman baskısı olmadan günlük zihinsel egzersiz yapılması. |
 | **2026-08-06** | **Oda Başlatma** | Oda Yöneticisi (Host) Başlatır | Public ve private odalarda host oyuncuların hazır olduğunu teyit ederek maçı kontrol eder. |
 | **2026-08-06** | **Puanlama Sıralaması** | 1. Az Deneme Sayısı, 2. Erken Bitirme (Timestamp) | Stratejik kelime tahminini ödüllendirmek, rastgele harf sallama yerine az denemede doğru bileni öne geçirmek. |
-| **2026-08-06** | **Oda Kapasitesi & Kodu** | Maksimum 8 Oyuncu / 6 Haneli Kod (örn: `WDL-842`) | Temiz mobil/desktop grid yerleşimi, kolay paylaşılabilir ve akılda kalıcı oda kodları. |
+| **2026-08-06** | **Oda Kapasitesi & Kodu** | Maksimum 8 Oyuncu / 6 karakterli yüksek entropili kod (örn: `WDL-A7K9QX`) | Temiz mobil/desktop grid yerleşimi, kolay paylaşım ve küresel trafikte daha düşük kod çakışması olasılığı. |
 | **2026-08-06** | **Ses Efektleri** | Web Audio FX (Sessize Alma Toggle'lı) | Tuşlama (`pop`), satır çevirme (`flip`), hata (`shake`) ve galibiyet anında tatmin edici geri bildirim. |
 | **2026-08-06** | **Anti-Cheat & Matris** | Harfler Gizli, Sadece Canlı Renkler (🟩/🟨/⬛) | Rakiplerin ilerlemesini canlı izletip heyecan yaratırken, kelimenin kopya çekilmesini engellemek. Doğrulama tamamen sunucuda yapılır. |
 | **2026-08-06** | **Arayüz Sınırları** | Yalnızca Oyun Tahtası (Chat/Sohbet Yok) | Dikkat dağıtıcı unsurları kaldırarak oyuncuyu tamamen bulmaca ve süre heyecanına odaklamak. |
 | **2026-08-06** | **Dil Desteği** | Varsayılan İngilizce (EN), İsteğe Bağlı Türkçe (TR) | Global erişilebilirlik sağlarken yerel kullanıcıların da Türkçe 5 harfli kelimelerle rahatça oynayabilmesi. |
 | **2026-08-06** | **Port & Monorepo** | Server: `3001`, Client: `5173` (NPM Workspaces) | Bağımsız, temiz, TypeScript ve Socket.io tam uyumlu monorepo mimarisi. |
+| **2026-08-21** | **Kapsam Konsolidasyonu (önceki dinamik ayar kararlarını geçersiz kılar)** | Çok oyunculuda yalnızca Classic: 5 tur, tur başına 90 saniye, 6 tahmin; ayrıca tek oyunculu Günün Kelimesi. Chat, takım/relay/survival ve dinamik süre/tahmin ayarları kaldırıldı. | Oyuncu havuzunun bölünmesini, onboarding karmaşasını ve test matrisinin gereksiz büyümesini engellemek; tek güçlü çekirdek döngüye odaklanmak. |
+| **2026-08-21** | **Dayanıklı Oda Durumu** | Storage arayüzü + Redis implementasyonu + dağıtık oda kilidi + Socket.IO Redis adapter; `REDIS_URL` yoksa yalnızca yerel geliştirmede bellek içi storage. | Yeniden başlatmada veri kaybını azaltmak, aynı odayı birden fazla sunucu instance'ında güvenli işlemek ve yatay ölçeklemeyi mümkün kılmak. |
+| **2026-08-21** | **Oturum Kurtarma ve Gizlilik** | Oda bazlı session token ile 30 saniyelik reconnect; analytics olaylarında nickname, oda kodu, kelime ve token toplanmaz. | Mobil ağ geçişlerinde oyuncuyu maçta tutmak ve ölçüm altyapısını veri minimizasyonuyla kurmak. |
 
 ---
 
@@ -39,7 +42,7 @@
 - [x] **5. Durak: MVP Yol Haritası (`ROADMAP.md`)** — 7 fazlı teknik yapılabilirlik ve aşamalı teslimat planı çıkarıldı.
 - [x] **6. Durak: Proje İskeleti ve Teknoloji Kurulumu (Faz 1)** — Monorepo kuruldu, canlı WebSocket ping-pong test edildi ve GitHub reposuna push edildi.
 - [x] **7. Durak: Sözlük Motoru, Lobi ve Canlı Oyun Senkronizasyonu (Faz 2-5)** — Anti-cheat sözlük motoru, 8 kişilik odalar, 5 tur x 90s döngüsü ve canlı mini matrisler tamamlandı.
-- [ ] **8. Durak: Onboarding, Günün Kelimesi, Testler & Yayına Hazırlık (Faz 6-7)** — JTBD karşılama sayfası, ses efektleri, mobil uyum ve production build doğrulaması.
+- [x] **8. Durak: Onboarding, Günün Kelimesi, Testler & Yayına Hazırlık (Faz 6-7)** — Quick Match ve davet deep-link'i, reconnect, mobil uyum, erişilebilirlik, SEO/PWA, güvenlik, otomatik testler ve production build yerelde doğrulandı.
 
 ---
 
@@ -134,6 +137,16 @@
   - Ürünün küresel lansman hazırlığı uzman puanlamasında 39/100 olarak değerlendirildi; özellik eklemek yerine çekirdek mobil akış, quick match, güvenilirlik, özgün marka/domain, ölçüm ve ölçek altyapısına odaklanan 0–90 günlük yol haritası hazırlandı.
   - Ayrıntılı rapor: [`COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md`](COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md).
 
+* **2026-08-21** — **[Küresel Lansman Hazırlığı Uygulama ve Doğrulama Turu]**:
+  - Çok oyunculu motor Classic kurallarına göre sadeleştirildi: 5 tur, 90 saniye, 6 tahmin, en fazla 8 oyuncu ve yalnızca host başlatma. Hedef kelime aktif tur boyunca serialize edilen istemci durumundan ve WebSocket yayınlarından çıkarıldı; yalnızca tur bittikten sonra açılıyor.
+  - `IRoomStorage`, Map-safe `RoomCodec`, bellek içi storage ve Redis storage tamamlandı. Redis tarafına oda/public-lobby/player indeksleri, TTL, atomik dağıtık oda kilidi ve Socket.IO Redis adapter eklendi; disconnect sırasında bütün odaları tarama kaldırıldı.
+  - Quick Match, `?room=WDL-...` tek tık davet akışı ve oda bazlı session token ile 30 saniyelik reconnect recovery eklendi. Tam ekran bağlantı engelleyicisi, oyunu kilitlemeyen küçük bağlantı durum göstergesine dönüştürüldü.
+  - Chat ve oyuncu havuzunu bölen karmaşık modlar kaldırıldı. Tarayıcı diline göre EN/TR varsayılanı, erişilebilir modal/odak durumları, 320px taşma kontrolü, privacy/terms bağlantıları ve veri minimizasyonlu analytics servisi eklendi.
+  - SEO/PWA üretim dosyaları düzeltildi: canonical/hreflang/Open Graph/Twitter etiketleri, robots, sitemap, gerçek PNG PWA ikonları, manifest, service worker, güvenlik/CSP başlıkları ve sosyal paylaşım görseli. Günün Kelimesi ile büyük sözlükler lazy chunk'a ayrıldı; ilk JS paketi yaklaşık 351 KB / 103 KB gzip seviyesine indi.
+  - Bağımlılıklar Node 22.18+ ve güncel Vite hattına taşındı; `npm audit` 0 bilinen açık verdi. Exact-origin CORS, istek boyutu sınırı, güvenlik başlıkları, rate limit ve hata sınırı güçlendirildi.
+  - Doğrulama: birleşik `npm run check` başarılı; güvenlik doğrulamalarında 25/25, çok oyunculu simülasyonda 56/56, Playwright masaüstü+mobil akışlarında 10/10 test geçti. Son koşuda 8 eşzamanlı tahmin 21 ms içinde işlendi. Yerel Artillery smoke koşusunda 10/10 sanal kullanıcı, 0 hata ve 9.9 ms p95 görüldü; sonraki tekrar denemesi koddan bağımsız Windows `uv_os_get_passwd/ENOMEM` ortam hatasına takıldı.
+  - Bu çalışma yalnızca yerel çalışma ağacında yapıldı. GitHub push/deploy yapılmadı; gerçek production Redis üzerinde failover, çok-instance ve tam staging yük testi henüz doğrulanmadı.
+
 ---
 
 ## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)
@@ -142,6 +155,8 @@
 > **Kimden:** Ahmet & Antigravity  
 > **Tarih:** 2026-08-09 00:20  
 > **Durum:** 🟢 **Faz 1 - Faz 7 Eksiksiz Tamamlandı! Tüm Özellikler Canlıya Hazır.**
+
+> **2026-08-21 notu:** Aşağıdaki tarihsel handover içindeki dinamik süre/tahmin hakkı, chat/mod ve “push edildi/canlıya hazır” ifadeleri yeni kapsam konsolidasyonu tarafından geçersiz kılınmıştır. Güncel gerçek durum bu dosyanın üstündeki Mevcut Durum ve 2026-08-21 kayıtlarıdır.
 
 Selam Kerem & Aurelia! 🚀  
 Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGuesses` tahmin hakkı seçimi ve geniş lobi görünümü) ile bizim geliştirdiğimiz özellikler başarıyla birleştirildi, tüm çakışmalar çözüldü, testler/derlemeler tamamlandı ve GitHub `main` branch'ine push edildi (`d7f2386..ae39966`):
@@ -184,7 +199,9 @@ Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGu
 
 ---
 
-## ⏩ Sıradaki Adım (Next Step for Kerem & Aurelia / Ortak Faz 7)
-* `git pull origin main` ile son güncellemeleri çekmek.
-* Canlı yayına alma (Vercel / Render / Railway vb.) ve genel kullanıcı kabul testleri.
+## ⏩ Sıradaki Adım
+* Production ortamlarında `REDIS_URL`, backend `ALLOWED_ORIGINS` ve frontend `VITE_SOCKET_URL` değerlerini tanımlamak; isteğe bağlı analytics endpoint'ini ve veri saklama politikasını netleştirmek.
+* Değişiklikleri gözden geçirip commit/push etmek; ayrı bir staging ortamına backend + frontend deploy etmek.
+* Yönetilen gerçek Redis ile restart/failover, iki veya daha fazla backend instance'ı, reconnect ve full `npm run test:load:full` senaryolarını staging üzerinde çalıştırmak.
+* İzleme/uyarı (error rate, disconnect rate, matchmaking süresi, p95 gecikme), özel alan adı, cookie/analytics consent gereksinimi ve hukukçu onaylı gizlilik/şartlar metinlerini tamamladıktan sonra production lansmanı yapmak.
 

@@ -46,8 +46,8 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({ isOpen, uiLanguage
       setError(uiLanguage === 'TR' ? 'Takma ad en az 2 karakter olmalı.' : 'Nickname must be at least 2 characters.');
       return;
     }
-    if (trimmed.length > 16) {
-      setError(uiLanguage === 'TR' ? 'Takma ad en fazla 16 karakter olabilir.' : 'Nickname can be at most 16 characters.');
+    if (trimmed.length > 15) {
+      setError(uiLanguage === 'TR' ? 'Takma ad en fazla 15 karakter olabilir.' : 'Nickname can be at most 15 characters.');
       return;
     }
 
@@ -63,6 +63,9 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({ isOpen, uiLanguage
   return (
     <div 
       className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="nickname-modal-title"
       style={{
         position: 'fixed',
         top: 0,
@@ -126,7 +129,7 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({ isOpen, uiLanguage
           <X size={20} />
         </button>
 
-        <h3 style={{ margin: '0 0 8px 0', fontSize: '1.4rem', color: 'var(--text-primary)' }}>
+        <h3 id="nickname-modal-title" style={{ margin: '0 0 8px 0', fontSize: '1.4rem', color: 'var(--text-primary)' }}>
           {uiLanguage === 'TR' ? 'Oyuna hazırsın!' : 'Ready to play!'}
         </h3>
         <p style={{ margin: '0 0 24px 0', color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
@@ -135,7 +138,9 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({ isOpen, uiLanguage
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
+            <label htmlFor="nickname-input" style={{ display: 'none' }}>Nickname</label>
             <input
+              id="nickname-input"
               type="text"
               autoFocus
               className="custom-input"
@@ -146,7 +151,7 @@ export const NicknameModal: React.FC<NicknameModalProps> = ({ isOpen, uiLanguage
               }}
               onKeyDown={handleKeyDown}
               placeholder={t.nicknamePlaceholder}
-              maxLength={16}
+              maxLength={15}
               style={{
                 width: '100%',
                 padding: '14px 16px',

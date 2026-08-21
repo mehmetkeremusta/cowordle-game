@@ -27,6 +27,7 @@ export interface Player {
   currentWordIndex?: number;
   isEliminated?: boolean;
   isSpectator?: boolean;
+  isDisconnected?: boolean;
   survivalTimeRemaining?: number;
   survivalTotalTime?: number;
   
@@ -81,10 +82,12 @@ export interface Room {
   roundOwners?: Record<number, string>;
   roundStartTime?: number;
   timeRemaining: number;   
+  maxGuesses: number;
   players: Record<string, Player>;
   teams?: Record<TeamName, RelayTeamState>;
   availableColors: string[];
   lastActivity: number;
+  previousMatchScores?: Record<string, number>;
   
   // Secret Word Mode States
   // Duel Mode

@@ -1,7 +1,12 @@
+
+
+
+
 import enTargets from '../dictionaries/target_words_en.json';
 import enValid from '../dictionaries/valid_words_en.json';
 import trTargets from '../dictionaries/target_words_tr.json';
 import trValid from '../dictionaries/valid_words_tr.json';
+
 import { TileColor } from '../types';
 
 const enValidSet = new Set(enValid);

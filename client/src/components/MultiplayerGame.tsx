@@ -12,7 +12,6 @@ import { playPopSound, playShakeSound, playWinSound, playFlipSound, playTickSoun
 import { TileColor } from '../types';
 import { translations, Language } from '../utils/translations';
 import toast from 'react-hot-toast';
-import { ChatBox } from './ChatBox';
 import { SecretWordSelectionPhase } from './SecretWordSelectionPhase';
 import { RoundSelectionPhase } from './RoundSelectionPhase';
 import Avatar from 'boring-avatars';
@@ -913,7 +912,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         </div>
       )}
       
-      <ChatBox roomId={room.id} players={room.players} uiLanguage={uiLanguage} />
     </div>
   );
 };

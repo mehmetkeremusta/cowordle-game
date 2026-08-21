@@ -75,6 +75,20 @@ body.colorblind-mode {
   -webkit-tap-highlight-color: transparent;
 }
 
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 body {
   background-color: var(--bg-main);
   color: var(--text-primary);
@@ -267,7 +281,7 @@ h1, h2, h3, h4 {
   padding: 32px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 380px) {
   .tile {
     width: 44px !important;
     height: 44px !important;
@@ -575,19 +589,16 @@ html, body {
 
 @keyframes blink { 50% { opacity: 0; } }
 
-.chat-box-container {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+.room-create-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 32px;
 }
 
-@media (max-width: 768px) {
-  .chat-box-container {
-    bottom: 250px;
-    right: 10px;
+@media (max-width: 600px) {
+  .room-create-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
   }
 }

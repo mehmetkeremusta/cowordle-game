@@ -1,3 +1,4 @@
+import { trackShare } from '../services/analytics';
 import React, { useEffect, useState } from 'react';
 import { socket } from '../services/socket';
 import { Users, Play, LogOut, Crown, Palette } from 'lucide-react';
@@ -5,6 +6,7 @@ import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
 import { Room, Player } from '../types';
 import { translations, Language } from '../utils/translations';
+import toast from 'react-hot-toast';
 
 interface RoomLobbyProps {
   room: Room;
@@ -51,7 +53,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
 
   return (
     <div className="glass-card room-lobby-container" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <div>
           <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{t.roomPrefix} {room.id}</h2>
           <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
@@ -63,6 +65,17 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           <LogOut size={18} />
           <span>{t.leave}</span>
         </button>
+      </div>
+
+      <div style={{ marginBottom: '24px', padding: '12px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', border: '1px dashed var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {window.location.origin}/?room={room.id}
+        </span>
+        <button className="btn" style={{ padding: '6px 12px', fontSize: '0.85rem' }} onClick={() => {
+          navigator.clipboard.writeText(`${window.location.origin}/?room=${room.id}`);
+          toast.success(uiLanguage === 'TR' ? 'Davet linki kopyalandı!' : 'Invite link copied!');
+          trackShare('invite_link');
+        }}>Kopyala</button>
       </div>
 
       {currentPlayer && (

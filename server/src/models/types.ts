@@ -15,6 +15,8 @@ export interface Player {
   matrix: TileColor[][];   // 6x5 renk matrisi
   guessedWords: string[];  // Tahmin edilen kelimeler
   isSpectator?: boolean;   // Sonradan katılan izleyici mi?
+  isDisconnected?: boolean;
+  disconnectTimeout?: NodeJS.Timeout;
   
   // Word Rush Mode
   currentWordIndex?: number;

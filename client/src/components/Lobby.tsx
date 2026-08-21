@@ -1,17 +1,39 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter, Zap } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
 import { RoomSettingsModal } from './RoomSettingsModal';
 import { NicknameModal } from './NicknameModal';
+import { trackMatchFound } from '../services/analytics';
+import { Player, Room } from '../types';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
 interface LobbyProps {
-  onJoinRoom: (room: any, player: any) => void;
+  onJoinRoom: (room: Room, player: Player) => void;
   uiLanguage: Language;
 }
+
+interface PublicRoom {
+  id: string;
+  language: 'EN' | 'TR';
+  gameMode: NonNullable<Room['gameMode']>;
+  status: Room['status'];
+  playersCount: number;
+  maxPlayers: number;
+  roundDuration: number;
+  currentRound: number;
+  difficulty?: Room['difficulty'];
+  isHardMode?: boolean;
+}
+
+type RoomResponse =
+  | { success: true; room: Room; player: Player }
+  | { success: false; error?: string };
+type CheckRoomResponse =
+  | { exists: true; language: 'EN' | 'TR'; isFull: boolean; status: Room['status'] }
+  | { exists: false };
 
 export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const t = translations[uiLanguage];
@@ -19,14 +41,20 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const [viewMode, setViewMode] = useState<'MAIN' | 'PUBLIC_ROOMS'>('MAIN');
   const [nickname, setNickname] = useState(() => localStorage.getItem('wordle_nickname') || '');
   const [isNickSet, setIsNickSet] = useState(() => !!localStorage.getItem('wordle_nickname'));
-  const [publicRooms, setPublicRooms] = useState<any[]>([]);
+  const [publicRooms, setPublicRooms] = useState<PublicRoom[]>([]);
   const [isCreating, setIsCreating] = useState(false);
+  const [isQuickMatching, setIsQuickMatching] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
   const [modalState, setModalState] = useState<{ isOpen: boolean; isPublic: boolean }>({ isOpen: false, isPublic: false });
   const [showNickModal, setShowNickModal] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const deepLinkHandled = useRef(false);
+
+  const persistSession = (roomId: string, player: { sessionToken?: string }) => {
+    if (player.sessionToken) localStorage.setItem(`cowordle_session_${roomId}`, player.sessionToken);
+  };
 
   // Filtreleme State'leri
   const [selectedLangFilter, setSelectedLangFilter] = useState<'ALL' | 'TR' | 'EN'>('ALL');
@@ -35,7 +63,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
 
   const fetchPublicRooms = () => {
     setIsRefreshing(true);
-    socket.emit('get_public_rooms', (rooms: any[]) => {
+    socket.emit('get_public_rooms', (rooms: PublicRoom[]) => {
       setPublicRooms(rooms || []);
       setIsRefreshing(false);
     });
@@ -44,7 +72,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   useEffect(() => {
     fetchPublicRooms();
 
-    const onPublicRoomsUpdated = (rooms: any[]) => {
+    const onPublicRoomsUpdated = (rooms: PublicRoom[]) => {
       setPublicRooms(rooms || []);
     };
 
@@ -93,10 +121,11 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       isTeamPlay: settings.isTeamPlay,
       difficulty: settings.difficulty,
       chatEnabled: settings.chatEnabled
-    }, (response: any) => {
+    }, (response: RoomResponse) => {
       setIsCreating(false);
       if (response.success) {
         setModalState({ isOpen: false, isPublic: false });
+        persistSession(response.room.id, response.player);
         onJoinRoom(response.room, response.player);
       } else {
         setError(response.error || t.errCreateFailed);
@@ -117,11 +146,12 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       gameMode: 'CLASSIC',
       isTeamPlay: false,
       difficulty: 'NORMAL',
-      chatEnabled: true,
+      chatEnabled: false,
       isDaily: true
-    }, (response: any) => {
+    }, (response: RoomResponse) => {
       setIsCreating(false);
       if (response.success) {
+        persistSession(response.room.id, response.player);
         onJoinRoom(response.room, response.player);
       } else {
         setError(response.error || t.errCreateFailed);
@@ -130,14 +160,15 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   };
 
   const handleJoinRoom = (roomId: string) => {
-    if (!roomId.trim()) {
+    const normalizedRoomId = roomId.trim().toUpperCase();
+    if (!normalizedRoomId) {
       setError(t.errInvalidCode);
       return;
     }
     setError('');
 
     // Check room first before joining
-    socket.emit('check_room', roomId, (checkRes: any) => {
+    socket.emit('check_room', normalizedRoomId, (checkRes: CheckRoomResponse) => {
       if (!checkRes.exists) {
         setError(t.errJoinFailed);
         return;
@@ -150,8 +181,15 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       }
 
       const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
-      socket.emit('join_room', { roomId, nickname: currentNickname.trim() }, (response: any) => {
+      const sessionToken = localStorage.getItem(`cowordle_session_${normalizedRoomId}`) || undefined;
+      socket.emit('join_room', { roomId: normalizedRoomId, nickname: currentNickname.trim(), sessionToken }, (response: RoomResponse) => {
         if (response.success) {
+          persistSession(response.room.id, response.player);
+          const url = new URL(window.location.href);
+          if (url.searchParams.get('room')?.toUpperCase() === normalizedRoomId) {
+            url.searchParams.delete('room');
+            window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+          }
           onJoinRoom(response.room, response.player);
         } else {
           setError(response.error || t.errJoinFailed);
@@ -159,6 +197,31 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       });
     });
   };
+
+  const handleQuickMatch = () => {
+    setError('');
+    setIsQuickMatching(true);
+    const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
+    socket.emit('quick_match', { nickname: currentNickname.trim(), language: uiLanguage }, (response: RoomResponse) => {
+      setIsQuickMatching(false);
+      if (!response.success) {
+        setError(response.error || (uiLanguage === 'TR' ? 'Eşleşme başlatılamadı.' : 'Could not start matchmaking.'));
+        return;
+      }
+      persistSession(response.room.id, response.player);
+      trackMatchFound(Object.keys(response.room.players ?? {}).length);
+      onJoinRoom(response.room, response.player);
+    });
+  };
+
+  useEffect(() => {
+    if (deepLinkHandled.current) return;
+    const roomCode = new URLSearchParams(window.location.search).get('room')?.trim().toUpperCase();
+    if (!roomCode) return;
+    deepLinkHandled.current = true;
+    setJoinCode(roomCode);
+    requireNickname(() => handleJoinRoom(roomCode));
+  }, []);
 
   if (modalState.isOpen) {
     return (
@@ -397,7 +460,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
               borderRadius: '4px', 
               border: '1px solid var(--border-card)' 
             }}>
-              {(['ALL', 'CLASSIC', 'WORD_RUSH', 'SURVIVAL', 'RELAY_RACE', 'SECRET_WORD', 'DUEL'] as const).map(mode => (
+              {(['ALL', 'CLASSIC'] as const).map(mode => (
                 <button
                   key={mode}
                   type="button"
@@ -683,6 +746,31 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
         </div>
       )}
 
+      <button
+        type="button"
+        className="btn btn-primary"
+        style={{
+          width: '100%',
+          marginBottom: '16px',
+          padding: '18px 20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '10px',
+          fontSize: '1.15rem',
+        }}
+        onClick={() => requireNickname(handleQuickMatch)}
+        disabled={isQuickMatching || isCreating}
+      >
+        <Zap size={24} aria-hidden="true" />
+        {isQuickMatching
+          ? (uiLanguage === 'TR' ? 'Eşleşme aranıyor…' : 'Finding a match…')
+          : (uiLanguage === 'TR' ? 'Hızlı Eşleş' : 'Quick Match')}
+      </button>
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '-6px 0 24px' }}>
+        {uiLanguage === 'TR' ? 'Uygun bir açık odaya katıl veya otomatik oda oluştur.' : 'Join an available public room or create one automatically.'}
+      </p>
+
       {/* Günün Kelimesi Kartı */}
       <button 
         className="btn room-create-btn"
@@ -701,13 +789,13 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <Timer size={32} />
           <span style={{ fontSize: '1.4rem', fontWeight: 'bold' }}>
-            {uiLanguage === 'TR' ? 'Günün Kelimesi (Co-op)' : 'Daily Word (Co-op)'}
+            {uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'}
           </span>
         </div>
         <span style={{ fontSize: '0.95rem', opacity: 0.8, fontWeight: 'normal' }}>
           {uiLanguage === 'TR' 
-            ? 'Bugünün özel kelimesini arkadaşınla yarışarak çöz!' 
-            : 'Compete with a friend to solve today\'s special word!'}
+            ? 'Bugünün özel kelimesini zaman baskısı olmadan çöz.'
+            : 'Solve today\'s special word at your own pace.'}
         </span>
       </button>
 
@@ -830,12 +918,12 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
             onChange={(e) => {
               let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
               if (val.length > 3) {
-                val = val.slice(0, 3) + '-' + val.slice(3, 6);
+                val = val.slice(0, 3) + '-' + val.slice(3, 9);
               }
               setJoinCode(val);
             }}
             placeholder={t.joinByCodePlaceholder}
-            maxLength={7}
+            maxLength={10}
               className="custom-input"
               style={{
                 flex: 1,

@@ -1,0 +1,30 @@
+config:
+  target: "http://127.0.0.1:3001"
+  phases:
+    - duration: 5
+      arrivalRate: 2
+      name: "Local Socket.IO smoke load"
+  socketio:
+    transports:
+      - websocket
+  plugins:
+    ensure:
+      thresholds:
+        - socketio.response_time.p95: 500
+      conditions:
+        - expression: vusers.failed == 0
+
+scenarios:
+  - name: "Find or create a Classic room"
+    engine: "socketio"
+    flow:
+      - emit:
+          channel: "quick_match"
+          data:
+            nickname: "Load{{ $randomString(10) }}"
+            language: "TR"
+        acknowledge:
+          match:
+            json: "$.0.success"
+            value: true
+      - think: 1

@@ -72,10 +72,10 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0,
         border: `2px solid ${isActive ? 'var(--text-primary)' : borderColor}`,
         backgroundColor: bgColor,
         borderRadius: 'var(--radius-sm)',
-        color: 'var(--text-primary)',
+        color: currentStatus === 'present' ? '#000000' : (isFilled ? '#FFFFFF' : 'var(--text-primary)'),
         userSelect: 'none',
         cursor: isClickable || onClick ? 'pointer' : 'default',
-        transition: 'background-color 0.1s, border-color 0.1s',
+        transition: 'background-color 0.1s, border-color 0.1s, color 0.1s',
         position: 'relative'
       }}
     >
