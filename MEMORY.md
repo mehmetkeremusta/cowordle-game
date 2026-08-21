@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **8 durak tamamlandı; launch-candidate GitHub'a pushlandı ve Vercel Preview üzerinde doğrulandı.** Güncel kod `mehmetkeremusta/cowordle` reposundaki `codex/global-launch-readiness` branch'indedir. Preview hazırdır; production alan adı henüz bu sürüme geçirilmedi. Production lansmanı için PR/merge, backend ortamı ve yönetilen Redis doğrulaması gerekiyor.
+* **Mevcut Durum:** 🟢 **8 durak tamamlandı ve launch-candidate production'a alındı.** Uygulama kodu `cc66ba4`, hem `mehmetkeremusta/cowordle` hem `ahmetfurkanyasarr/cowordle` reposunun `main` branch'indedir. Doğrulanan release dağıtımları Render'da `dep-da44tnrl550s73e15f3g`, Vercel'de `dpl_EpM6jn1pcQNbM4qhAMqXiCLccuQG` kimliklerini taşır. `https://cowordle-client.vercel.app` üzerinde masaüstü ve mobil production E2E paketi 10/10 başarıyla geçmiştir. Yönetilen gerçek Redis failover ve çok-instance staging yük testi operasyonel takip maddesi olarak devam ediyor.
 
 ---
 
@@ -145,8 +145,10 @@
   - SEO/PWA üretim dosyaları düzeltildi: canonical/hreflang/Open Graph/Twitter etiketleri, robots, sitemap, gerçek PNG PWA ikonları, manifest, service worker, güvenlik/CSP başlıkları ve sosyal paylaşım görseli. Günün Kelimesi ile büyük sözlükler lazy chunk'a ayrıldı; ilk JS paketi yaklaşık 351 KB / 103 KB gzip seviyesine indi.
   - Bağımlılıklar Node 22.18+ ve güncel Vite hattına taşındı; `npm audit` 0 bilinen açık verdi. Exact-origin CORS, istek boyutu sınırı, güvenlik başlıkları, rate limit ve hata sınırı güçlendirildi.
   - Doğrulama: birleşik `npm run check` başarılı; güvenlik doğrulamalarında 25/25, çok oyunculu simülasyonda 56/56, Playwright masaüstü+mobil akışlarında 10/10 test geçti. Son koşuda 8 eşzamanlı tahmin 27 ms içinde işlendi. Yerel Artillery smoke koşusunda 10/10 sanal kullanıcı, 0 hata ve 9.9 ms p95 görüldü; sonraki tekrar denemesi koddan bağımsız Windows `uv_os_get_passwd/ENOMEM` ortam hatasına takıldı.
-  - Ürün commit'i `fe7e3fa` ve CI commit'i `d0fd078`, GitHub'daki `codex/global-launch-readiness` branch'ine pushlandı. Vercel Preview deployment `dpl_2hPkNwiaM2wsHNMA8SyL7QxQ2K2U` başarıyla `READY` oldu. `VITE_SOCKET_URL` değerinin hem Production hem Preview kapsamında zaten bulunduğu doğrulandı; yeni değişken eklenmedi.
-  - Preview ana sayfası kimliği doğrulanmış istekte `200 OK` döndürdü; CSP, HSTS, frame, MIME ve izin başlıkları aktifti. Derlenen pakette `https://cowordle-5t5f.onrender.com` adresi doğrulandı ve backend'e gerçek WebSocket bağlantısı kurularak public-room callback'i başarıyla alındı. Production deploy/promote yapılmadı; gerçek production Redis üzerinde failover, çok-instance ve tam staging yük testi henüz doğrulanmadı.
+  - Ürün commit'i `fe7e3fa`, CI commit'i `d0fd078` ve preview doğrulama kaydı `cc66ba4` önce `codex/global-launch-readiness` branch'ine, ardından hem `mehmetkeremusta/cowordle` hem `ahmetfurkanyasarr/cowordle` reposunun `main` branch'ine pushlandı. İki repodaki GitHub Actions CI koşusu aynı SHA için başarıyla tamamlandı.
+  - Vercel Preview deployment `dpl_2hPkNwiaM2wsHNMA8SyL7QxQ2K2U` başarıyla `READY` oldu. `VITE_SOCKET_URL` değerinin hem Production hem Preview kapsamında zaten bulunduğu doğrulandı; yeni değişken eklenmedi. İlk production yükseltmesinde yeni frontend'in henüz güncellenmemiş backend ile protokol uyumsuzluğu gerçek tarayıcı testinde yakalandı; kullanıcı etkisini önlemek için production frontend geçici olarak önceki sürüme geri alındı.
+  - Render otomatik deployment'ı `cc66ba4` commit'ini `dep-da44tnrl550s73e15f3g` kimliğiyle canlıya aldı. Production origin'inden gerçek WebSocket bağlantısı ve `quick_match` callback'i başarıyla doğrulandı. Ardından yeni frontend `dpl_EpM6jn1pcQNbM4qhAMqXiCLccuQG` kimliğiyle tekrar production'a yükseltildi.
+  - `https://cowordle-client.vercel.app` üzerinde gerçek Chrome ile masaüstü ve Pixel 5 profillerinde toplam 10 production E2E testi 10/10 geçti: lobi, Quick Match, davet deep-link'i, çevrimdışı kalıp session-token ile yeniden katılma ve 320px yatay taşma senaryoları doğrulandı. CSP, HSTS, frame, MIME ve izin başlıkları aktiftir. Gerçek production Redis üzerinde failover, çok-instance ve tam staging yük testi henüz doğrulanmadı.
 
 ---
 
@@ -201,8 +203,8 @@ Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGu
 ---
 
 ## ⏩ Sıradaki Adım
-* GitHub `codex/global-launch-readiness` branch'ini gözden geçirip PR üzerinden `main` ile birleştirmek. Vercel Preview doğrulandı; production promotion ayrıca onaylanmalı.
-* Backend production ortamında `REDIS_URL` ve `ALLOWED_ORIGINS` değerlerini doğrulamak. Frontend `VITE_SOCKET_URL` hem Preview hem Production için zaten tanımlıdır; isteğe bağlı analytics endpoint'ini ve veri saklama politikasını netleştirmek.
-* Yönetilen gerçek Redis ile restart/failover, iki veya daha fazla backend instance'ı, reconnect ve full `npm run test:load:full` senaryolarını staging üzerinde çalıştırmak.
-* İzleme/uyarı (error rate, disconnect rate, matchmaking süresi, p95 gecikme), özel alan adı, cookie/analytics consent gereksinimi ve hukukçu onaylı gizlilik/şartlar metinlerini tamamladıktan sonra production lansmanı yapmak.
+* Yönetilen gerçek Redis ile restart/failover, iki veya daha fazla backend instance'ı, reconnect ve full `npm run test:load:full` senaryolarını ayrı bir staging ortamında çalıştırmak.
+* İzleme/uyarı panolarını (error rate, disconnect rate, matchmaking süresi, p95 gecikme) ve olay bazlı alarm eşiklerini üretim trafiği oluşmadan önce tamamlamak.
+* Özgün alan adı ve kurumsal e-posta, analytics/cookie consent gereksinimi, veri saklama politikası ve hukukçu onaylı gizlilik/şartlar metinlerini tamamlamak.
+* İlk kullanıcı kohortunda Quick Match başarı oranı, eşleşme süresi, davet paylaşım oranı ve D1/D7 geri dönüşünü ölçerek küresel büyüme kararlarını gerçek veriye bağlamak.
 
