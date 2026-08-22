@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/legacy-api/health",
+      "destination": "https://cowordle-legacy.onrender.com/health"
+    },
+    {
+      "source": "/socket.io/:path*",
+      "destination": "https://cowordle-legacy.onrender.com/socket.io/:path*"
+    }
+  ]
+}
