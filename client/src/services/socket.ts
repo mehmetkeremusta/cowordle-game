@@ -1,13 +1,21 @@
 import { io, Socket } from 'socket.io-client';
 
 const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL?.trim();
-export const SOCKET_URL = configuredSocketUrl || `http://${window.location.hostname}:3001`;
+const directSocketUrl = configuredSocketUrl || `http://${window.location.hostname}:3001`;
+const useSameOriginProxy = import.meta.env.PROD && window.location.protocol === 'https:';
+
+// Production browsers talk only to the public Vercel origin. Vercel proxies
+// Socket.IO polling to Render, avoiding client-side DNS, CORS and network blocks
+// against onrender.com. Local development still connects directly to port 3001.
+export const SOCKET_URL = useSameOriginProxy ? window.location.origin : directSocketUrl;
 
 if (import.meta.env.PROD && !configuredSocketUrl) {
   console.error('[Legacy] VITE_SOCKET_URL is required for production multiplayer.');
 }
 
 export const socket: Socket = io(SOCKET_URL, {
+  path: '/socket.io',
+  addTrailingSlash: false,
   autoConnect: true,
   reconnection: true,
   reconnectionAttempts: Infinity,
@@ -26,7 +34,8 @@ export const wakeSocketServer = async (): Promise<boolean> => {
   const timeout = window.setTimeout(() => controller.abort(), 70000);
 
   try {
-    const healthUrl = new URL('/health', SOCKET_URL).toString();
+    const healthPath = useSameOriginProxy ? '/legacy-api/health' : '/health';
+    const healthUrl = new URL(healthPath, SOCKET_URL).toString();
     const response = await fetch(healthUrl, {
       cache: 'no-store',
       signal: controller.signal
