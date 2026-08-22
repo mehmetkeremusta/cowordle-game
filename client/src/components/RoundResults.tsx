@@ -32,7 +32,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({ players, solution, onPlayer
   });
 
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
+    let timeout: ReturnType<typeof setTimeout>;
     const animateNext = (index: number) => {
       if (index >= sortedPlayers.length) return;
       

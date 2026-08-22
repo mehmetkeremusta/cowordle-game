@@ -6,6 +6,8 @@ node_modules/
 dist/
 build/
 */dist/
+.vercel/
+*/.vercel/
 
 # Logs & temp files
 npm-debug.log*
