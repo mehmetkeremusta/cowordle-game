@@ -268,14 +268,14 @@ export const setupSockets = (io: Server) => {
         return;
       }
 
-      const rowValidation = InputValidator.validateRowIndex(data?.rowIndex);
+      const roomObj = roomManager.getRoom(roomValidation.roomId);
+      const rowValidation = InputValidator.validateRowIndex(data?.rowIndex, roomObj?.maxGuesses || 6);
       if (!rowValidation.isValid) {
         if (typeof callback === 'function') callback({ success: false, error: rowValidation.error });
         return;
       }
 
       // Oda diline göre kelime format doğrulaması
-      const roomObj = roomManager.getRoom(roomValidation.roomId);
       const language = roomObj ? roomObj.language : 'TR';
       const wordValidation = InputValidator.validateGuessWord(data?.guessWord, language);
       if (!wordValidation.isValid) {

@@ -65,13 +65,14 @@ export class InputValidator {
   /**
    * Satır indeksi doğrulaması
    */
-  public static validateRowIndex(input: unknown): { isValid: boolean; index: number; error?: string } {
+  public static validateRowIndex(input: unknown, maxGuesses = 6): { isValid: boolean; index: number; error?: string } {
     if (typeof input !== 'number' || !Number.isInteger(input)) {
       return { isValid: false, index: -1, error: 'Geçersiz satır numarası.' };
     }
 
-    if (input < 0 || input > 7) {
-      return { isValid: false, index: -1, error: 'Satır numarası 0 ile 7 arasında olmalıdır.' };
+    const safeMaxGuesses = Math.min(8, Math.max(4, Math.trunc(maxGuesses)));
+    if (input < 0 || input >= safeMaxGuesses) {
+      return { isValid: false, index: -1, error: `Satır numarası 0 ile ${safeMaxGuesses - 1} arasında olmalıdır.` };
     }
 
     return { isValid: true, index: input };

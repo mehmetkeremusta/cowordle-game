@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
-        name: 'Cowordle',
-        short_name: 'Cowordle',
-        description: 'Multiplayer Wordle Clone',
+        name: 'CoWordle Legacy — Arkadaş Modları',
+        short_name: 'CoWordle Legacy',
+        description: 'Classic CoWordle friend modes: Word Rush, Survival, Relay, Secret Word and Duel.',
         theme_color: '#0F172A',
         background_color: '#0F172A',
         display: 'standalone',

@@ -1,6 +1,11 @@
 import { io, Socket } from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || `http://${window.location.hostname}:3001`;
+const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL?.trim();
+const SOCKET_URL = configuredSocketUrl || `http://${window.location.hostname}:3001`;
+
+if (import.meta.env.PROD && !configuredSocketUrl) {
+  console.error('[Legacy] VITE_SOCKET_URL is required for production multiplayer.');
+}
 
 export const socket: Socket = io(SOCKET_URL, {
   autoConnect: true,

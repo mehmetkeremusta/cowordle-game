@@ -37,7 +37,7 @@ export interface Player {
   hardcoreCounts?: { correct: number, present: number, absent: number }[];
   
   // Secret Word Mode
-  secretWord?: string;
+  hasSubmittedSecretWord?: boolean;
   selectedRound?: number;
 }
 

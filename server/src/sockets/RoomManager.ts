@@ -1263,7 +1263,7 @@ export class RoomManager {
         team: val.team,
         currentWordIndex: val.currentWordIndex,
         hardcoreCounts: val.hardcoreCounts,
-        secretWord: val.secretWord,
+        hasSubmittedSecretWord: Boolean(val.secretWord),
         selectedRound: val.selectedRound
       };
     }

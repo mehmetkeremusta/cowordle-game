@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **Faz 1 - Faz 6 Tamamlandı & GitHub'a Push Edildi!** — **Faz 7 (Son Entegrasyon & Canlı Testler)** aşamasına hazır.
+* **Mevcut Durum:** 🟡 **Legacy çok-modlu sürüm ana Classic production'dan ayrıldı, güvenlik/derleme testlerinden geçti ve ayrı Vercel + Render dağıtımına hazırlanıyor.** `legacy-modes` branch'i yalnızca arkadaşlarla özel kullanım içindir; oda durumu tarihsel bellek içi motorda tutulduğu için backend uyku/restart sırasında aktif odalar kaybolabilir.
 
 ---
 
@@ -27,6 +27,7 @@
 | **2026-08-06** | **Arayüz Sınırları** | Yalnızca Oyun Tahtası (Chat/Sohbet Yok) | Dikkat dağıtıcı unsurları kaldırarak oyuncuyu tamamen bulmaca ve süre heyecanına odaklamak. |
 | **2026-08-06** | **Dil Desteği** | Varsayılan İngilizce (EN), İsteğe Bağlı Türkçe (TR) | Global erişilebilirlik sağlarken yerel kullanıcıların da Türkçe 5 harfli kelimelerle rahatça oynayabilmesi. |
 | **2026-08-06** | **Port & Monorepo** | Server: `3001`, Client: `5173` (NPM Workspaces) | Bağımsız, temiz, TypeScript ve Socket.io tam uyumlu monorepo mimarisi. |
+| **2026-08-22** | **Legacy İzolasyonu** | Son tam çok-modlu sürüm ayrı `legacy-modes` branch'inde, ayrı frontend ve backend ile çalışır; ana Classic production ile oda, trafik veya deployment paylaşmaz. | Word Rush, Survival, Relay, Secret Word, Duel ve Hardcore modlarını arkadaşlarla korurken ana ürünün sade, dayanıklı ve ölçeklenebilir mimarisini bozmamak. |
 
 ---
 
@@ -133,6 +134,13 @@
   - 390–600px mobil yatay kesilme; tüm arayüzü kilitleyen bağlantı overlay'i; reconnect recovery eksikliği; 1×1 PWA ikonları; eksik robots/sitemap/canonical/social meta; erişilebilirlik ve WebSocket yetkilendirme açıkları en yüksek öncelikli bulgular olarak kaydedildi.
   - Ürünün küresel lansman hazırlığı uzman puanlamasında 39/100 olarak değerlendirildi; özellik eklemek yerine çekirdek mobil akış, quick match, güvenilirlik, özgün marka/domain, ölçüm ve ölçek altyapısına odaklanan 0–90 günlük yol haritası hazırlandı.
   - Ayrıntılı rapor: [`COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md`](COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md).
+
+* **2026-08-22** — **[CoWordle Legacy Ayrıştırma ve Güvenlik Turu]**:
+  - Son tam çok-modlu commit `7446889` izole bir worktree ve `legacy-modes` branch'ine çıkarıldı. Classic/Team, Word Rush, Survival, Relay Race, Secret Word, Duel ve Hardcore korunurken ana production koduna dokunulmadı.
+  - Frontend `CoWordle Legacy` olarak markalandı; ayrı Vercel frontend + ayrı Render Free Socket.IO backend sözleşmesi, kesin-origin CORS ve örnek environment dosyaları eklendi. `render.yaml`, GitHub Actions Legacy CI ve deployment devri için `LEGACY.md` oluşturuldu.
+  - Vite 8.2.2 ve güncel build araçlarına geçildi; `npm audit` 0 bilinen açık döndürüyor. Dinamik tahmin hakkı satır doğrulaması düzeltildi ve RateLimiter temizleme sayacı test süreçlerini açık tutmayacak hale getirildi.
+  - Secret Word modunda tüm oyuncuların gelecek gizli kelimelerini oda yayınında görebilmesine yol açan sızıntı kapatıldı. Sunucu artık yalnızca seçim yapıldı bilgisini yayınlıyor; oyuncunun kendi kelimesi yalnızca kendi tarayıcı oturumunda tutuluyor.
+  - Doğrulama: TypeScript lint ve production build başarılı; validator testleri, güvenlik/rate-limit 24/24 ve sekiz oyunculu simülasyon 56/56 geçti. Yeni Legacy entegrasyon testi bütün modlarda oda kurma, ikinci oyuncu katılımı ve doğru başlangıç durumunu; ayrıca Secret Word gizliliğini doğruladı.
 
 ---
 

@@ -30,12 +30,16 @@ export const SecretWordSelectionPhase: React.FC<SecretWordSelectionPhaseProps> =
       if (response && response.error) {
         setError(response.error);
       } else {
+        sessionStorage.setItem(
+          `cowordle_legacy_secret_${room.id}`,
+          word.toLocaleUpperCase(room.language === 'TR' ? 'tr-TR' : 'en-US')
+        );
         setWord('');
       }
     });
   };
 
-  const hasSubmitted = !!player.secretWord;
+  const hasSubmitted = Boolean(player.hasSubmittedSecretWord);
 
   return (
     <div className="game-container">

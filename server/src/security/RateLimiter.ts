@@ -18,7 +18,8 @@ export class RateLimiter {
 
   private constructor() {
     // Periyodik temizlik (her 60 saniyede bir eski kayıtları sil)
-    setInterval(() => this.cleanup(), 60000);
+    const cleanupTimer = setInterval(() => this.cleanup(), 60000);
+    cleanupTimer.unref();
   }
 
   public static getInstance(): RateLimiter {

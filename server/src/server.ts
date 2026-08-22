@@ -8,11 +8,17 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const configuredOrigins = new Set(
+  (process.env.CLIENT_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+);
 
 // Middleware
 const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    // Allow requests with no origin (like mobile apps or curl requests)
+    // Allow health checks, CLI clients and native apps without an Origin header.
     if (!origin) return callback(null, true);
     
     // Allow localhost and local network IPs for development
@@ -22,7 +28,11 @@ const corsOptions = {
       return callback(null, true);
     }
     
-    callback(null, true); // Actually just allow everything for testing purposes
+    if (configuredOrigins.has(origin)) {
+      return callback(null, true);
+    }
+
+    callback(new Error('Origin is not allowed by CORS'));
   },
   methods: ['GET', 'POST'],
   credentials: true
@@ -36,7 +46,8 @@ app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    service: 'pisa-wordle-server',
+    service: 'cowordle-legacy-server',
+    mode: 'legacy',
     uptime: process.uptime()
   });
 });
