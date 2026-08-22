@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟡 **Legacy çok-modlu sürüm ana Classic production'dan ayrıldı, güvenlik/derleme testlerinden geçti ve ayrı Vercel + Render dağıtımına hazırlanıyor.** `legacy-modes` branch'i yalnızca arkadaşlarla özel kullanım içindir; oda durumu tarihsel bellek içi motorda tutulduğu için backend uyku/restart sırasında aktif odalar kaybolabilir.
+* **Mevcut Durum:** 🟢 **Legacy çok-modlu sürüm ana Classic production'dan ayrıldı ve canlıya alındı.** Frontend: [cowordle-legacy.vercel.app](https://cowordle-legacy.vercel.app), backend: [cowordle-legacy.onrender.com](https://cowordle-legacy.onrender.com). Her iki servis `legacy-modes` branch'ini izler. Bu sürüm yalnızca arkadaşlarla özel kullanım içindir; oda durumu tarihsel bellek içi motorda tutulduğu için ücretsiz backend uyku/restart sırasında aktif odalar kaybolabilir.
 
 ---
 
@@ -141,6 +141,8 @@
   - Vite 8.2.2 ve güncel build araçlarına geçildi; `npm audit` 0 bilinen açık döndürüyor. Dinamik tahmin hakkı satır doğrulaması düzeltildi ve RateLimiter temizleme sayacı test süreçlerini açık tutmayacak hale getirildi.
   - Secret Word modunda tüm oyuncuların gelecek gizli kelimelerini oda yayınında görebilmesine yol açan sızıntı kapatıldı. Sunucu artık yalnızca seçim yapıldı bilgisini yayınlıyor; oyuncunun kendi kelimesi yalnızca kendi tarayıcı oturumunda tutuluyor.
   - Doğrulama: TypeScript lint ve production build başarılı; validator testleri, güvenlik/rate-limit 24/24 ve sekiz oyunculu simülasyon 56/56 geçti. Yeni Legacy entegrasyon testi bütün modlarda oda kurma, ikinci oyuncu katılımı ve doğru başlangıç durumunu; ayrıca Secret Word gizliliğini doğruladı.
+  - Ayrı ücretsiz Render servisi (`srv-da4t2jrncjis73f1upcg`) ve ayrı Vercel projesi (`prj_IgPF0gRUwMNq6gz8aLpi9Me6AkqJ`) oluşturuldu. Vercel root `client`, Render root `server`, iki tarafta da production branch `legacy-modes` olarak ayarlandı.
+  - Canlı doğrulama: Vercel sayfası HTTP 200; gerçek Chrome'da backend bağlantısı, oda ayarları ve bütün eski mod seçenekleri hatasız; gerçek Origin/CORS üzerinden iki Socket.IO istemcisiyle Duel odası create/join/start başarılı. Canlı adres: [https://cowordle-legacy.vercel.app](https://cowordle-legacy.vercel.app).
 
 ---
 
