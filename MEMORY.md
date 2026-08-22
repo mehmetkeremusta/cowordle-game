@@ -145,6 +145,7 @@
   - Canlı doğrulama: Vercel sayfası HTTP 200; gerçek Chrome'da backend bağlantısı, oda ayarları ve bütün eski mod seçenekleri hatasız; gerçek Origin/CORS üzerinden iki Socket.IO istemcisiyle Duel odası create/join/start başarılı. Canlı adres: [https://cowordle-legacy.vercel.app](https://cowordle-legacy.vercel.app).
   - Render Free soğuk başlangıcında eski arayüzün tüm sayfayı “internet yok” perdesiyle kilitlemesi düzeltildi. Socket.IO bağlantı zaman aşımı 70 saniyeye çıkarıldı, polling ile güvenilir uyandırma + WebSocket yükseltmesi ve `/health` warm-up eklendi. Tam ekran perde yerine süreyi gösteren, yeniden deneme düğmeli ve arayüzü engellemeyen bağlantı kartı kullanılıyor; PWA eski cache'leri otomatik temizleyip yeni sürümü devralıyor.
   - Bazı kullanıcı ağlarında `onrender.com` bağlantısının tarayıcıdan engellenmesi üzerine Vercel external rewrite reverse proxy eklendi. Production istemcisi artık health ve Socket.IO polling trafiğini yalnızca `cowordle-legacy.vercel.app` same-origin yollarından gönderiyor; Render adresi tarayıcı tarafından doğrudan çözülmüyor. Proxy health, Socket.IO handshake ve gerçek iki-oyunculu akış canlıda doğrulandı.
+  - Production Socket.IO adresi koşulsuz olarak Vercel same-origin'e sabitlendi; eski `VITE_SOCKET_URL` değeri yalnızca yerel geliştirmede kullanılabiliyor. Üretim bundle'ında doğrudan Render URL'si bulunmadığı ayrıca doğrulandı.
 
 ---
 

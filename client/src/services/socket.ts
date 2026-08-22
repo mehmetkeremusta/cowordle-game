@@ -1,17 +1,13 @@
 import { io, Socket } from 'socket.io-client';
 
-const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL?.trim();
-const directSocketUrl = configuredSocketUrl || `http://${window.location.hostname}:3001`;
-const useSameOriginProxy = import.meta.env.PROD && window.location.protocol === 'https:';
+const useSameOriginProxy = import.meta.env.PROD;
 
 // Production browsers talk only to the public Vercel origin. Vercel proxies
 // Socket.IO polling to Render, avoiding client-side DNS, CORS and network blocks
 // against onrender.com. Local development still connects directly to port 3001.
-export const SOCKET_URL = useSameOriginProxy ? window.location.origin : directSocketUrl;
-
-if (import.meta.env.PROD && !configuredSocketUrl) {
-  console.error('[Legacy] VITE_SOCKET_URL is required for production multiplayer.');
-}
+export const SOCKET_URL = import.meta.env.PROD
+  ? window.location.origin
+  : (import.meta.env.VITE_SOCKET_URL?.trim() || `http://${window.location.hostname}:3001`);
 
 export const socket: Socket = io(SOCKET_URL, {
   path: '/socket.io',
