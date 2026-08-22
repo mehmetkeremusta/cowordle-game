@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { socket, measureLatency } from './services/socket';
+import { socket, measureLatency, wakeSocketServer } from './services/socket';
 import { Wifi, WifiOff, Zap } from 'lucide-react';
 import { Lobby } from './components/Lobby';
 import { RoomLobby } from './components/RoomLobby';
@@ -19,6 +19,7 @@ export const App: React.FC = () => {
   const [isConnected, setIsConnected] = useState<boolean>(socket.connected);
   const [latency, setLatency] = useState<number | null>(null);
   const [isMuted, setIsMuted] = useState(getMuted());
+  const [connectionWaitSeconds, setConnectionWaitSeconds] = useState(0);
 
   const [viewMode, setViewMode] = useState<ViewMode>('LOBBY');
   const [currentRoom, setCurrentRoom] = useState<any>(null);
@@ -107,6 +108,39 @@ export const App: React.FC = () => {
       clearInterval(interval);
     };
   }, []);
+
+  useEffect(() => {
+    if (isConnected) {
+      setConnectionWaitSeconds(0);
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setConnectionWaitSeconds((seconds) => seconds + 1);
+    }, 1000);
+
+    // Waking the health endpoint makes cold starts explicit and gives the
+    // Socket.IO reconnect loop a ready server to attach to afterwards.
+    void wakeSocketServer().then((isHealthy) => {
+      if (isHealthy && !socket.connected) {
+        socket.connect();
+      }
+    });
+
+    return () => window.clearInterval(timer);
+  }, [isConnected]);
+
+  const retryConnection = () => {
+    setConnectionWaitSeconds(0);
+    if (!socket.connected) {
+      socket.connect();
+    }
+    void wakeSocketServer().then((isHealthy) => {
+      if (isHealthy && !socket.connected) {
+        socket.connect();
+      }
+    });
+  };
 
   const handlePing = async () => {
     const ms = await measureLatency();
@@ -270,15 +304,44 @@ export const App: React.FC = () => {
       </main>
 
       {!isConnected && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          zIndex: 9999, color: 'var(--text-primary)'
-        }}>
-          <WifiOff size={48} color="var(--color-absent)" style={{ marginBottom: '16px', animation: 'pop 1s infinite alternate' }} />
-          <h2 style={{ marginBottom: '8px' }}>Bağlantı Bekleniyor...</h2>
-          <p style={{ color: 'var(--text-secondary)' }}>Lütfen internet bağlantınızı kontrol edin.</p>
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed', left: '16px', right: '16px', bottom: '16px',
+            maxWidth: '620px', margin: '0 auto', padding: '16px 18px',
+            backgroundColor: 'rgba(24,24,27,0.96)',
+            border: '1px solid var(--border-card)', borderRadius: '12px',
+            boxShadow: '0 16px 48px rgba(0,0,0,0.45)',
+            display: 'flex', alignItems: 'center', gap: '14px',
+            zIndex: 9999, color: 'var(--text-primary)'
+          }}
+        >
+          <WifiOff
+            size={28}
+            color="var(--color-accent)"
+            style={{ flexShrink: 0, animation: 'pop 1s infinite alternate' }}
+          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <strong style={{ display: 'block', marginBottom: '4px' }}>
+              {uiLanguage === 'TR'
+                ? (connectionWaitSeconds < 8 ? 'Oyun sunucusuna bağlanılıyor…' : 'Ücretsiz oyun sunucusu uyandırılıyor…')
+                : (connectionWaitSeconds < 8 ? 'Connecting to the game server…' : 'Waking the free game server…')}
+            </strong>
+            <span style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+              {uiLanguage === 'TR'
+                ? `İlk bağlantı 30–60 saniye sürebilir. Sayfayı kapatma. (${connectionWaitSeconds} sn)`
+                : `The first connection can take 30–60 seconds. Keep this page open. (${connectionWaitSeconds}s)`}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={retryConnection}
+            style={{ flexShrink: 0, padding: '8px 12px' }}
+          >
+            {uiLanguage === 'TR' ? 'Yeniden Dene' : 'Retry'}
+          </button>
         </div>
       )}
     </div>
