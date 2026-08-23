@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Avatar from 'boring-avatars';
 import confetti from 'canvas-confetti';
 import { Clock } from 'lucide-react';
@@ -10,7 +10,6 @@ import { Language, translations } from '../utils/translations';
 interface RoundResultsProps {
   players: Player[];
   solution: string;
-  onPlayerAwarded: (playerId: string) => void;
   nextRoundTime?: number | null;
   currentPlayerId: string;
 }
@@ -18,55 +17,53 @@ interface RoundResultsProps {
 const RoundResults: React.FC<RoundResultsProps> = ({
   players,
   solution,
-  onPlayerAwarded,
   nextRoundTime,
   currentPlayerId,
 }) => {
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations.TR;
-  const [awardedIndex, setAwardedIndex] = useState(-1);
-  const [popIndex, setPopIndex] = useState(-1);
+  const [poppingPlayerId, setPoppingPlayerId] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(0);
-  const animationStarted = useRef(false);
   const sortedPlayers = useMemo(() => [...players].sort((first, second) => {
     if (first.hasSolved !== second.hasSolved) return first.hasSolved ? -1 : 1;
     return second.roundScore - first.roundScore;
   }), [players]);
+  const resultKey = sortedPlayers
+    .map(resultPlayer => `${resultPlayer.id}:${resultPlayer.roundScore}:${resultPlayer.attemptsCount}:${resultPlayer.hasSolved}`)
+    .join('|');
 
   useEffect(() => {
-    if (animationStarted.current) return;
-    animationStarted.current = true;
-    let timeout: ReturnType<typeof setTimeout>;
-    const animateNext = (index: number) => {
-      if (index >= sortedPlayers.length) return;
-      const awardedPlayer = sortedPlayers[index];
-      setAwardedIndex(index);
-      setPopIndex(index);
-      if (awardedPlayer.roundScore > 0) {
-        playDingSound();
-        if (awardedPlayer.id === currentPlayerId) {
-          confetti({
-            particleCount: 30,
-            spread: 70,
-            origin: { y: 0.7 },
-            colors: [awardedPlayer.color || '#4ADE80', '#ffffff', '#FBBF24'],
-          });
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    sortedPlayers.forEach((awardedPlayer, index) => {
+      timers.push(setTimeout(() => {
+        setPoppingPlayerId(awardedPlayer.id);
+        if (awardedPlayer.roundScore > 0) {
+          playDingSound();
+          if (awardedPlayer.id === currentPlayerId) {
+            confetti({
+              particleCount: 30,
+              spread: 70,
+              origin: { y: 0.7 },
+              colors: [awardedPlayer.color || '#4ADE80', '#ffffff', '#FBBF24'],
+            });
+          }
         }
-      }
-      onPlayerAwarded(awardedPlayer.id);
-      setTimeout(() => setPopIndex(-1), 300);
-      timeout = setTimeout(() => animateNext(index + 1), 1000);
-    };
+        timers.push(setTimeout(() => {
+          setPoppingPlayerId(current => current === awardedPlayer.id ? null : current);
+        }, 300));
+      }, 150 + (index * 450)));
+    });
 
-    timeout = setTimeout(() => animateNext(0), 1000);
-    return () => clearTimeout(timeout);
-  }, [currentPlayerId, onPlayerAwarded, sortedPlayers]);
+    return () => timers.forEach(clearTimeout);
+  }, [currentPlayerId, resultKey]);
 
   useEffect(() => {
     if (!nextRoundTime) return;
-    const interval = setInterval(() => {
+    const updateCountdown = () => {
       setTimeLeft(Math.max(0, Math.ceil((nextRoundTime - Date.now()) / 1000)));
-    }, 250);
+    };
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 250);
     return () => clearInterval(interval);
   }, [nextRoundTime]);
 
@@ -80,9 +77,8 @@ const RoundResults: React.FC<RoundResultsProps> = ({
       </div>
 
       <div className="glass-card" style={{ padding: '24px', width: '100%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        {sortedPlayers.map((roundPlayer, index) => {
-          const isAwarded = index <= awardedIndex;
-          const isPopping = index === popIndex;
+        {sortedPlayers.map((roundPlayer) => {
+          const isPopping = roundPlayer.id === poppingPlayerId;
           return (
             <div
               key={roundPlayer.id}
@@ -95,7 +91,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({
                 border: `1px solid ${isPopping && roundPlayer.roundScore > 0 ? 'var(--color-correct)' : roundPlayer.hasSolved ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.1)'}`,
                 boxShadow: isPopping && roundPlayer.roundScore > 0 ? '0 0 20px rgba(34, 197, 94, 0.4)' : 'none',
                 borderRadius: '4px',
-                opacity: isAwarded ? 1 : 0,
+                opacity: 1,
                 transform: isPopping ? 'scale(1.05)' : 'scale(1)',
                 transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
               }}

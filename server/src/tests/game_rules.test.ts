@@ -39,6 +39,20 @@ async function run(): Promise<void> {
   assert(ended?.players.get('unsolved')?.roundScore === 0, 'Unsolved player receives zero points');
   assert(manager.serializeRoom(ended!).targetWord === target, 'Target is revealed only after the round ends');
 
+  const solo = await manager.createRoom('Solo Host', 'solo-host', false, 'TR');
+  const soloStarted = await manager.startRound(solo.room.id, 'solo-host');
+  if (!soloStarted.room) throw new Error('FAIL: Solo round could not be started');
+  const soloGuess = await manager.processGuess(solo.room.id, 'solo-host', soloStarted.room.targetWord, 0);
+  const soloEnded = await manager.getRoom(solo.room.id);
+  const serializedSolo = soloEnded ? manager.serializeRoom(soloEnded) : null;
+  assert(soloGuess.success && soloEnded?.status === 'ROUND_END', 'A solved single-player private round ends normally');
+  assert(
+    soloEnded?.players.get('solo-host')?.roundScore === 100
+      && soloEnded.players.get('solo-host')?.score === 100,
+    'A solo winner receives 100 round points and 100 total points',
+  );
+  assert(serializedSolo?.players['solo-host']?.score === 100, 'Serialized round results preserve the awarded score for the client');
+
   const custom = await manager.createRoom('Custom Host', 'custom-host', false, 'TR', false, {
     roundDuration: 120,
     maxGuesses: 8,

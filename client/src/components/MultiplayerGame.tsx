@@ -31,7 +31,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [invalidRow, setInvalidRow] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [revealedWord, setRevealedWord] = useState<string>('');
-  const [awardedPlayers, setAwardedPlayers] = useState<Set<string>>(new Set());
   const [nextRoundTime, setNextRoundTime] = useState<number | null>(null);
   const [reactions, setReactions] = useState<{ [playerId: string]: { emoji: string; id: string } }>({});
   const [showScores, setShowScores] = useState(false);
@@ -87,7 +86,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       setActiveTileIndex(0);
       setInvalidRow(null);
       setRevealedWord('');
-      setAwardedPlayers(new Set());
       setNextRoundTime(null);
       setReactions({});
 
@@ -325,7 +323,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
         <Leaderboard 
           players={Object.values(room.players || {})} 
           roomStatus={room.status} 
-          awardedPlayers={awardedPlayers}
           language={effectiveLang}
         />
       </div>
@@ -435,7 +432,6 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             <RoundResults 
               players={Object.values(room.players)}
               solution={revealedWord || room.targetWord || 'KALEM'}
-              onPlayerAwarded={(playerId) => setAwardedPlayers(prev => new Set(prev).add(playerId))}
               nextRoundTime={nextRoundTime}
               currentPlayerId={player.id}
             />

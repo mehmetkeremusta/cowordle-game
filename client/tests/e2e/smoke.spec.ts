@@ -39,6 +39,68 @@ test.describe('CoWordle Smoke Tests', () => {
     await expect(page.getByText(/8\s*(?:tahmin|guesses)/i)).toBeVisible();
   });
 
+  test('Round results stay visible and show the authoritative awarded score', async ({ page }) => {
+    const nickname = `Winner${Date.now().toString().slice(-5)}`;
+    await page.goto('/');
+    await page.getByRole('button', { name: /Gizli Oda Kur|Private Room/i }).click();
+    await page.getByLabel('Nickname').fill(nickname);
+    await page.getByRole('button', { name: /Devam Et|Continue/i }).click();
+    await page.getByRole('button', { name: /Odayı oluştur|Create room/i }).click();
+    await page.getByRole('button', { name: /Oyunu Başlat|Start Game/i }).click();
+
+    await page.evaluate(async ({ winnerNickname }) => {
+      const socketModule = await new Function('return import("/src/services/socket.ts")')() as {
+        socket: {
+          id?: string;
+          listeners: (event: string) => Array<(payload: unknown) => void>;
+        };
+      };
+      const playerId = socketModule.socket.id;
+      if (!playerId) throw new Error('Socket id is missing');
+      const player = {
+        id: playerId,
+        nickname: winnerNickname,
+        score: 100,
+        roundScore: 100,
+        attemptsCount: 1,
+        hasSolved: true,
+        finishTimestamp: Date.now(),
+        isHost: true,
+        color: '#F43F5E',
+        matrix: Array.from({ length: 6 }, () => Array(5).fill('empty')),
+        guessedWords: ['YAKIT'],
+        isSpectator: false,
+        isDisconnected: false,
+      };
+      const endedRoom = {
+        id: 'WDL-RESULT',
+        isPublic: false,
+        language: 'TR',
+        gameMode: 'CLASSIC',
+        status: 'ROUND_END',
+        currentRound: 2,
+        targetWord: 'YAKIT',
+        targetWords: ['YAKIT'],
+        roundDuration: 90,
+        roundStartTime: Date.now() - 10_000,
+        timeRemaining: 0,
+        maxGuesses: 6,
+        totalRounds: 5,
+        players: { [playerId]: player },
+        availableColors: [],
+        lastActivity: Date.now(),
+      };
+      const resultEvent = { targetWord: 'YAKIT', room: endedRoom, nextRoundStartTime: Date.now() + 10_000 };
+      socketModule.socket.listeners('round_ended').forEach(listener => listener(resultEvent));
+      socketModule.socket.listeners('room_updated').forEach(listener => listener(endedRoom));
+    }, { winnerNickname: nickname });
+
+    await expect(page.getByRole('heading', { name: /Tur Sonuçları|Round Results/i })).toBeVisible();
+    await expect(page.getByText(nickname, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('+100', { exact: true })).toBeVisible();
+    await expect(page.getByText(/100\s*(?:Puan|Points)/i)).toBeVisible();
+  });
+
   test('Invite deep link takes a new player directly to the room', async ({ browser }) => {
     const hostContext = await browser.newContext();
     const hostPage = await hostContext.newPage();

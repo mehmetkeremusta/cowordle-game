@@ -7,20 +7,16 @@ import { Language, translations } from '../utils/translations';
 interface LeaderboardProps {
   players: Player[];
   roomStatus?: string;
-  awardedPlayers?: Set<string>;
   language?: Language;
 }
 
 const Leaderboard: React.FC<LeaderboardProps> = ({
   players,
   roomStatus,
-  awardedPlayers = new Set(),
   language = 'TR',
 }) => {
   const t = translations[language] || translations.TR;
-  const displayScore = (player: Player) => roomStatus === 'ROUND_END' && !awardedPlayers.has(player.id)
-    ? player.score - (player.roundScore || 0)
-    : player.score;
+  const displayScore = (player: Player) => player.score;
   const sortedPlayers = [...players].sort((first, second) => displayScore(second) - displayScore(first));
 
   return (
@@ -32,7 +28,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {sortedPlayers.map((player, index) => {
           const score = displayScore(player);
-          const isJustAwarded = roomStatus === 'ROUND_END' && awardedPlayers.has(player.id);
+          const isJustAwarded = roomStatus === 'ROUND_END' && player.roundScore > 0;
           return (
             <div
               key={player.id}
