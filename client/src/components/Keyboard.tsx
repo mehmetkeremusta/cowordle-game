@@ -60,7 +60,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
       bgColor = 'var(--color-correct)';
     } else if (color === 'present') {
       bgColor = 'var(--color-present)';
-      textColor = '#000000'; // Dark text for better contrast on yellow
+      textColor = '#FFFFFF';
     } else if (color === 'absent') {
       bgColor = 'var(--color-absent)';
     }
