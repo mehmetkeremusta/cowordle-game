@@ -598,3 +598,184 @@ html, body {
     gap: 12px !important;
   }
 }
+
+.badge-warning {
+  background: color-mix(in srgb, var(--color-present) 18%, transparent);
+  color: var(--color-present);
+  border: 1px solid color-mix(in srgb, var(--color-present) 45%, transparent);
+}
+
+.room-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.room-preset-card {
+  min-width: 0;
+  padding: 12px 8px;
+  border: 1px solid var(--border-card);
+  border-radius: 10px;
+  background: var(--bg-tile-empty);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.room-preset-card:hover,
+.room-preset-card.active {
+  border-color: var(--color-correct);
+  background: color-mix(in srgb, var(--color-correct) 12%, var(--bg-tile-empty));
+  transform: translateY(-1px);
+}
+
+.room-preset-card strong,
+.room-preset-card span {
+  display: block;
+}
+
+.room-preset-card span {
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.advanced-room-settings {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  margin-bottom: 22px;
+  border: 1px solid var(--border-card);
+  border-radius: 12px;
+  background: var(--bg-tile-empty);
+}
+
+.advanced-room-settings fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.advanced-room-settings legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.segmented-settings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--border-card);
+  border-radius: 9px;
+  background: var(--bg-main);
+}
+
+.segmented-settings.five-options {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.segmented-settings button {
+  padding: 9px 3px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.segmented-settings button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.hard-mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--border-card);
+  border-radius: 10px;
+  background: var(--bg-main);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.hard-mode-toggle.active {
+  border-color: var(--color-present);
+  background: color-mix(in srgb, var(--color-present) 12%, var(--bg-main));
+}
+
+.hard-mode-toggle span,
+.hard-mode-toggle strong,
+.hard-mode-toggle small {
+  display: block;
+}
+
+.hard-mode-toggle small {
+  margin-top: 3px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.mode-center-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mode-center-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 150px;
+  padding: 18px;
+  border: 1px solid var(--border-card);
+  border-radius: 12px;
+  background: var(--bg-tile-empty);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.mode-center-card:hover {
+  border-color: var(--mode-accent, var(--color-primary));
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+}
+
+.mode-center-card p {
+  margin: 7px 0 12px;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.mode-center-card .mode-action {
+  margin-top: auto;
+  color: var(--mode-accent, var(--color-primary));
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .room-preset-grid,
+  .mode-center-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mode-center-card {
+    min-height: 0;
+  }
+}

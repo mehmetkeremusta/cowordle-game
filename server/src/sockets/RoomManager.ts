@@ -9,6 +9,9 @@ const MAX_PLAYERS = 8;
 const MAX_GUESSES = 6;
 const ROUND_DURATION_SECONDS = 90;
 const TOTAL_ROUNDS = 5;
+const ALLOWED_ROUND_DURATIONS = new Set([60, 90, 120, 150]);
+const MIN_GUESSES = 4;
+const MAX_CUSTOM_GUESSES = 8;
 const NEXT_ROUND_DELAY_MS = 10_000;
 const DEFAULT_DISCONNECT_GRACE_MS = 120_000;
 const DISCONNECTED_SWEEP_INTERVAL_MS = 60_000;
@@ -44,8 +47,14 @@ export interface SerializedRoom extends Omit<Room, 'players' | 'targetWord' | 't
   targetWords?: string[];
 }
 
-function createEmptyMatrix(): TileColor[][] {
-  return Array.from({ length: MAX_GUESSES }, () => Array<TileColor>(5).fill('empty'));
+export interface PrivateRoomOptions {
+  roundDuration?: number;
+  maxGuesses?: number;
+  isHardMode?: boolean;
+}
+
+function createEmptyMatrix(maxGuesses = MAX_GUESSES): TileColor[][] {
+  return Array.from({ length: maxGuesses }, () => Array<TileColor>(5).fill('empty'));
 }
 
 function normalizeNickname(nickname: string): string {
@@ -102,23 +111,38 @@ export class RoomManager {
     isPublic: boolean,
     language: 'EN' | 'TR',
     isDaily = false,
+    options: PrivateRoomOptions = {},
   ): Promise<{ room: Room; player: Player }> {
     const roomId = await this.createUniqueRoomId();
-    const player = this.createPlayer(socketId, nickname, true, PLAYER_COLORS[0]);
+    const canCustomize = !isPublic && !isDaily;
+    const requestedDuration = Number(options.roundDuration);
+    const requestedGuesses = Number(options.maxGuesses);
+    const roundDuration = canCustomize && ALLOWED_ROUND_DURATIONS.has(requestedDuration)
+      ? requestedDuration
+      : ROUND_DURATION_SECONDS;
+    const maxGuesses = canCustomize
+      && Number.isInteger(requestedGuesses)
+      && requestedGuesses >= MIN_GUESSES
+      && requestedGuesses <= MAX_CUSTOM_GUESSES
+      ? requestedGuesses
+      : MAX_GUESSES;
+    const isHardMode = canCustomize && Boolean(options.isHardMode);
+    const player = this.createPlayer(socketId, nickname, true, PLAYER_COLORS[0], maxGuesses);
     const room: Room = {
       id: roomId,
       isPublic: isDaily ? false : isPublic,
       language,
       gameMode: 'CLASSIC',
+      isHardMode,
       isDaily,
       status: 'LOBBY',
       currentRound: 0,
       targetWord: '',
       targetWords: [],
-      roundDuration: isDaily ? 86_400 : ROUND_DURATION_SECONDS,
+      roundDuration: isDaily ? 86_400 : roundDuration,
       roundStartTime: 0,
-      timeRemaining: isDaily ? 86_400 : ROUND_DURATION_SECONDS,
-      maxGuesses: MAX_GUESSES,
+      timeRemaining: isDaily ? 86_400 : roundDuration,
+      maxGuesses,
       totalRounds: isDaily ? 1 : TOTAL_ROUNDS,
       players: new Map([[socketId, player]]),
       availableColors: PLAYER_COLORS.slice(1),
@@ -168,7 +192,7 @@ export class RoomManager {
       }
 
       const color = room.availableColors.shift() ?? PLAYER_COLORS[room.players.size % PLAYER_COLORS.length];
-      const player = this.createPlayer(socketId, nickname, false, color);
+      const player = this.createPlayer(socketId, nickname, false, color, room.maxGuesses);
       player.isSpectator = room.status !== 'LOBBY';
       room.players.set(socketId, player);
       room.lastActivity = Date.now();
@@ -211,7 +235,9 @@ export class RoomManager {
       status: room.status,
       playersCount: room.players.size,
       maxPlayers: MAX_PLAYERS,
-      roundDuration: ROUND_DURATION_SECONDS,
+      roundDuration: room.roundDuration,
+      maxGuesses: room.maxGuesses,
+      isHardMode: room.isHardMode,
       currentRound: room.currentRound,
     }));
   }
@@ -309,7 +335,7 @@ export class RoomManager {
         player.attemptsCount = 0;
         player.hasSolved = false;
         player.finishTimestamp = null;
-        player.matrix = createEmptyMatrix();
+        player.matrix = createEmptyMatrix(room.maxGuesses);
         player.guessedWords = [];
         player.isSpectator = false;
       });
@@ -331,10 +357,13 @@ export class RoomManager {
       const player = room.players.get(socketId);
       if (!player || player.isSpectator || player.isDisconnected) return { success: false, error: 'Bu turda tahmin yapamazsınız.' };
       if (player.hasSolved) return { success: false, error: 'Kelimeyi zaten buldunuz.' };
-      if (player.attemptsCount >= MAX_GUESSES) return { success: false, error: 'Tahmin hakkınız kalmadı.' };
-      if (rowIndex !== player.attemptsCount || rowIndex < 0 || rowIndex >= MAX_GUESSES) {
+      if (player.attemptsCount >= room.maxGuesses) return { success: false, error: 'Tahmin hakkınız kalmadı.' };
+      if (rowIndex !== player.attemptsCount || rowIndex < 0 || rowIndex >= room.maxGuesses) {
         return { success: false, error: 'Geçersiz tahmin sırası.' };
       }
+
+      const hardModeError = room.isHardMode ? this.validateHardModeGuess(room, player, guessWord) : null;
+      if (hardModeError) return { success: false, error: hardModeError };
 
       const validation = this.validator.evaluateGuess(room.targetWord, guessWord, room.language);
       if (!validation.isValidWord) return { success: false, error: validation.errorMessage ?? 'Geçersiz kelime.' };
@@ -415,7 +444,7 @@ export class RoomManager {
     };
   }
 
-  private createPlayer(socketId: string, nickname: string, isHost: boolean, color: string): Player {
+  private createPlayer(socketId: string, nickname: string, isHost: boolean, color: string, maxGuesses = MAX_GUESSES): Player {
     return {
       id: socketId,
       sessionToken: randomUUID(),
@@ -427,7 +456,7 @@ export class RoomManager {
       finishTimestamp: null,
       isHost,
       color,
-      matrix: createEmptyMatrix(),
+      matrix: createEmptyMatrix(maxGuesses),
       guessedWords: [],
       isSpectator: false,
       isDisconnected: false,
@@ -447,7 +476,52 @@ export class RoomManager {
 
   private haveAllActivePlayersFinished(room: Room): boolean {
     const activePlayers = Array.from(room.players.values()).filter(player => !player.isSpectator && !player.isDisconnected);
-    return activePlayers.length > 0 && activePlayers.every(player => player.hasSolved || player.attemptsCount >= MAX_GUESSES);
+    return activePlayers.length > 0 && activePlayers.every(player => player.hasSolved || player.attemptsCount >= room.maxGuesses);
+  }
+
+  private validateHardModeGuess(room: Room, player: Player, rawGuess: string): string | null {
+    if (player.attemptsCount === 0) return null;
+
+    const guess = this.dictionary.normalizeWord(rawGuess, room.language);
+    const requiredLetters = new Map<string, number>();
+    let fixedPositionError: { letter: string; position: number } | null = null;
+
+    for (let rowIndex = 0; rowIndex < player.attemptsCount; rowIndex += 1) {
+      const previousGuess = this.dictionary.normalizeWord(player.guessedWords[rowIndex] ?? '', room.language);
+      const colors = player.matrix[rowIndex] ?? [];
+      const rowRequirements = new Map<string, number>();
+
+      colors.forEach((color, columnIndex) => {
+        const letter = previousGuess[columnIndex];
+        if (!letter || (color !== 'correct' && color !== 'present')) return;
+        rowRequirements.set(letter, (rowRequirements.get(letter) ?? 0) + 1);
+        if (color === 'correct' && guess[columnIndex] !== letter) {
+          fixedPositionError = { letter, position: columnIndex + 1 };
+        }
+      });
+
+      rowRequirements.forEach((count, letter) => {
+        requiredLetters.set(letter, Math.max(requiredLetters.get(letter) ?? 0, count));
+      });
+    }
+
+    if (fixedPositionError) {
+      const { letter, position } = fixedPositionError as { letter: string; position: number };
+      return room.language === 'TR'
+        ? `Zor mod: ${position}. harf ${letter} olmalı.`
+        : `Hard mode: letter ${position} must be ${letter}.`;
+    }
+
+    for (const [letter, requiredCount] of requiredLetters) {
+      const actualCount = Array.from(guess).filter(candidate => candidate === letter).length;
+      if (actualCount < requiredCount) {
+        return room.language === 'TR'
+          ? `Zor mod: ${letter} harfini kullanmalısın.`
+          : `Hard mode: your guess must contain ${letter}.`;
+      }
+    }
+
+    return null;
   }
 
   private getTimeRemaining(room: Room): number {

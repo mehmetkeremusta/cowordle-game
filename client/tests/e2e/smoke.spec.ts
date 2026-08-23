@@ -17,6 +17,28 @@ test.describe('CoWordle Smoke Tests', () => {
     await expect(page.getByText(/90/).first()).toBeVisible();
   });
 
+  test('Mode center exposes Classic and every party mode', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /Tüm Oyun Modları|Explore Game Modes/i }).click();
+    await expect(page.getByRole('heading', { name: /Oyun Modları|Game Modes/i })).toBeVisible();
+    for (const modeName of [/Klasik Yarış|Classic Race/i, /1v1 Düello|1v1 Duel/i, /Gizli Kelime|Secret Word/i, /Word Rush/i, /Hayatta Kalma|Survival/i, /Bayrak Yarışı|Relay Race/i]) {
+      await expect(page.getByRole('button', { name: modeName })).toBeVisible();
+    }
+  });
+
+  test('Private Casual preset creates a 120-second room with 8 guesses', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /Gizli Oda Kur|Private Room/i }).click();
+    await page.getByLabel('Nickname').fill(`Casual${Date.now().toString().slice(-5)}`);
+    await page.getByRole('button', { name: /Devam Et|Continue/i }).click();
+    await page.getByRole('button', { name: /Rahat|Casual/i }).click();
+    await expect(page.getByRole('button', { name: /Rahat|Casual/i })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: /Odayı oluştur|Create room/i }).click();
+    await expect(page.getByRole('heading', { name: /(?:Oda|Room):?\s*WDL-/i })).toBeVisible();
+    await expect(page.getByText(/120\s*(?:s|sn|sec)/i)).toBeVisible();
+    await expect(page.getByText(/8\s*(?:tahmin|guesses)/i)).toBeVisible();
+  });
+
   test('Invite deep link takes a new player directly to the room', async ({ browser }) => {
     const hostContext = await browser.newContext();
     const hostPage = await hostContext.newPage();

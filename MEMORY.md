@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **8 durak tamamlandı; Classic-only, yönetilen Redis kullanan production canlı ve doğrulandı.** Uygulama sürümü `54844a6`, hem `mehmetkeremusta/cowordle` hem `ahmetfurkanyasarr/cowordle` reposunun `main` branch'indedir. Render dağıtımı `dep-da49qcuq1p3s73af91gg` olarak canlıdır; `/health` yanıtı `storage: redis` ve sağlıklı durum döndürür. `https://cowordle-client.vercel.app` üzerinde masaüstü ve mobil production E2E paketi 10/10 başarıyla geçti; saatlik production availability monitörünün ilk elle çalıştırması da frontend, Redis readiness ve Socket.IO handshake adımlarının tümünde başarılı oldu. Render Free halen tek instance çalıştırdığı için önceki kontrollü restart testi yeniden bağlanma dayanıklılığını kanıtlar; gerçek çok-instance yüksek erişilebilirlik ve staging yük testi operasyonel takip maddesidir.
+* **Mevcut Durum:** 🟢 **8 durak tamamlandı; Classic-only, yönetilen Redis kullanan production canlı ve doğrulandı.** Render `/health` yanıtı `storage: redis` ve sağlıklı durum döndürür. Ana çalışma dalında hibrit ürün genişlemesi yerel olarak tamamlandı: Quick Match/açık oda havuzu sabit Klasik kalırken özel Klasik odalara hazır ayarlar, dinamik süre/tahmin hakkı ve sunucu taraflı Zor Mod geri eklendi; görünür Mod Merkezi diğer parti modlarını ayrı ve değişmeden kalan Legacy arenasına yönlendirir. Bu hibrit değişiklik henüz production'a gönderilmedi. Yerel doğrulamada lint ve production build başarılı, derlenmiş sunucu testleri eksiksiz geçti ve Playwright masaüstü+mobil paketi 14/14 başarı verdi. Render Free halen tek instance çalıştırdığı için gerçek çok-instance yüksek erişilebilirlik ve staging yük testi operasyonel takip maddesidir.
 
 ---
 
@@ -30,6 +30,7 @@
 | **2026-08-21** | **Kapsam Konsolidasyonu (önceki dinamik ayar kararlarını geçersiz kılar)** | Çok oyunculuda yalnızca Classic: 5 tur, tur başına 90 saniye, 6 tahmin; ayrıca tek oyunculu Günün Kelimesi. Chat, takım/relay/survival ve dinamik süre/tahmin ayarları kaldırıldı. | Oyuncu havuzunun bölünmesini, onboarding karmaşasını ve test matrisinin gereksiz büyümesini engellemek; tek güçlü çekirdek döngüye odaklanmak. |
 | **2026-08-21** | **Dayanıklı Oda Durumu** | Storage arayüzü + Redis implementasyonu + dağıtık oda kilidi + Socket.IO Redis adapter; `REDIS_URL` yoksa yalnızca yerel geliştirmede bellek içi storage. | Yeniden başlatmada veri kaybını azaltmak, aynı odayı birden fazla sunucu instance'ında güvenli işlemek ve yatay ölçeklemeyi mümkün kılmak. |
 | **2026-08-21** | **Oturum Kurtarma ve Gizlilik** | Oda bazlı session token ile production'da 120 saniyelik, yapılandırılabilir reconnect süresi; analytics olaylarında nickname, oda kodu, kelime ve token toplanmaz. | Mobil ağ geçişleri ve ücretsiz Render yeniden başlatmalarında oyuncuyu maçta tutmak; ölçüm altyapısını veri minimizasyonuyla kurmak. |
+| **2026-08-23** | **Hibrit Mod Mimarisi (2026-08-21 kapsam kararını daraltır)** | Quick Match ve açık oda havuzu yalnızca standart Klasik (5 tur, 90 sn, 6 tahmin) kalır. Özel Klasik odalar Klasik/Rahat/Rekabetçi presetleri ile 60–150 sn, 4–8 tahmin ve Zor Mod kullanabilir. Düello, Gizli Kelime, Word Rush, Survival ve Relay görünür Mod Merkezi üzerinden değişmeden korunan ayrı Legacy arenasında oynanır. | Ana Redis/reconnect motorunun güvenilirliğini ve tek eşleşme havuzunu korurken arkadaş gruplarına kaybolan seçim özgürlüğünü geri vermek; eski senkron çok-mod motorunu yeni dağıtık oda motoruna riskli biçimde karıştırmamak. |
 
 ---
 
@@ -167,6 +168,12 @@
   - `.github/workflows/production-monitor.yml` eklendi. Saatlik kontrol Vercel ana sayfasını, Render `/health` yanıtında Redis readiness durumunu ve production origin'iyle Socket.IO polling handshake'ini denetler; aynı workflow gerektiğinde elle de çalıştırılabilir.
   - Son doğrulamada TypeScript lint ve production build sıfır hatayla geçti; istemci ana paketi 313,15 kB / 95,22 kB gzip oldu. Validator/storage/game-rule testleri, güvenlik ve rate-limit 25/25, çok oyunculu simülasyon 56/56 ve 8 eşzamanlı tahmin kontrolü başarılıdır. İki GitHub reposundaki Linux CI koşusu geçti; Render `dep-da49qcuq1p3s73af91gg` ile yeni commit'i canlıya aldı; production WebSocket kontrolü ve Playwright masaüstü+Pixel 5 paketi 10/10 geçti. Production Monitor'ın ilk elle çalıştırması `32515692098` kimliğiyle bütün adımlarda başarılı tamamlandı.
 
+* **2026-08-23** — **[Hibrit Ana Arena, Özel Oda Ayarları ve Legacy Mod Merkezi]**:
+  - Ana lobide altı oyun tarzını görünür kılan Mod Merkezi eklendi. Klasik Yarış ana Redis/reconnect arenasında kalır; 1v1 Düello, Gizli Kelime, Word Rush, Hayatta Kalma ve Bayrak Yarışı mevcut `https://cowordle-legacy.vercel.app` arenasına yönlenir. `cowordle-legacy` çalışma ağacında hiçbir dosya değiştirilmedi.
+  - Özel Klasik odalara Klasik (90 sn/6 hak), Rahat (120 sn/8 hak) ve Rekabetçi (60 sn/6 hak/Zor Mod) presetleri ile gelişmiş 60/90/120/150 saniye, 4–8 tahmin ve Zor Mod kontrolleri eklendi. Açık oda ve Quick Match istekleri istemci ne gönderirse göndersin sunucuda 90 sn/6 hak/normal mod olarak sabitlenir.
+  - Dinamik tahta satırı sayısı bütün katılımcılara uygulanır; Socket.IO güvenlik filtresi 8 haklık odaların 7. ve 8. satırlarını kabul ederken oda motoru her odanın kendi sınırını ayrıca uygular. Zor Mod yeşil harflerin konumunu ve bulunan yeşil/sarı harflerin gerekli tekrar sayısını sunucuda doğrular; istemci bu güvenlik kuralını atlayamaz. Oda bekleme ekranı süre, tahmin hakkı ve Zor Mod rozetlerini gösterir.
+  - Test kapsamına özel preset, 8 satırlı oyuncu tahtası, tur başında ayarların korunması, Zor Mod reddi ve Mod Merkezi tarayıcı akışları eklendi. TypeScript lint ve production build başarılıdır. Node 24'ün Windows `uv_os_get_passwd/ENOMEM` ortam sorunu nedeniyle standart `tsx` zinciri başlatılamadığında aynı TypeScript kaynakları `tsc` ile derlenip doğrudan Node altında çalıştırıldı; validator, 25/25 güvenlik, storage, yeni oyun kuralı testleri ve 56/56 çok oyunculu simülasyon geçti. Playwright masaüstü+Pixel 5 paketi 14/14 geçti.
+
 ---
 
 ## 📢 Ajanlar Arası Mesaj Kutusu (Handover Note for Kerem & Aurelia)
@@ -176,7 +183,7 @@
 > **Tarih:** 2026-08-09 00:20  
 > **Durum:** 🟢 **Faz 1 - Faz 7 Eksiksiz Tamamlandı! Tüm Özellikler Canlıya Hazır.**
 
-> **2026-08-21 notu:** Aşağıdaki tarihsel handover içindeki dinamik süre/tahmin hakkı, chat/mod ve “push edildi/canlıya hazır” ifadeleri yeni kapsam konsolidasyonu tarafından geçersiz kılınmıştır. Güncel gerçek durum bu dosyanın üstündeki Mevcut Durum ve 2026-08-21 kayıtlarıdır.
+> **2026-08-23 notu:** Aşağıdaki tarihsel handover içindeki chat ve eski çok-mod sunucu motoru hâlâ geçersizdir. Dinamik süre/tahmin hakkı yalnızca özel Klasik odalara kontrollü biçimde geri dönmüştür; parti modları ayrı Legacy arenasında korunur. Güncel gerçek durum bu dosyanın üstündeki Mevcut Durum ve 2026-08-23 kayıtlarıdır.
 
 Selam Kerem & Aurelia! 🚀  
 Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGuesses` tahmin hakkı seçimi ve geniş lobi görünümü) ile bizim geliştirdiğimiz özellikler başarıyla birleştirildi, tüm çakışmalar çözüldü, testler/derlemeler tamamlandı ve GitHub `main` branch'ine push edildi (`d7f2386..ae39966`):
@@ -220,6 +227,7 @@ Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGu
 ---
 
 ## ⏩ Sıradaki Adım
+* Hibrit ana arena değişikliğini onaylı hedef remote/branch'e gönderip Vercel ve Render dağıtımlarını sıralı olarak doğrulamak; backend protokolü canlıya geçmeden yeni frontend'i production'a yükseltmemek.
 * Sohbet içinde görünmüş olan production Redis kimlik bilgisini yeniden döndürmek; yeni değeri paylaşmadan doğrudan Render secret olarak güncellemek ve eski değerin geçersiz olduğunu doğrulamak.
 * Trafik artmadan önce Upstash komut/kota kullanımını ve Render cold start etkisini izlemek; ölçek ihtiyacı doğduğunda ücretli veya en az iki instance'lı staging ortamında gerçek multi-instance failover ve full `npm run test:load:full` senaryosunu çalıştırmak.
 * Saatlik availability monitörü aktiftir; uygulama içi error rate, disconnect rate, matchmaking süresi ve p95 gecikme panoları ile olay bazlı alarm eşiklerini üretim trafiği oluşmadan önce tamamlamak.

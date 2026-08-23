@@ -1,7 +1,7 @@
 import { trackShare } from '../services/analytics';
 import React, { useEffect, useState } from 'react';
 import { socket } from '../services/socket';
-import { Users, Play, LogOut, Crown, Palette } from 'lucide-react';
+import { Users, Play, LogOut, Crown, Palette, Hash, ShieldCheck, Timer } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
 import { Room, Player } from '../types';
@@ -56,9 +56,13 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <div>
           <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{t.roomPrefix} {room.id}</h2>
-          <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
             <span className="badge badge-info">{room.isPublic ? t.publicBadge : t.privateBadge}</span>
-            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>⏱️ 90 {t.seconds}</span>
+            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}><Timer size={13} aria-hidden="true" /> {room.roundDuration} {t.seconds}</span>
+            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
+              <Hash size={13} aria-hidden="true" /> {room.maxGuesses} {uiLanguage === 'TR' ? 'tahmin' : 'guesses'}
+            </span>
+            {room.isHardMode && <span className="badge badge-warning"><ShieldCheck size={13} aria-hidden="true" /> {uiLanguage === 'TR' ? 'Zor' : 'Hard'}</span>}
           </div>
         </div>
         <button className="btn btn-secondary" onClick={handleLeave} style={{ padding: '8px 12px' }}>
@@ -75,7 +79,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           navigator.clipboard.writeText(`${window.location.origin}/?room=${room.id}`);
           toast.success(uiLanguage === 'TR' ? 'Davet linki kopyalandı!' : 'Invite link copied!');
           trackShare('invite_link');
-        }}>Kopyala</button>
+        }}>{uiLanguage === 'TR' ? 'Kopyala' : 'Copy'}</button>
       </div>
 
       {currentPlayer && (

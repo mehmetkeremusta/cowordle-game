@@ -14,6 +14,9 @@ interface CreateRoomRequest {
   isPublic?: unknown;
   language?: unknown;
   isDaily?: unknown;
+  roundDuration?: unknown;
+  maxGuesses?: unknown;
+  isHardMode?: unknown;
 }
 
 interface JoinRoomRequest {
@@ -63,6 +66,11 @@ export const setupSockets = (io: Server, storage: IRoomStorage = createRoomStora
           Boolean(data?.isPublic),
           parseLanguage(data?.language),
           isDaily,
+          {
+            roundDuration: typeof data?.roundDuration === 'number' ? data.roundDuration : undefined,
+            maxGuesses: typeof data?.maxGuesses === 'number' ? data.maxGuesses : undefined,
+            isHardMode: Boolean(data?.isHardMode),
+          },
         );
         socket.join(created.room.id);
 

@@ -17,7 +17,7 @@ async function run(): Promise<void> {
 
   const started = await manager.startRound(created.room.id, 'host');
   assert(Boolean(started.room), 'Host can start a Classic round');
-  assert(started.room?.roundDuration === 90 && started.room.maxGuesses === 6, 'Classic rules are fixed at 90 seconds and 6 guesses');
+  assert(started.room?.roundDuration === 90 && started.room.maxGuesses === 6, 'Public Classic rules stay fixed at 90 seconds and 6 guesses');
   assert(manager.serializeRoom(started.room!).targetWord === '', 'Serialized active room never exposes the target word');
 
   const target = started.room!.targetWord;
@@ -38,6 +38,44 @@ async function run(): Promise<void> {
   assert(ended?.players.get('careful')?.roundScore === 50, 'More attempts rank below fewer attempts');
   assert(ended?.players.get('unsolved')?.roundScore === 0, 'Unsolved player receives zero points');
   assert(manager.serializeRoom(ended!).targetWord === target, 'Target is revealed only after the round ends');
+
+  const custom = await manager.createRoom('Custom Host', 'custom-host', false, 'TR', false, {
+    roundDuration: 120,
+    maxGuesses: 8,
+    isHardMode: true,
+  });
+  const customGuest = await manager.joinRoom(custom.room.id, 'Custom Guest', 'custom-guest');
+  assert(
+    custom.room.roundDuration === 120 && custom.room.maxGuesses === 8 && custom.room.isHardMode === true,
+    'Private Classic rooms preserve duration, guess-count, and hard-mode settings',
+  );
+  assert(custom.player.matrix.length === 8 && customGuest.player?.matrix.length === 8, 'Custom guess count sizes every player board');
+
+  const customStarted = await manager.startRound(custom.room.id, 'custom-host');
+  assert(
+    customStarted.room?.roundDuration === 120
+      && customStarted.room.maxGuesses === 8
+      && customStarted.room.isHardMode === true,
+    'Private settings remain active when the round starts',
+  );
+
+  const hardModeRoom = await storage.getRoom(custom.room.id);
+  const hardModePlayer = hardModeRoom?.players.get('custom-host');
+  const previousGuess = targetWords[0];
+  const violatingGuess = targetWords.find(word => word[0] !== previousGuess[0]);
+  if (!hardModeRoom || !hardModePlayer || !violatingGuess) throw new Error('FAIL: Hard-mode test fixture could not be prepared');
+  hardModePlayer.guessedWords = [previousGuess];
+  hardModePlayer.matrix[0] = ['correct', 'absent', 'absent', 'absent', 'absent'];
+  hardModePlayer.attemptsCount = 1;
+  await storage.saveRoom(hardModeRoom.id, hardModeRoom);
+
+  const hardModeRejected = await manager.processGuess(hardModeRoom.id, hardModePlayer.id, violatingGuess, 1);
+  assert(
+    hardModeRejected.success === false && Boolean(hardModeRejected.error?.startsWith('Zor mod:')),
+    'Hard mode rejects a guess that moves a previously confirmed letter',
+  );
+
+  manager.shutdown();
 
   console.log('Game rule tests passed.');
 }

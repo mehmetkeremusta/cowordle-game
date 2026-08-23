@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter, Zap } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter, Zap, Flame, Ghost, Gauge, Shuffle, Sparkles, Swords, Gamepad2 } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
-import { RoomSettingsModal } from './RoomSettingsModal';
+import { RoomSettingsModal, RoomSettings } from './RoomSettingsModal';
 import { NicknameModal } from './NicknameModal';
 import { trackMatchFound } from '../services/analytics';
 import { Player, Room } from '../types';
@@ -21,8 +21,13 @@ interface PublicRoom {
   status: Room['status'];
   playersCount: number;
   maxPlayers: number;
+  roundDuration: number;
+  maxGuesses: number;
+  isHardMode: boolean;
   currentRound: number;
 }
+
+type PartyMode = 'CLASSIC' | 'DUEL' | 'SECRET_WORD' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
 
 type RoomResponse =
   | { success: true; room: Room; player: Player }
@@ -34,7 +39,7 @@ type CheckRoomResponse =
 export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const t = translations[uiLanguage];
 
-  const [viewMode, setViewMode] = useState<'MAIN' | 'PUBLIC_ROOMS'>('MAIN');
+  const [viewMode, setViewMode] = useState<'MAIN' | 'PUBLIC_ROOMS' | 'MODES'>('MAIN');
   const [nickname, setNickname] = useState(() => localStorage.getItem('wordle_nickname') || '');
   const [isNickSet, setIsNickSet] = useState(() => !!localStorage.getItem('wordle_nickname'));
   const [publicRooms, setPublicRooms] = useState<PublicRoom[]>([]);
@@ -90,13 +95,16 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     setModalState({ isOpen: true, isPublic });
   };
 
-  const handleCreateRoom = (settings: { isPublic: boolean; language: 'EN' | 'TR' }) => {
+  const handleCreateRoom = (settings: RoomSettings) => {
     setIsCreating(true);
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
     socket.emit('create_room', { 
       nickname: currentNickname.trim(), 
       isPublic: settings.isPublic, 
       language: settings.language,
+      roundDuration: settings.roundDuration,
+      maxGuesses: settings.maxGuesses,
+      isHardMode: settings.isHardMode,
     }, (response: RoomResponse) => {
       setIsCreating(false);
       if (response.success) {
@@ -183,6 +191,13 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     });
   };
 
+  const openPartyMode = (mode: Exclude<PartyMode, 'CLASSIC'>) => {
+    const legacyUrl = new URL('https://cowordle-legacy.vercel.app/');
+    legacyUrl.searchParams.set('mode', mode);
+    legacyUrl.searchParams.set('lang', uiLanguage);
+    window.location.assign(legacyUrl.toString());
+  };
+
   useEffect(() => {
     if (deepLinkHandled.current) return;
     const roomCode = new URLSearchParams(window.location.search).get('room')?.trim().toUpperCase();
@@ -208,6 +223,92 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   }
 
   const filteredRooms = publicRooms.filter(room => selectedLangFilter === 'ALL' || room.language === selectedLangFilter);
+
+  const modeCopy = uiLanguage === 'TR'
+    ? {
+        title: 'Oyun Modları',
+        subtitle: 'Hızlı Klasik maçlardan arkadaş grubuna özel parti modlarına kadar oyun tarzını seç.',
+        classic: ['Klasik Yarış', '5 tur boyunca aynı kelimeyi en az tahminle çöz.', 'Ana arenada ayarla'],
+        duel: ['1v1 Düello', 'Sırayla tahmin yap; baskı altında rakibini alt et.', 'Parti arenasında oyna'],
+        secret: ['Gizli Kelime', 'Kelimeyi sen seç, arkadaşların çözmeye çalışsın.', 'Parti arenasında oyna'],
+        rush: ['Word Rush', 'Süre dolmadan mümkün olduğunca çok kelime çöz.', 'Parti arenasında oyna'],
+        survival: ['Hayatta Kalma', 'Doğru harflerle süre kazan, oyunda kalan son kişi ol.', 'Parti arenasında oyna'],
+        relay: ['Bayrak Yarışı', 'Takım arkadaşlarınla sırayla ortak tahtayı tamamla.', 'Parti arenasında oyna'],
+        stable: 'ANA',
+        beta: 'PARTİ',
+        note: 'Herkese açık hızlı eşleşme yalnızca Klasik kalır. Parti modları arkadaş odalarında oynanır; böylece eşleşme havuzu bölünmez.',
+      }
+    : {
+        title: 'Game Modes',
+        subtitle: 'Choose anything from instant Classic matchmaking to party modes built for friend groups.',
+        classic: ['Classic Race', 'Solve the same word in fewer guesses across five rounds.', 'Configure in the main arena'],
+        duel: ['1v1 Duel', 'Take turns guessing and outplay your opponent under pressure.', 'Play in the party arena'],
+        secret: ['Secret Word', 'Pick the word and challenge your friends to solve it.', 'Play in the party arena'],
+        rush: ['Word Rush', 'Solve as many words as possible before time runs out.', 'Play in the party arena'],
+        survival: ['Survival', 'Earn time with good clues and be the last player standing.', 'Play in the party arena'],
+        relay: ['Relay Race', 'Take turns with teammates to complete a shared board.', 'Play in the party arena'],
+        stable: 'CORE',
+        beta: 'PARTY',
+        note: 'Public quick matchmaking stays Classic-only. Party modes run in friend rooms, keeping the matchmaking pool together.',
+      };
+
+  const modeCards = [
+    { id: 'CLASSIC' as const, Icon: Gamepad2, accent: '#22C55E', copy: modeCopy.classic },
+    { id: 'DUEL' as const, Icon: Swords, accent: '#F43F5E', copy: modeCopy.duel },
+    { id: 'SECRET_WORD' as const, Icon: Ghost, accent: '#8B5CF6', copy: modeCopy.secret },
+    { id: 'WORD_RUSH' as const, Icon: Gauge, accent: '#3B82F6', copy: modeCopy.rush },
+    { id: 'SURVIVAL' as const, Icon: Flame, accent: '#F59E0B', copy: modeCopy.survival },
+    { id: 'RELAY_RACE' as const, Icon: Shuffle, accent: '#06B6D4', copy: modeCopy.relay },
+  ];
+
+  if (viewMode === 'MODES') {
+    return (
+      <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '680px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setViewMode('MAIN')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}
+          >
+            <ArrowLeft size={17} aria-hidden="true" /> {t.backToMainLobby}
+          </button>
+        </div>
+
+        <Sparkles size={34} color="var(--color-present)" aria-hidden="true" />
+        <h2 style={{ margin: '10px 0 7px', fontSize: '1.8rem' }}>{modeCopy.title}</h2>
+        <p style={{ color: 'var(--text-secondary)', margin: '0 auto 24px', maxWidth: 560, lineHeight: 1.5 }}>{modeCopy.subtitle}</p>
+
+        <div className="mode-center-grid">
+          {modeCards.map(({ id, Icon, accent, copy }) => (
+            <button
+              key={id}
+              type="button"
+              className="mode-center-card"
+              style={{ '--mode-accent': accent } as React.CSSProperties}
+              onClick={() => id === 'CLASSIC'
+                ? requireNickname(() => handleOpenModal(false))
+                : openPartyMode(id)}
+            >
+              <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <Icon size={26} color={accent} aria-hidden="true" />
+                <span className={`badge ${id === 'CLASSIC' ? 'badge-success' : 'badge-info'}`}>
+                  {id === 'CLASSIC' ? modeCopy.stable : modeCopy.beta}
+                </span>
+              </div>
+              <strong style={{ marginTop: 12, fontSize: '1.05rem' }}>{copy[0]}</strong>
+              <p>{copy[1]}</p>
+              <span className="mode-action">{copy[2]} →</span>
+            </button>
+          ))}
+        </div>
+
+        <p style={{ margin: '18px 0 0', padding: 13, border: '1px solid var(--border-card)', borderRadius: 10, color: 'var(--text-muted)', fontSize: '0.82rem', lineHeight: 1.45 }}>
+          {modeCopy.note}
+        </p>
+      </div>
+    );
+  }
 
   // --- 🌐 AÇIK ODALAR SAYFASI (Dedicated Public Rooms View) ---
   if (viewMode === 'PUBLIC_ROOMS') {
@@ -425,20 +526,23 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                         {room.language}
                       </span>
                       <span className="badge badge-info">{t.classicMode || 'Klasik'}</span>
+                      {room.isHardMode && <span className="badge badge-warning">{uiLanguage === 'TR' ? 'Zor' : 'Hard'}</span>}
                     </div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span>👥 {room.playersCount}/8 {t.players}</span>
+                      <span>👥 {room.playersCount}/{room.maxPlayers} {t.players}</span>
                       <span>•</span>
-                      <span>⏱️ 90 {t.seconds}</span>
+                      <span>⏱️ {room.roundDuration} {t.seconds}</span>
+                      <span>•</span>
+                      <span>{room.maxGuesses} {uiLanguage === 'TR' ? 'hak' : 'guesses'}</span>
                     </div>
                   </div>
                   <button 
                     className="btn btn-primary"
                     style={{ padding: '10px 20px', fontSize: '0.95rem', fontWeight: 'bold' }}
                     onClick={() => requireNickname(() => handleJoinRoom(room.id))}
-                    disabled={room.playersCount >= 8}
+                    disabled={room.playersCount >= room.maxPlayers}
                   >
-                    {room.playersCount >= 8 ? 'Dolu' : t.join}
+                    {room.playersCount >= room.maxPlayers ? 'Dolu' : t.join}
                   </button>
                 </div>
               ))}
@@ -577,6 +681,36 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '-6px 0 24px' }}>
         {uiLanguage === 'TR' ? 'Uygun bir açık odaya katıl veya otomatik oda oluştur.' : 'Join an available public room or create one automatically.'}
       </p>
+
+      <button
+        type="button"
+        className="btn room-create-btn"
+        onClick={() => setViewMode('MODES')}
+        style={{
+          width: '100%',
+          marginBottom: '18px',
+          padding: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '14px',
+          borderColor: 'var(--color-present)',
+          background: 'color-mix(in srgb, var(--color-present) 10%, var(--bg-tile-empty))',
+        }}
+      >
+        <span style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>
+          <Sparkles size={29} color="var(--color-present)" aria-hidden="true" />
+          <span>
+            <strong style={{ display: 'block', fontSize: '1.16rem' }}>
+              {uiLanguage === 'TR' ? 'Tüm Oyun Modları' : 'Explore Game Modes'}
+            </strong>
+            <small style={{ display: 'block', marginTop: 4, color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
+              {uiLanguage === 'TR' ? 'Düello, Gizli Kelime, Word Rush, Survival ve Relay' : 'Duel, Secret Word, Word Rush, Survival and Relay'}
+            </small>
+          </span>
+        </span>
+        <ChevronRight size={22} aria-hidden="true" />
+      </button>
 
       {/* Günün Kelimesi Kartı */}
       <button 

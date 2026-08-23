@@ -86,9 +86,9 @@ assert(word7.isValid === false, 'Word containing symbols rejected');
 // 4. InputValidator - Row Index & Room ID Tests
 console.log('\n--- 4. InputValidator Row Index & Room ID Tests ---');
 assert(InputValidator.validateRowIndex(0).isValid === true, 'Row index 0 valid');
-assert(InputValidator.validateRowIndex(5).isValid === true, 'Row index 5 valid');
+assert(InputValidator.validateRowIndex(7).isValid === true, 'Row index 7 valid');
 assert(InputValidator.validateRowIndex(-1).isValid === false, 'Row index -1 invalid');
-assert(InputValidator.validateRowIndex(6).isValid === false, 'Row index 6 invalid');
+assert(InputValidator.validateRowIndex(8).isValid === false, 'Row index 8 invalid');
 assert(InputValidator.validateRowIndex('0').isValid === false, 'String row index invalid');
 
 assert(InputValidator.validateRoomId('WDL-A7K9QX').isValid === true, 'Valid six-character room ID accepted');

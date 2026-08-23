@@ -22,6 +22,7 @@ export interface Room {
   isPublic: boolean;
   language: 'EN' | 'TR';
   gameMode: 'CLASSIC';
+  isHardMode?: boolean;
   isDaily?: boolean;
   status: 'LOBBY' | 'PLAYING' | 'ROUND_END' | 'MATCH_END' | 'GAME_OVER';
   currentRound: number;
