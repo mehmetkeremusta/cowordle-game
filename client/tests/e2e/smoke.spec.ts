@@ -60,8 +60,8 @@ test.describe('CoWordle Smoke Tests', () => {
       const player = {
         id: playerId,
         nickname: winnerNickname,
-        score: 100,
-        roundScore: 100,
+        score: 87,
+        roundScore: 87,
         attemptsCount: 1,
         hasSolved: true,
         finishTimestamp: Date.now(),
@@ -97,8 +97,8 @@ test.describe('CoWordle Smoke Tests', () => {
 
     await expect(page.getByRole('heading', { name: /Tur Sonuçları|Round Results/i })).toBeVisible();
     await expect(page.getByText(nickname, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('+100', { exact: true })).toBeVisible();
-    await expect(page.getByText(/100\s*(?:Puan|Points)/i)).toBeVisible();
+    await expect(page.getByText('+87', { exact: true })).toBeVisible();
+    await expect(page.getByText(/87\s*(?:Puan|Points)/i)).toBeVisible();
   });
 
   test('Invite deep link takes a new player directly to the room', async ({ browser }) => {

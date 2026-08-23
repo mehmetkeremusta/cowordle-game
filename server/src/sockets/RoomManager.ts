@@ -12,6 +12,11 @@ const TOTAL_ROUNDS = 5;
 const ALLOWED_ROUND_DURATIONS = new Set([60, 90, 120, 150]);
 const MIN_GUESSES = 4;
 const MAX_CUSTOM_GUESSES = 8;
+const SOLVED_BASE_POINTS = 40;
+const POINTS_PER_SAVED_GUESS = 5;
+const MAX_TIME_BONUS = 30;
+const POINTS_PER_GREEN_CLUE = 5;
+const POINTS_PER_YELLOW_CLUE = 2;
 const NEXT_ROUND_DELAY_MS = 10_000;
 const DEFAULT_DISCONNECT_GRACE_MS = 120_000;
 const DISCONNECTED_SWEEP_INTERVAL_MS = 60_000;
@@ -524,6 +529,33 @@ export class RoomManager {
     return null;
   }
 
+  private calculateSolvedRoundScore(room: Room, player: Player): number {
+    const attemptBonus = Math.max(0, (room.maxGuesses - player.attemptsCount + 1) * POINTS_PER_SAVED_GUESS);
+    const roundDuration = Math.max(1, room.roundDuration);
+    const finishTimestamp = player.finishTimestamp ?? Date.now();
+    const elapsedSeconds = Math.max(0, Math.floor((finishTimestamp - room.roundStartTime) / 1_000));
+    const remainingSeconds = Math.min(roundDuration, Math.max(0, roundDuration - elapsedSeconds));
+    const timeBonus = Math.round((remainingSeconds / roundDuration) * MAX_TIME_BONUS);
+    return SOLVED_BASE_POINTS + attemptBonus + timeBonus;
+  }
+
+  private calculatePartialClueScore(player: Player): number {
+    const greenPositions = new Set<number>();
+    const yellowLetters = new Set<string>();
+
+    for (let rowIndex = 0; rowIndex < player.attemptsCount; rowIndex += 1) {
+      const guess = player.guessedWords[rowIndex] ?? '';
+      const colors = player.matrix[rowIndex] ?? [];
+      colors.forEach((color, columnIndex) => {
+        if (color === 'correct') greenPositions.add(columnIndex);
+        if (color === 'present' && guess[columnIndex]) yellowLetters.add(guess[columnIndex]);
+      });
+    }
+
+    return (greenPositions.size * POINTS_PER_GREEN_CLUE)
+      + (yellowLetters.size * POINTS_PER_YELLOW_CLUE);
+  }
+
   private getTimeRemaining(room: Room): number {
     const elapsedSeconds = Math.floor((Date.now() - room.roundStartTime) / 1_000);
     return Math.max(0, room.roundDuration - elapsedSeconds);
@@ -552,17 +584,16 @@ export class RoomManager {
       const room = await this.storage.getRoom(roomId);
       if (!room || room.status !== 'PLAYING') return null;
 
-      const solvedPlayers = Array.from(room.players.values())
-        .filter(player => player.hasSolved && !player.isSpectator)
-        .sort((first, second) => first.attemptsCount - second.attemptsCount
-          || (first.finishTimestamp ?? Number.MAX_SAFE_INTEGER) - (second.finishTimestamp ?? Number.MAX_SAFE_INTEGER));
-      const points = [100, 75, 50];
-      solvedPlayers.forEach((player, index) => {
-        player.roundScore = points[index] ?? 25;
-        player.score += player.roundScore;
-      });
       room.players.forEach(player => {
-        if (!player.hasSolved) player.roundScore = 0;
+        if (room.isDaily || player.isSpectator) {
+          player.roundScore = 0;
+          return;
+        }
+
+        player.roundScore = player.hasSolved
+          ? this.calculateSolvedRoundScore(room, player)
+          : this.calculatePartialClueScore(player);
+        player.score += player.roundScore;
       });
 
       room.targetWords = [...(room.targetWords ?? []), room.targetWord];

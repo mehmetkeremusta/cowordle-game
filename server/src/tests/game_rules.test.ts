@@ -1,10 +1,25 @@
 import targetWords from '../dictionaries/target_words_tr.json';
+import { Player } from '../models/types';
 import { RoomManager } from '../sockets/RoomManager';
 import { MemoryRoomStorage } from '../storage';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(`FAIL: ${message}`);
   console.log(`PASS: ${message}`);
+}
+
+function expectedPartialClueScore(player: Player): number {
+  const greenPositions = new Set<number>();
+  const yellowLetters = new Set<string>();
+  for (let rowIndex = 0; rowIndex < player.attemptsCount; rowIndex += 1) {
+    const guess = player.guessedWords[rowIndex] ?? '';
+    const colors = player.matrix[rowIndex] ?? [];
+    colors.forEach((color, columnIndex) => {
+      if (color === 'correct') greenPositions.add(columnIndex);
+      if (color === 'present' && guess[columnIndex]) yellowLetters.add(guess[columnIndex]);
+    });
+  }
+  return (greenPositions.size * 5) + (yellowLetters.size * 2);
 }
 
 async function run(): Promise<void> {
@@ -20,23 +35,42 @@ async function run(): Promise<void> {
   assert(started.room?.roundDuration === 90 && started.room.maxGuesses === 6, 'Public Classic rules stay fixed at 90 seconds and 6 guesses');
   assert(manager.serializeRoom(started.room!).targetWord === '', 'Serialized active room never exposes the target word');
 
+  const fixedRoundStart = Date.now() - 30_000;
+  const scoringRoom = await storage.getRoom(created.room.id);
+  if (!scoringRoom) throw new Error('FAIL: Scoring fixture room is missing');
+  scoringRoom.roundStartTime = fixedRoundStart;
+  await storage.saveRoom(scoringRoom.id, scoringRoom);
+
   const target = started.room!.targetWord;
-  const miss = targetWords.find(word => word !== target)!;
+  const targetLetters = new Set(Array.from(target));
+  const miss = targetWords.find(word => word !== target && Array.from(word).some(letter => targetLetters.has(letter)))!;
   await manager.processGuess(created.room.id, 'fast', target, 0);
   await new Promise(resolve => setTimeout(resolve, 3));
   await manager.processGuess(created.room.id, 'host', target, 0);
   await manager.processGuess(created.room.id, 'careful', miss, 0);
   await manager.processGuess(created.room.id, 'careful', target, 1);
+  const deterministicFinishRoom = await storage.getRoom(created.room.id);
+  if (!deterministicFinishRoom) throw new Error('FAIL: Scoring finish-time fixture is missing');
+  for (const playerId of ['fast', 'host', 'careful']) {
+    const scoringPlayer = deterministicFinishRoom.players.get(playerId);
+    if (scoringPlayer) scoringPlayer.finishTimestamp = fixedRoundStart + 30_000;
+  }
+  await storage.saveRoom(deterministicFinishRoom.id, deterministicFinishRoom);
   for (let row = 0; row < 6; row += 1) {
     await manager.processGuess(created.room.id, 'unsolved', miss, row);
   }
 
   const ended = await manager.getRoom(created.room.id);
+  const unsolvedPlayer = ended?.players.get('unsolved');
+  if (!unsolvedPlayer) throw new Error('FAIL: Unsolved player fixture is missing');
   assert(ended?.status === 'ROUND_END', 'Round ends when every active player has finished');
-  assert(ended?.players.get('fast')?.roundScore === 100, 'Earlier solve wins when attempt counts are equal');
-  assert(ended?.players.get('host')?.roundScore === 75, 'Second equal-attempt solve receives 75 points');
-  assert(ended?.players.get('careful')?.roundScore === 50, 'More attempts rank below fewer attempts');
-  assert(ended?.players.get('unsolved')?.roundScore === 0, 'Unsolved player receives zero points');
+  assert(ended?.players.get('fast')?.roundScore === 90, 'One-attempt solve after 30 seconds receives 40 base + 30 attempt + 20 time points');
+  assert(ended?.players.get('host')?.roundScore === 90, 'Equivalent attempt and time performance receives the same score');
+  assert(ended?.players.get('careful')?.roundScore === 85, 'A second-attempt solve loses one five-point attempt bonus step');
+  assert(
+    unsolvedPlayer.roundScore > 0 && unsolvedPlayer.roundScore === expectedPartialClueScore(unsolvedPlayer),
+    'Unsolved player receives partial points for unique green positions and yellow letters',
+  );
   assert(manager.serializeRoom(ended!).targetWord === target, 'Target is revealed only after the round ends');
 
   const solo = await manager.createRoom('Solo Host', 'solo-host', false, 'TR');
