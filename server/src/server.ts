@@ -10,8 +10,6 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 const configuredOrigins = new Set([
   'https://play-cowordle.vercel.app',
-  // Kept during the address transition; remove after old links expire.
-  'https://cowordle-legacy.vercel.app',
   ...(process.env.CLIENT_ORIGINS || '')
     .split(',')
     .map((origin) => origin.trim())

@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum (2026-09-07):** 🟢 Tam çok-modlu sürüm artık ana **CoWordle** ürünüdür. Vercel proje adı `cowordle`, kullanıcı adresi [play-cowordle.vercel.app](https://play-cowordle.vercel.app) olarak seçildi. Classic/Team, Word Rush, Survival, Relay Race, Secret Word, Duel, Hard ve Hardcore aktiftir. Backend geçişi ve yeni alan adı doğrulaması tamamlanmadan eski Vercel projesi silinmez. Oda motoru bellekte olduğu için ücretsiz backend uyku/restart sırasında aktif odalar kaybolabilir.
+* **Mevcut Durum (2026-09-07):** 🟢 Tam çok-modlu sürüm ana **CoWordle** ürünüdür. Vercel proje adı `cowordle`, kullanıcı adresi [play-cowordle.vercel.app](https://play-cowordle.vercel.app) ve production dalı `main` olarak seçildi. Classic/Team, Word Rush, Survival, Relay Race, Secret Word, Duel, Hard ve Hardcore aktiftir. Eski sade Vercel projesi ile `cowordle-legacy.vercel.app` alan adı canlı doğrulamadan sonra silindi. Oda motoru bellekte olduğu için ücretsiz backend uyku/restart sırasında aktif odalar kaybolabilir.
 
 ---
 
