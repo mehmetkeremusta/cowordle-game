@@ -646,7 +646,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                     fontWeight: 'bold',
                     color: 'var(--text-primary)'
                   }}>
-                    {sessionStorage.getItem(`cowordle_legacy_secret_${room.id}`) || '?????'}
+                    {sessionStorage.getItem(`cowordle_secret_${room.id}`) || '?????'}
                   </div>
                 </div>
 

@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **Legacy çok-modlu sürüm ana Classic production'dan ayrıldı ve canlıya alındı.** Frontend: [cowordle-legacy.vercel.app](https://cowordle-legacy.vercel.app), backend: [cowordle-legacy.onrender.com](https://cowordle-legacy.onrender.com). Her iki servis `legacy-modes` branch'ini izler. Bu sürüm yalnızca arkadaşlarla özel kullanım içindir; oda durumu tarihsel bellek içi motorda tutulduğu için ücretsiz backend uyku/restart sırasında aktif odalar kaybolabilir.
+* **Mevcut Durum (2026-09-07):** 🟢 Tam çok-modlu sürüm artık ana **CoWordle** ürünüdür. Vercel proje adı `cowordle`, kullanıcı adresi [play-cowordle.vercel.app](https://play-cowordle.vercel.app) olarak seçildi. Classic/Team, Word Rush, Survival, Relay Race, Secret Word, Duel, Hard ve Hardcore aktiftir. Backend geçişi ve yeni alan adı doğrulaması tamamlanmadan eski Vercel projesi silinmez. Oda motoru bellekte olduğu için ücretsiz backend uyku/restart sırasında aktif odalar kaybolabilir.
 
 ---
 
@@ -16,6 +16,7 @@
 
 | Tarih | Konu / Karar | Alınan Karar | Gerekçe & Detay |
 | :--- | :--- | :--- | :--- |
+| **2026-09-07** | **Tam modlu sürüm ana ürün** | Ayrı Legacy ürün ayrımı sona erdi; tam modlu Vercel projesi `cowordle` adını ve `play-cowordle.vercel.app` adresini kullanır. | Kullanıcının açık tercihi: eklenen modlar kalabalık kabul edilmiyor ve hiçbir özellik kaldırılmayacak. |
 | **2026-08-06** | **Kullanıcı Girişi** | Sıfır Kayıt (Zero-Auth) / Yalnızca Takma Ad | Arkadaş gruplarının linke tıklar tıklamaz oyuna başlamasını sağlamak; form doldurma sürtünmesini sıfırlamak. |
 | **2026-08-06** | **Oyun Formatı** | 5 Tur (5 Rounds) & Tur Başına 90 Saniye | Çok kısa olmayan, aşırı da uzamayan ideal rekabet dengesi; 5 tur sonunda en çok puanı toplayan kazanır. |
 | **2026-08-06** | **Günün Kelimesi** | Süresiz (Tekil Mod) | Klasik Wordle rahatlığında, zaman baskısı olmadan günlük zihinsel egzersiz yapılması. |

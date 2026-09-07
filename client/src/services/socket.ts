@@ -30,7 +30,7 @@ export const wakeSocketServer = async (): Promise<boolean> => {
   const timeout = window.setTimeout(() => controller.abort(), 70000);
 
   try {
-    const healthPath = useSameOriginProxy ? '/legacy-api/health' : '/health';
+    const healthPath = useSameOriginProxy ? '/api/health' : '/health';
     const healthUrl = new URL(healthPath, SOCKET_URL).toString();
     const response = await fetch(healthUrl, {
       cache: 'no-store',

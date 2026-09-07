@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: cowordle-legacy
+    name: cowordle
     runtime: node
     plan: free
     region: oregon

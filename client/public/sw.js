@@ -1,4 +1,4 @@
-// Retire service workers installed by older CoWordle Legacy releases.
+// Retire service workers installed by older CoWordle releases.
 // Existing browsers fetch /sw.js during their normal update check; this
 // replacement clears the old precache, releases every tab and unregisters.
 self.addEventListener('install', () => self.skipWaiting());

@@ -8,7 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx src/tests/validator.test.ts && tsx src/tests/security_ratelimit.test.ts && tsx src/tests/multiplayer_simulation.test.ts && tsx src/tests/legacy_modes.test.ts"
+    "test": "tsc && node tests/run-tests.cjs"
   },
   "dependencies": {
     "cors": "^2.8.5",

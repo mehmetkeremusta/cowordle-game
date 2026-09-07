@@ -8,12 +8,15 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-const configuredOrigins = new Set(
-  (process.env.CLIENT_ORIGINS || '')
+const configuredOrigins = new Set([
+  'https://play-cowordle.vercel.app',
+  // Kept during the address transition; remove after old links expire.
+  'https://cowordle-legacy.vercel.app',
+  ...(process.env.CLIENT_ORIGINS || '')
     .split(',')
     .map((origin) => origin.trim())
-    .filter(Boolean)
-);
+    .filter(Boolean),
+]);
 
 // Middleware
 const corsOptions = {
@@ -46,8 +49,8 @@ app.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    service: 'cowordle-legacy-server',
-    mode: 'legacy',
+    service: 'cowordle-server',
+    mode: 'multimode',
     uptime: process.uptime()
   });
 });

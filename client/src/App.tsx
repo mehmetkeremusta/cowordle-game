@@ -203,7 +203,7 @@ export const App: React.FC = () => {
             </div>
           <div>
             <h1 style={{ fontSize: '1.5rem', fontWeight: '800', lineHeight: 1.2 }}>
-              Co<span style={{ color: 'var(--color-accent)' }}>Wordle</span> <span style={{ color: 'var(--text-muted)', fontSize: '0.65em' }}>Legacy</span>
+              Co<span style={{ color: 'var(--color-accent)' }}>Wordle</span>
             </h1>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
               {t.headerSubtitle}

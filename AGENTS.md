@@ -1,5 +1,13 @@
 # AGENTS.md — Proje Anayasası ve Karpathy Geliştirme Manifestosu
 
+## Güncel ürün kararı — 2026-09-07
+
+Bu tam özellikli çalışma ağacı ana CoWordle ürünüdür. Arayüzde veya dağıtım adında
+"Legacy" kullanılmaz. Classic/Team, Word Rush, Survival, Relay Race, Secret Word,
+Duel, Hard, Hardcore, ayarlanabilir oda seçenekleri ve sohbet kullanıcı ayrıca
+onaylamadan kaldırılmaz. Bu karar aşağıdaki tarihsel kapsam kısıtlarıyla
+çeliştiğinde önceliklidir.
+
 > **Tek Doğru Kaynağı (Single Source of Truth)**: Bu dosya, projede çalışacak tüm AI ajanları ve geliştiriciler için kalıcı çalışma belleğidir. Çelişki durumunda bu dosya ve `DESIGN.md` esastır.
 
 ---

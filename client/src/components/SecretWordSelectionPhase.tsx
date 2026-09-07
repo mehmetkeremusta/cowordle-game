@@ -31,7 +31,7 @@ export const SecretWordSelectionPhase: React.FC<SecretWordSelectionPhaseProps> =
         setError(response.error);
       } else {
         sessionStorage.setItem(
-          `cowordle_legacy_secret_${room.id}`,
+          `cowordle_secret_${room.id}`,
           word.toLocaleUpperCase(room.language === 'TR' ? 'tr-TR' : 'en-US')
         );
         setWord('');
