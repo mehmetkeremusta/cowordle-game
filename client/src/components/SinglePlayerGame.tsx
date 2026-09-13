@@ -5,7 +5,8 @@ import { Keyboard } from './Keyboard';
 import { ArrowLeft, Calendar, Sparkles, RotateCcw, Share2 } from 'lucide-react';
 import { translations, Language } from '../utils/translations';
 import { shareResult } from '../utils/share';
-import { updateStatsOnGameEnd } from '../utils/stats';
+import { getDailyDateKey, getDailyWord } from '../services/dictionary';
+import { recordDailyWordResult } from '../utils/stats';
 
 interface SinglePlayerGameProps {
   onBackToLobby: () => void;
@@ -31,10 +32,17 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ onBackToLobb
   }, [onKeyPress]);
 
   useEffect(() => {
-    if (gameState.isGameOver) {
-      updateStatsOnGameEnd(gameState.isGameWon);
-    }
-  }, [gameState.isGameOver, gameState.isGameWon]);
+    // The solution check prevents a completed board from the previous language
+    // being recorded during the brief TR/EN state transition.
+    if (!gameState.isGameOver || gameState.solution !== getDailyWord(language)) return;
+
+    recordDailyWordResult({
+      language,
+      puzzleKey: getDailyDateKey(language),
+      isWin: gameState.isGameWon,
+      guesses: gameState.guesses.length,
+    });
+  }, [gameState.guesses.length, gameState.isGameOver, gameState.isGameWon, gameState.solution, language]);
 
   const today = new Date();
   const dateFormatted = today.toLocaleDateString(language === 'TR' ? 'tr-TR' : 'en-US', {

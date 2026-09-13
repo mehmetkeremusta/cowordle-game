@@ -3,7 +3,7 @@ export type Language = 'TR' | 'EN';
 export const translations = {
   TR: {
     howToPlay: 'Nasıl Oynanır?',
-    statistics: 'İstatistikler',
+    statistics: 'Günlük Kelime İstatistikleri',
     copiedToClipboard: 'Panoya kopyalandı!',
     headerSubtitle: 'Canlı Çok Oyunculu & Günün Kelimesi',
     connected: 'Bağlandı',
@@ -145,7 +145,7 @@ export const translations = {
   },
   EN: {
     howToPlay: 'How to Play?',
-    statistics: 'Statistics',
+    statistics: 'Daily Word Statistics',
     copiedToClipboard: 'Copied to clipboard!',
     headerSubtitle: 'Live Multiplayer & Daily Word',
     connected: 'Connected',

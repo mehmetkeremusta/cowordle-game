@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum (2026-09-07):** 🟢 Tam çok-modlu sürüm ana **CoWordle** ürünüdür. Vercel proje adı `cowordle`, kullanıcı adresi [play-cowordle.vercel.app](https://play-cowordle.vercel.app) ve production dalı `main` olarak seçildi. Classic/Team, Word Rush, Survival, Relay Race, Secret Word, Duel, Hard ve Hardcore aktiftir. Eski sade Vercel projesi ile `cowordle-legacy.vercel.app` alan adı canlı doğrulamadan sonra silindi. Oda motoru bellekte olduğu için ücretsiz backend uyku/restart sırasında aktif odalar kaybolabilir.
+* **Mevcut Durum (2026-09-13):** 🟢 Tam çok-modlu sürüm ana **CoWordle** ürünüdür. Vercel proje adı `cowordle`, kullanıcı adresi [play-cowordle.vercel.app](https://play-cowordle.vercel.app) ve production dalı `main` olarak seçildi. Classic/Team, Word Rush, Survival, Relay Race, Secret Word, Duel, Hard ve Hardcore aktiftir. Günlük Kelime istatistikleri cihazda ve TR/EN için ayrı tutulur; her günlük bulmaca bir kez sayılır, gerçek gün serisi ve 1–6 tahmin dağılımı gösterilir. Oda motoru bellekte olduğu için ücretsiz backend uyku/restart sırasında aktif odalar kaybolabilir.
 
 ---
 
@@ -16,6 +16,7 @@
 
 | Tarih | Konu / Karar | Alınan Karar | Gerekçe & Detay |
 | :--- | :--- | :--- | :--- |
+| **2026-09-13** | **Günlük Kelime istatistikleri** | Genel “kişisel oyun” sayacı yerine TR/EN bazlı günlük bulmaca istatistikleri kullanılacak; oynanan gün, kazanma oranı, gerçek takvim serisi, en uzun seri ve tahmin dağılımı cihazda tutulacak. | Üyelik sistemi olmadan anlamlı oyuncu geri bildirimi sunmak; yeniden yükleme veya pratik sıfırlamada aynı günlük sonucu ikinci kez saymamak. Ürün/sahip analitiği lansman sonrasına ertelendi. |
 | **2026-09-07** | **Tam modlu sürüm ana ürün** | Ayrı Legacy ürün ayrımı sona erdi; tam modlu Vercel projesi `cowordle` adını ve `play-cowordle.vercel.app` adresini kullanır. | Kullanıcının açık tercihi: eklenen modlar kalabalık kabul edilmiyor ve hiçbir özellik kaldırılmayacak. |
 | **2026-08-06** | **Kullanıcı Girişi** | Sıfır Kayıt (Zero-Auth) / Yalnızca Takma Ad | Arkadaş gruplarının linke tıklar tıklamaz oyuna başlamasını sağlamak; form doldurma sürtünmesini sıfırlamak. |
 | **2026-08-06** | **Oyun Formatı** | 5 Tur (5 Rounds) & Tur Başına 90 Saniye | Çok kısa olmayan, aşırı da uzamayan ideal rekabet dengesi; 5 tur sonunda en çok puanı toplayan kazanır. |
@@ -46,6 +47,8 @@
 ---
 
 ## 📅 Yol Günlüğü (Chronological Action Log)
+
+* **2026-09-13** — **[Günlük Kelime İstatistikleri v2]**: Eski, her component mount işleminde sonucu yeniden sayabilen genel sayaç kaldırıldı. Türkçe ve İngilizce günlük bulmacalar ayrı istatistiklere geçirildi; her tarih yalnızca bir kez sayılıyor, seri ardışık UTC günlerine göre hesaplanıyor ve 1–6 tahmin dağılımı gösteriliyor. Kaçırılan gün, tekrar kayıt, dil izolasyonu ve dağılım senaryoları doğrulandı; tüm lint, sunucu testleri, mod entegrasyonları ve production build başarılı geçti. Ürün/sahip analitiği lansman sonrasına ertelendi.
 
 * **2026-08-06 22:50** — Proje başlangıcı. Standart 6 başlıklı [INTENT.md](INTENT.md) oluşturuldu.
 * **2026-08-06 22:55** — Co-op ve rekabet mekanikleri netleştirildi; anlama seviyesi 10/10'a ulaştı.
