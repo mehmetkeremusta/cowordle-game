@@ -64,7 +64,7 @@ export const setupSockets = (io: Server) => {
       socket.join(room.id);
       
       if (typeof callback === 'function') {
-        callback({ success: true, room: roomManager.serializeRoom(room), player });
+        callback({ success: true, room: roomManager.serializeRoom(room, socket.id), player });
       }
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
@@ -109,10 +109,10 @@ export const setupSockets = (io: Server) => {
 
       socket.join(room.id);
       if (typeof callback === 'function') {
-        callback({ success: true, room: roomManager.serializeRoom(room), player });
+        callback({ success: true, room: roomManager.serializeRoom(room, socket.id), player });
       }
       
-      io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
+      roomManager.publishRoom(room);
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
 
@@ -123,7 +123,7 @@ export const setupSockets = (io: Server) => {
       const player = room.players.get(socket.id);
       if (player && player.matrix[data.rowIndex]) {
         player.matrix[data.rowIndex] = data.colors;
-        io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
+        roomManager.publishRoom(room);
       }
     });
 
@@ -135,7 +135,7 @@ export const setupSockets = (io: Server) => {
       socket.leave(cleanRoomId);
       const room = roomManager.leaveRoom(cleanRoomId, socket.id);
       if (room) {
-        io.to(cleanRoomId).emit('room_updated', roomManager.serializeRoom(room));
+        roomManager.publishRoom(room);
       }
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
@@ -145,7 +145,7 @@ export const setupSockets = (io: Server) => {
       if (!data || typeof data.color !== 'string') return;
       const room = roomManager.changeColor(data.roomId, socket.id, data.color);
       if (room) {
-        io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
+        roomManager.publishRoom(room);
       }
     });
 
@@ -154,7 +154,7 @@ export const setupSockets = (io: Server) => {
       if (!data || !data.roomId || !data.playerId || !data.team) return;
       const room = roomManager.changeTeam(data.roomId, socket.id, data.playerId, data.team);
       if (room) {
-        io.to(room.id).emit('room_updated', roomManager.serializeRoom(room));
+        roomManager.publishRoom(room);
       }
     });
 
@@ -219,7 +219,7 @@ export const setupSockets = (io: Server) => {
       }
 
       if (typeof callback === 'function') callback({ success: true });
-      io.to(roomValidation.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+      roomManager.publishRoom(result.room);
       io.to(roomValidation.roomId).emit('game_started');
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
     });
@@ -233,7 +233,7 @@ export const setupSockets = (io: Server) => {
       }
       if (typeof callback === 'function') callback({ success: true });
       if (result.room) {
-        io.to(data.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+        roomManager.publishRoom(result.room);
       }
     });
 
@@ -246,7 +246,7 @@ export const setupSockets = (io: Server) => {
       }
       if (typeof callback === 'function') callback({ success: true });
       if (result.room) {
-        io.to(data.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+        roomManager.publishRoom(result.room);
       }
     });
 
@@ -307,7 +307,7 @@ export const setupSockets = (io: Server) => {
       }
 
       // Rakiplere güncel matris durumunu yayınlar (Harfler gizli, yalnızca renkler)
-      io.to(roomValidation.roomId).emit('room_updated', roomManager.serializeRoom(result.room));
+      roomManager.publishRoom(result.room);
     });
 
     // Single Player / Daily Word
@@ -325,7 +325,7 @@ export const setupSockets = (io: Server) => {
       let publicRoomsChanged = false;
       changes.forEach(change => {
         if (change.room) {
-          io.to(change.roomId).emit('room_updated', roomManager.serializeRoom(change.room));
+          roomManager.publishRoom(change.room);
           if (change.room.isPublic) publicRoomsChanged = true;
         } else {
           publicRoomsChanged = true;

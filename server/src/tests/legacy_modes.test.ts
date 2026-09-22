@@ -8,6 +8,8 @@ type RoomStatus = 'LOBBY' | 'PLAYING' | 'WORD_SELECTION';
 
 interface PlayerSnapshot {
   hasSubmittedSecretWord?: boolean;
+  guessedWords?: string[];
+  attemptsCount?: number;
 }
 
 interface RoomSnapshot {
@@ -122,6 +124,16 @@ const run = async () => {
 
         if (scenario.difficulty === 'HARDCORE') {
           assert(updatedRoom.difficulty === 'HARDCORE', 'Hardcore difficulty survives serialization');
+        }
+
+        if (scenario.mode === 'CLASSIC') {
+          const ownUpdate = waitForRoom(host, room => room.players[host.id!]?.attemptsCount === 1);
+          const opponentUpdate = waitForRoom(guest, room => room.players[host.id!]?.attemptsCount === 1);
+          const guessed = await emitAck<AckResponse>(host, 'submit_guess', { roomId, guessWord: 'KALEM', rowIndex: 0 });
+          assert(guessed.success, 'Valid Classic guess is accepted');
+          const [own, opponent] = await Promise.all([ownUpdate, opponentUpdate]);
+          assert(own.players[host.id!].guessedWords?.[0] === 'KALEM', 'Own snapshot retains guess letters');
+          assert(opponent.players[host.id!].guessedWords === undefined, 'Opponent snapshot never receives live guess letters');
         }
 
         if (scenario.mode === 'SECRET_WORD') {

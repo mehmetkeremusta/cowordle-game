@@ -496,7 +496,7 @@ export class RoomManager {
         }
         
         if (this.io) {
-          this.io.to(roomId).emit('room_updated', this.serializeRoom(currentRoom));
+          this.publishRoom(currentRoom);
         }
 
         if (aliveCount <= (activePlayersCount > 1 ? 1 : 0)) {
@@ -521,7 +521,7 @@ export class RoomManager {
           }
           
           if (teamUpdated && this.io) {
-            this.io.to(roomId).emit('room_updated', this.serializeRoom(currentRoom));
+            this.publishRoom(currentRoom);
           }
         }
         
@@ -1002,7 +1002,7 @@ export class RoomManager {
         room: this.serializeRoom(room),
         nextRoundStartTime: room.status === 'ROUND_END' ? Date.now() + 10000 : undefined
       });
-      this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+      this.publishRoom(room);
       this.io.emit('public_rooms_updated', this.getPublicRooms());
     }
 
@@ -1013,7 +1013,7 @@ export class RoomManager {
         if (currentRoom && currentRoom.status === 'ROUND_END') {
           const result = this.startRound(roomId);
           if (!result.error && result.room && this.io) {
-            this.io.to(roomId).emit('room_updated', this.serializeRoom(result.room));
+            this.publishRoom(result.room);
             this.io.to(roomId).emit('game_started');
             this.io.emit('public_rooms_updated', this.getPublicRooms());
           }
@@ -1127,7 +1127,7 @@ export class RoomManager {
       room.currentSelectorIndex = 1;
       this.startRound(roomId);
       if (this.io) {
-        this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+        this.publishRoom(room);
         this.io.to(roomId).emit('game_started');
       }
       return;
@@ -1138,7 +1138,7 @@ export class RoomManager {
     this.timers.set(roomId, timer);
 
     if (this.io) {
-      this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+      this.publishRoom(room);
     }
   }
 
@@ -1222,13 +1222,13 @@ export class RoomManager {
       this.clearTimer(roomId);
       this.startRound(roomId);
       if (this.io) {
-        this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+        this.publishRoom(room);
         this.io.to(roomId).emit('game_started');
       }
     } else {
       room.timeRemaining = 15;
       if (this.io) {
-        this.io.to(roomId).emit('room_updated', this.serializeRoom(room));
+        this.publishRoom(room);
       }
     }
   }
@@ -1236,7 +1236,14 @@ export class RoomManager {
   /**
    * Socket'e gönderilirken private sessionToken ve canlı tur sırasında targetWord gizlenir
    */
-  public serializeRoom(room: Room) {
+  public publishRoom(room: Room): void {
+    for (const playerId of room.players.keys()) {
+      this.io?.to(playerId).emit('room_updated', this.serializeRoom(room, playerId));
+    }
+  }
+
+  public serializeRoom(room: Room, viewerId?: string) {
+    const revealTargetWord = room.status === 'ROUND_END' || room.status === 'GAME_OVER';
     const serializedPlayers: any = {};
     for (const [key, val] of room.players.entries()) {
       serializedPlayers[key] = {
@@ -1252,7 +1259,7 @@ export class RoomManager {
         matrix: (room.difficulty === 'HARDCORE' && room.status === 'PLAYING') 
           ? val.matrix.map(row => Array(5).fill('empty')) 
           : val.matrix,
-        guessedWords: val.guessedWords,
+        guessedWords: revealTargetWord || key === viewerId ? val.guessedWords : undefined,
         wordRushScore: val.wordRushScore,
         wordRushTotalGuesses: val.wordRushTotalGuesses,
         lastWordRushSolveTime: val.lastWordRushSolveTime,
@@ -1269,7 +1276,6 @@ export class RoomManager {
     }
 
     // Anti-Cheat: Hedef kelime sadece tur veya maç bittiğinde ifşa edilir
-    const revealTargetWord = room.status === 'ROUND_END' || room.status === 'GAME_OVER';
 
     return {
       id: room.id,
@@ -1300,6 +1306,8 @@ export class RoomManager {
               teamName,
               {
                 ...tState,
+                guessedWords: revealTargetWord || room.players.get(viewerId ?? '')?.team === teamName
+                  ? tState.guessedWords : [],
                 board: (room.difficulty === 'HARDCORE' && room.status === 'PLAYING') 
                   ? tState.board.map(row => Array(5).fill('empty')) 
                   : tState.board
