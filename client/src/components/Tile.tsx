@@ -16,26 +16,16 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0,
   const [currentStatus, setCurrentStatus] = useState<TileColor>('empty');
 
   useEffect(() => {
-    if (status !== 'empty' && status !== currentStatus) {
-      if (instant) {
-        setCurrentStatus(status);
-      } else {
-        const timeout1 = setTimeout(() => {
-          setIsFlipping(true);
-          setTimeout(() => {
-            setCurrentStatus(status);
-          }, 150); // Swap color halfway through the flip
-          
-          setTimeout(() => {
-            setIsFlipping(false);
-          }, 300); // Complete flip animation
-        }, delay);
-        return () => clearTimeout(timeout1);
-      }
-    } else if (status === 'empty') {
-      setCurrentStatus('empty');
+    setIsFlipping(false);
+    if (instant || status === 'empty') {
+      setCurrentStatus(status);
+      return;
     }
-  }, [status, delay, currentStatus, instant]);
+    const start = setTimeout(() => setIsFlipping(true), delay);
+    const color = setTimeout(() => setCurrentStatus(status), delay + 150);
+    const finish = setTimeout(() => setIsFlipping(false), delay + 300);
+    return () => { clearTimeout(start); clearTimeout(color); clearTimeout(finish); };
+  }, [status, delay, instant]);
 
   const hasLetter = !!letter;
   const isFilled = currentStatus !== 'empty';

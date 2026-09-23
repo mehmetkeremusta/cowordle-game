@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { socket } from '../services/socket';
 import { Board } from './Board';
@@ -29,6 +29,12 @@ const WORD_LENGTH = 5;
 
 export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialRoom, player, onLeaveRoom }) => {
   const [room, setRoom] = useState(initialRoom);
+  const clockSync = useRef({ at: performance.now(), remaining: initialRoom.timeRemaining as number,
+    survival: (initialRoom.players?.[player.id]?.survivalTimeRemaining ?? 0) as number });
+  const syncClock = (snapshot: typeof initialRoom) => {
+    clockSync.current = { at: performance.now(), remaining: snapshot.timeRemaining,
+      survival: snapshot.players?.[player.id]?.survivalTimeRemaining ?? 0 };
+  };
   const [guesses, setGuesses] = useState<string[]>([]);
   const [guessesColors, setGuessesColors] = useState<TileColor[][]>([]);
   const [guessesCounts, setGuessesCounts] = useState<{correct: number, present: number, absent: number}[]>([]);
@@ -51,6 +57,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   // Prop güncellenirse state'e yansıt
   useEffect(() => {
     if (initialRoom) {
+      syncClock(initialRoom);
       setRoom(initialRoom);
       if (initialRoom.targetWord) {
         setRevealedWord(initialRoom.targetWord);
@@ -61,6 +68,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   // Socket event dinleyicileri
   useEffect(() => {
     const onRoomUpdated = (updatedRoom: any) => {
+      syncClock(updatedRoom);
       setRoom(updatedRoom);
       if (updatedRoom.targetWord) {
         setRevealedWord(updatedRoom.targetWord);
@@ -74,6 +82,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     };
 
     const onTimeTick = (data: { timeRemaining: number }) => {
+      clockSync.current = { ...clockSync.current, at: performance.now(), remaining: data.timeRemaining };
       setRoom((prev: any) => ({ ...prev, timeRemaining: data.timeRemaining }));
       if (data.timeRemaining <= 15 && data.timeRemaining > 0) {
         playTickSound();
@@ -148,18 +157,20 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       setRoom((prev: any) => {
         if (!prev || prev.status !== 'PLAYING') return prev;
 
+        const elapsed = Math.floor((performance.now() - clockSync.current.at) / 1000);
         const updatedRoom = { ...prev };
         
         if (updatedRoom.gameMode === 'SURVIVAL') {
            if (updatedRoom.players && updatedRoom.players[player.id]) {
-               const p = updatedRoom.players[player.id];
+               const p = { ...updatedRoom.players[player.id] };
+               updatedRoom.players = { ...updatedRoom.players, [player.id]: p };
                if (!p.isEliminated && p.survivalTimeRemaining > 0) {
-                   p.survivalTimeRemaining -= 1;
+                   p.survivalTimeRemaining = Math.max(0, clockSync.current.survival - elapsed);
                }
            }
         } else {
-           if (updatedRoom.timeRemaining > 0) {
-               updatedRoom.timeRemaining -= 1;
+           if (updatedRoom.timeRemaining > 0 && !updatedRoom.isDaily && updatedRoom.roundDuration !== 86400) {
+               updatedRoom.timeRemaining = Math.max(0, clockSync.current.remaining - elapsed);
            }
         }
 
@@ -230,7 +241,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
   // Harf veya Tuş Girişi
   const handleKeyPress = useCallback((key: string) => {
-    if (room.status !== 'PLAYING') return;
+    if (room.status !== 'PLAYING' || !socket.connected || isSubmitting) return;
 
     const currentPl = room.players[player.id];
     const maxGuesses = room.maxGuesses || 6;
@@ -267,13 +278,17 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       setIsSubmitting(true);
 
       // Anti-Cheat: Tahmini sunucuya gönder ve renklendirmeyi al
-      socket.emit('submit_guess', {
+      socket.timeout(8000).emit('submit_guess', {
         roomId: room.id,
         playerId: player.id,
         guessWord: guessString,
         rowIndex: guesses.length
-      }, (res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string; shouldResetBoard?: boolean; bonusTime?: number; failedWord?: string; hardcoreCounts?: {correct: number, present: number, absent: number} }) => {
+      }, (timeoutError: Error | null, res: { success: boolean; colors?: TileColor[]; isSolved?: boolean; error?: string; shouldResetBoard?: boolean; bonusTime?: number; failedWord?: string; hardcoreCounts?: {correct: number, present: number, absent: number} }) => {
         setIsSubmitting(false);
+        if (timeoutError) {
+          setErrorMessage(uiLanguage === 'TR' ? 'Sunucu yanıt vermedi. Bağlantını kontrol edip tekrar dene.' : 'The server did not respond. Check your connection and retry.');
+          return;
+        }
 
         if (!res || !res.success) {
           playShakeSound();
@@ -376,6 +391,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
       handleKeyPress(e.key);
     };
     window.addEventListener('keydown', handleKeyDown);

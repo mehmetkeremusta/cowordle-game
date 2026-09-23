@@ -5,6 +5,9 @@ import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
 import { RoomSettingsModal } from './RoomSettingsModal';
 import { NicknameModal } from './NicknameModal';
+import { Room, Player } from '../types';
+
+type RoomResponse = { success: boolean; room: Room; player: Player; error?: string };
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
@@ -15,6 +18,7 @@ interface LobbyProps {
 
 export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const t = translations[uiLanguage];
+  const connectionError = uiLanguage === 'TR' ? 'Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.' : 'Server unavailable. Check your connection and retry.';
 
   const [viewMode, setViewMode] = useState<'MAIN' | 'PUBLIC_ROOMS'>('MAIN');
   const [nickname, setNickname] = useState(() => localStorage.getItem('wordle_nickname') || '');
@@ -34,9 +38,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const [selectedGameModeFilter, setSelectedGameModeFilter] = useState<'ALL' | 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL'>('ALL');
 
   const fetchPublicRooms = () => {
+    if (!socket.connected) { setIsRefreshing(false); return; }
     setIsRefreshing(true);
-    socket.emit('get_public_rooms', (rooms: any[]) => {
-      setPublicRooms(rooms || []);
+    socket.timeout(8000).emit('get_public_rooms', (error: Error | null, rooms: Room[]) => {
+      if (!error) setPublicRooms(rooms || []);
       setIsRefreshing(false);
     });
   };
@@ -49,8 +54,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     };
 
     socket.on('public_rooms_updated', onPublicRoomsUpdated);
+    socket.on('connect', fetchPublicRooms);
     return () => {
       socket.off('public_rooms_updated', onPublicRoomsUpdated);
+      socket.off('connect', fetchPublicRooms);
     };
   }, []);
 
@@ -80,9 +87,11 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     difficulty: 'NORMAL' | 'HARDCORE'; 
     chatEnabled: boolean 
   }) => {
+    if (!socket.connected) { setError(connectionError); return; }
     setIsCreating(true);
+    setError('');
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
-    socket.emit('create_room', { 
+    socket.timeout(8000).emit('create_room', {
       nickname: currentNickname.trim(), 
       isPublic: settings.isPublic, 
       language: settings.language, 
@@ -93,8 +102,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       isTeamPlay: settings.isTeamPlay,
       difficulty: settings.difficulty,
       chatEnabled: settings.chatEnabled
-    }, (response: any) => {
+    }, (timeoutError: Error | null, response: RoomResponse) => {
       setIsCreating(false);
+      if (timeoutError) { setError(connectionError); return; }
       if (response.success) {
         setModalState({ isOpen: false, isPublic: false });
         onJoinRoom(response.room, response.player);
@@ -105,9 +115,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   };
 
   const handleCreateDailyRoom = () => {
+    if (!socket.connected) { setError(connectionError); return; }
     setIsCreating(true);
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
-    socket.emit('create_room', { 
+    socket.timeout(8000).emit('create_room', {
       nickname: currentNickname.trim(), 
       isPublic: false, 
       language: uiLanguage, 
@@ -119,8 +130,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       difficulty: 'NORMAL',
       chatEnabled: true,
       isDaily: true
-    }, (response: any) => {
+    }, (timeoutError: Error | null, response: RoomResponse) => {
       setIsCreating(false);
+      if (timeoutError) { setError(connectionError); return; }
       if (response.success) {
         onJoinRoom(response.room, response.player);
       } else {
@@ -130,6 +142,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   };
 
   const handleJoinRoom = (roomId: string) => {
+    if (!socket.connected) { setError(connectionError); return; }
     if (!roomId.trim()) {
       setError(t.errInvalidCode);
       return;
@@ -137,7 +150,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     setError('');
 
     // Check room first before joining
-    socket.emit('check_room', roomId, (checkRes: any) => {
+    socket.timeout(8000).emit('check_room', roomId, (timeoutError: Error | null, checkRes: { exists: boolean; language?: string }) => {
+      if (timeoutError) { setError(connectionError); return; }
       if (!checkRes.exists) {
         setError(t.errJoinFailed);
         return;
@@ -150,7 +164,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       }
 
       const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
-      socket.emit('join_room', { roomId, nickname: currentNickname.trim() }, (response: any) => {
+      socket.timeout(8000).emit('join_room', { roomId, nickname: currentNickname.trim() }, (joinError: Error | null, response: RoomResponse) => {
+        if (joinError) { setError(connectionError); return; }
         if (response.success) {
           onJoinRoom(response.room, response.player);
         } else {
@@ -163,6 +178,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   if (modalState.isOpen) {
     return (
       <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+        {error && <p role="alert">{error}</p>}
         <RoomSettingsModal
           isOpen={modalState.isOpen}
           isPublic={modalState.isPublic}

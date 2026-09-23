@@ -5,6 +5,7 @@
 ---
 
 ## 📌 Proje Özeti ve Mevcut Durum
+* **2026-09-23 performans/yayın kontrolü:** Doğru hedef `play-cowordle.vercel.app` ve bu çalışma ağacıdır. Doğrudan Socket.IO yolundaki son `/` düzeltildi; WebSocket + Vercel polling yedeği hazırlandı. Canlı beş örnekte ortanca 399 → 242 ms; bu ölçüm yük testi değildir. Ping zaman aşımı, tahmin/lobi beklemeleri, sayaç çift azaltımı, hücre timer temizliği ve kopuşta eski tahtada kalma düzeltildi. Günlük oyun lazy-load ile ana paket yaklaşık 578 → 364 KB. Canlı tahmin harfleri kişiselleştirilmiş snapshot ile rakiplerden gizlendi. Detay ve kalan hosting/kalıcı oturum sınırları `RELEASE_CHECK.md` içinde. Değişiklikler canlıya gönderilmedi.
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
@@ -42,7 +43,7 @@
 - [x] **5. Durak: MVP Yol Haritası (`ROADMAP.md`)** — 7 fazlı teknik yapılabilirlik ve aşamalı teslimat planı çıkarıldı.
 - [x] **6. Durak: Proje İskeleti ve Teknoloji Kurulumu (Faz 1)** — Monorepo kuruldu, canlı WebSocket ping-pong test edildi ve GitHub reposuna push edildi.
 - [x] **7. Durak: Sözlük Motoru, Lobi ve Canlı Oyun Senkronizasyonu (Faz 2-5)** — Anti-cheat sözlük motoru, 8 kişilik odalar, 5 tur x 90s döngüsü ve canlı mini matrisler tamamlandı.
-- [ ] **8. Durak: Onboarding, Günün Kelimesi, Testler & Yayına Hazırlık (Faz 6-7)** — JTBD karşılama sayfası, ses efektleri, mobil uyum ve production build doğrulaması.
+- [ ] **8. Durak: Onboarding, Günün Kelimesi, Testler & Yayına Hazırlık (Faz 6-7)** — 2026-09-23: performans ve donma düzeltmeleri, sunucu ve 14 masaüstü/mobil regresyon senaryosu, production build doğrulaması. Canlı dağıtım, uyumayan backend ve restart/oturum kalıcılığı tamamlanmadan kesintisiz geniş lansman bitmiş sayılmaz; `RELEASE_CHECK.md`.
 
 ---
 

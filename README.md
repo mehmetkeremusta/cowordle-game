@@ -20,9 +20,11 @@ share invite links, or play the Daily Word without an account.
 - Frontend root: `client/`
 - Backend root: `server/`
 
-The frontend proxies health and Socket.IO traffic through the same Vercel
-origin. The backend URL is therefore not exposed to browsers as their gameplay
-destination.
+The frontend connects directly to the backend and upgrades to WebSocket.
+If the default backend cannot be reached, it falls back to the existing Vercel
+HTTP polling proxy. `VITE_SOCKET_URL` optionally overrides the backend at build
+time and disables that automatic fallback. `CLIENT_ORIGINS` on the backend must
+allow the frontend origin. The production hostname is already allowed.
 
 The current room engine stores rooms in process memory. A free-host restart can
 end active rooms; persistent storage is a future production hardening task.
@@ -31,4 +33,14 @@ end active rooms; persistent storage is a future production hardening task.
 
 ```powershell
 npm.cmd run check
+npm.cmd run test:e2e
 ```
+
+Install a browser once with `npx playwright install chromium`, or set
+`PLAYWRIGHT_CHANNEL=msedge` to use installed Edge. The E2E suite starts isolated
+local servers and checks desktop/mobile input, timeouts, countdowns, disconnects,
+and the production proxy fallback without changing the live site.
+
+See [RELEASE_CHECK.md](RELEASE_CHECK.md) for the measured performance changes,
+release order and infrastructure limitations. These local changes are not a
+deployment.

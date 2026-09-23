@@ -17,6 +17,7 @@
     "build": "npm run build --workspace=server && npm run build --workspace=client",
     "lint": "npm run lint --workspace=server && npm run lint --workspace=client",
     "test": "npm run test --workspace=server",
+    "test:e2e": "npm run test:e2e --workspace=client",
     "check": "npm run lint && npm run test && npm run build"
   },
   "devDependencies": {

@@ -1,10 +1,10 @@
-name: Legacy CI
+name: CoWordle CI
 
 on:
   push:
-    branches: [legacy-modes]
+    branches: [main, legacy-modes]
   pull_request:
-    branches: [legacy-modes]
+    branches: [main, legacy-modes]
   workflow_dispatch:
 
 permissions:
@@ -24,3 +24,5 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

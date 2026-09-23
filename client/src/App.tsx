@@ -1,19 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { socket, measureLatency, wakeSocketServer } from './services/socket';
 import { Wifi, WifiOff, Zap } from 'lucide-react';
 import { Lobby } from './components/Lobby';
 import { RoomLobby } from './components/RoomLobby';
 import { MultiplayerGame } from './components/MultiplayerGame';
-import { SinglePlayerGame } from './components/SinglePlayerGame';
 import { toggleMute, getMuted } from './services/audio';
 import { translations, Language } from './utils/translations';
 import { SettingsModal } from './components/SettingsModal';
 import { StatsModal } from './components/StatsModal';
 import { TutorialModal } from './components/TutorialModal';
 import { Settings, BarChart3, HelpCircle } from 'lucide-react';
-import { Toaster } from 'react-hot-toast';
+import toast, { Toaster } from 'react-hot-toast';
 
 type ViewMode = 'LOBBY' | 'ROOM_LOBBY' | 'GAME_SINGLE' | 'GAME_MULTI';
+const SinglePlayerGame = React.lazy(() => import('./components/SinglePlayerGame').then(module => ({ default: module.SinglePlayerGame })));
 
 export const App: React.FC = () => {
   const [isConnected, setIsConnected] = useState<boolean>(socket.connected);
@@ -24,6 +24,8 @@ export const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('LOBBY');
   const [currentRoom, setCurrentRoom] = useState<any>(null);
   const [currentPlayer, setCurrentPlayer] = useState<any>(null);
+  const activeRoomRef = useRef(false);
+  activeRoomRef.current = currentRoom !== null;
   
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
@@ -72,6 +74,17 @@ export const App: React.FC = () => {
 
     const onDisconnect = () => {
       setIsConnected(false);
+      setLatency(null);
+      // This server removes disconnected players immediately. Do not leave a
+      // board bound to the old socket id after the transport reconnects.
+      if (activeRoomRef.current) {
+        setCurrentRoom(null);
+        setCurrentPlayer(null);
+        setViewMode('LOBBY');
+        toast.error(localStorage.getItem('wordle_language') === 'EN'
+          ? 'Connection lost. Please rejoin your room.'
+          : 'Bağlantı koptu. Lütfen odana yeniden katıl.');
+      }
     };
 
     const onRoomUpdated = (updatedRoom: any) => {
@@ -95,7 +108,7 @@ export const App: React.FC = () => {
     }
 
     const interval = setInterval(() => {
-      if (socket.connected) {
+      if (socket.connected && document.visibilityState === 'visible') {
         handlePing();
       }
     }, 4000);
@@ -263,9 +276,11 @@ export const App: React.FC = () => {
         )}
 
         {viewMode === 'GAME_SINGLE' && (
+          <React.Suspense fallback={<p role="status">{uiLanguage === 'TR' ? 'Oyun yükleniyor…' : 'Loading game…'}</p>}>
           <SinglePlayerGame 
             onBackToLobby={() => setViewMode('LOBBY')}
           />
+          </React.Suspense>
         )}
 
         {viewMode === 'GAME_MULTI' && (

@@ -1,28 +1,43 @@
-import { io, Socket } from 'socket.io-client';
+import { Manager, Socket } from 'socket.io-client';
 
-const useSameOriginProxy = import.meta.env.PROD;
+const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL?.trim();
+let useSameOriginProxy = false;
 
-// Production browsers talk only to the public Vercel origin. Vercel proxies
-// Socket.IO polling to Render, avoiding client-side DNS, CORS and network blocks
-// against onrender.com. Local development still connects directly to port 3001.
-export const SOCKET_URL = import.meta.env.PROD
-  ? window.location.origin
-  : (import.meta.env.VITE_SOCKET_URL?.trim() || `http://${window.location.hostname}:3001`);
+// Direct transport avoids two proxy requests for every gameplay action.
+export const SOCKET_URL = configuredSocketUrl || (import.meta.env.PROD
+  ? 'https://cowordle-legacy.onrender.com'
+  : `http://${window.location.hostname}:3001`);
 
-export const socket: Socket = io(SOCKET_URL, {
+const endpoint = new URL(SOCKET_URL);
+export const socket: Socket = new Manager({
+  hostname: endpoint.hostname,
+  port: endpoint.port || (endpoint.protocol === 'https:' ? '443' : '80'),
+  secure: endpoint.protocol === 'https:',
   path: '/socket.io',
-  addTrailingSlash: false,
+  addTrailingSlash: true,
   autoConnect: true,
   reconnection: true,
   reconnectionAttempts: Infinity,
   reconnectionDelay: 1000,
   reconnectionDelayMax: 4000,
   randomizationFactor: 0.5,
-  // A sleeping Render Free instance can need longer than Socket.IO's default
-  // timeout. Start with a normal HTTP handshake, then upgrade to WebSocket.
-  timeout: 70000,
+  timeout: 10000,
   transports: ['polling', 'websocket'],
   upgrade: true
+}).socket('/');
+
+// Some networks block the backend domain. Fall back once to the existing
+// same-origin proxy, whose longer timeout also accommodates a cold start.
+socket.on('connect_error', () => {
+  if (!import.meta.env.PROD || configuredSocketUrl || useSameOriginProxy) return;
+  useSameOriginProxy = true;
+  socket.io.opts.hostname = window.location.hostname;
+  socket.io.opts.port = window.location.port || (window.location.protocol === 'https:' ? '443' : '80');
+  socket.io.opts.secure = window.location.protocol === 'https:';
+  socket.io.opts.addTrailingSlash = false;
+  socket.io.opts.transports = ['polling'];
+  socket.io.opts.upgrade = false;
+  socket.io.timeout(70000);
 });
 
 export const wakeSocketServer = async (): Promise<boolean> => {
@@ -31,7 +46,7 @@ export const wakeSocketServer = async (): Promise<boolean> => {
 
   try {
     const healthPath = useSameOriginProxy ? '/api/health' : '/health';
-    const healthUrl = new URL(healthPath, SOCKET_URL).toString();
+    const healthUrl = new URL(healthPath, useSameOriginProxy ? window.location.origin : SOCKET_URL).toString();
     const response = await fetch(healthUrl, {
       cache: 'no-store',
       signal: controller.signal
@@ -44,17 +59,12 @@ export const wakeSocketServer = async (): Promise<boolean> => {
   }
 };
 
-export const measureLatency = (): Promise<number> => {
+export const measureLatency = (): Promise<number | null> => {
+  if (!socket.connected) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const start = Date.now();
-    socket.emit('ping_check', start, () => {
-      const latency = Date.now() - start;
-      resolve(latency);
+    const start = performance.now();
+    socket.timeout(1500).emit('ping_check', Date.now(), (error: Error | null) => {
+      resolve(error || !socket.connected ? null : Math.round(performance.now() - start));
     });
-
-    // Fallback in case callback is not acknowledged quickly
-    setTimeout(() => {
-      resolve(Date.now() - start);
-    }, 1500);
   });
 };
