@@ -1,8 +1,31 @@
-# CoWordle yayın kontrolü — 23 Eylül 2026
+# CoWordle yayın kontrolü — 24 Eylül 2026
 
 Hedef: https://play-cowordle.vercel.app. Doğru çalışma ağacı `cowordle-legacy`;
 klasör adı tarihsel, ürün ana CoWordle sitesidir. Bu çalışma yerel kaynakları
-hazırlar; canlıya gönderim yapılmadı.
+hazırladı. Arayüz ve sunucu `0b8fadd` commit'iyle production'a gönderildi ve
+https://play-cowordle.vercel.app üzerinde doğrulandı. Sunucu düzeltmesi
+`f903938` commit'inde yer alıyor. Render'ın eski `legacy-modes` dalı `main`
+olarak düzeltildi; `dep-dapsfbs9v7es739p67og` dağıtımı live durumunda.
+Vercel production'daki eski `VITE_SOCKET_URL` override'ı kaldırıldı;
+`dpl_Ckk8yhPnsR3aPPKdDPVPJRdMjjDA` dağıtımı canlı siteye bağlandı.
+
+Canlı arayüz kontrolü: özel oda açma, oyun başlatma ve KALEM tahmini çalıştı;
+390 px görünümde yatay taşma ve tarayıcı JavaScript hatası yok. Yayındaki
+ana paket `/assets/index-DM5A_vLY.js`. Son tarayıcı kontrolünde gerçek
+WebSocket frame'leri alındı ve ping 248 ms ölçüldü. Doğrudan backend alan adı
+test tarayıcısında engellendiğinde canlı Vercel polling yedeğiyle bağlantı
+kuruldu. İki gerçek Socket.IO istemcisiyle özel oda/katılma/başlatma/tahmin
+kontrolü geçti: kendi harfleri görünür, rakibin harfleri ve hedef gizli.
+Test odası kapatıldı. GitHub Actions 35860591495 başarılı; 14 tarayıcı testi
+dahil bütün doğrulamalar geçti. Ölçümler tüm ağlar için gecikme garantisi değildir.
+
+24 Eylül güncellemesi: Redis oda anlık görüntüleri ve oturum anahtarıyla otomatik
+yeniden bağlanma `07428c9` ile canlıya alındı. `507133c` güvenli Express sürümünü
+zorunlu kıldı; Render'da canlı, `/health` başarılı. Vercel'deki güncel istemci
+`/assets/index-BopQGUFc.js`. Canlı iki oyunculu oda/katılma/başlatma/yeniden
+bağlanma, Redis'e yazma ve oda silme kontrolleri geçti. `npm run check` başarılı;
+`npm audit` sıfır bilinen açık gösteriyor. Kullanıcının seçtiği ücretsiz plan
+korunuyor; soğuk başlangıç süresi devam ediyor.
 
 ## Ölçülen gecikme
 
@@ -27,9 +50,8 @@ aktarımıyla tekrar bağlanır. Yedek yolun daha yüksek gecikmesi devam edebil
   sınırlandı. Kopuk bağlantıda yeni tahmin/oda isteği kuyruğa eklenmez.
 - Sunucu güncellemesi ile yerel saat aynı saniyeyi iki kez azaltmaz;
   Survival saati oyuncu nesnesini doğrudan değiştirmez.
-- Mevcut sunucu kopan oyuncuyu hemen sildiği için istemci eski socket kimliğiyle
-  donmuş tahtada tutulmaz; açıklama gösterilip lobiye döner. Otomatik maç
-  kurtarma bu değişiklik kapsamında eklenmedi.
+- Kopan oyuncunun yeri kısa süre korunur; tarayıcı oturum anahtarıyla odaya,
+  skoruna ve oyun durumuna döner. Oda durumu Redis'e kaydedilip restartta yüklenir.
 - Hücre animasyonlarının zamanlayıcıları temizlenir. Sohbet alanına yazarken
   oyun tahtasına da harf girilmez. Mobil yakınlaştırma tekrar kullanılabilir.
 - Günlük oyun ve sözlükleri gerektiğinde yüklenir. Ana JavaScript paketi
@@ -50,16 +72,17 @@ aktarımıyla tekrar bağlanır. Yedek yolun daha yüksek gecikmesi devam edebil
 
 ## Yayın sırası ve kalan sınırlar
 
-1. Sunucu değişikliğini `server/` kökünden yayınla; `/health` ve iki oyuncuyla
-   kişiselleştirilmiş oda güncellemelerini doğrula.
-2. İstemciyi `client/` kökünden yayınla. Varsayılan backend için
+1. Tamamlandı: sunucu `server/` kökünden yayınlandı; `/health` ve iki oyuncuyla
+   kişiselleştirilmiş oda güncellemeleri doğrulandı.
+2. Tamamlandı: istemci `client/` kökünden yayınlandı. Varsayılan backend için
    `VITE_SOCKET_URL` boş kalmalı; özel override varsa doğru HTTPS kök adresi
    olmalı. Vercel `/socket.io` ve `/api/health` rewrite'ları korunmalı.
-3. Gerçek tarayıcıda WebSocket'e yükselme, davetle katılma, tahmin gönderme,
-   mobil oyun ve kopma sonrası kullanıcı akışını kontrol et.
+3. Tamamlandı: canlı tarayıcıda WebSocket veri akışı ve mobil görünüm; iki
+   istemciyle odaya katılma ve tahmin doğrulandı. Kopma ve zaman aşımı
+   senaryoları 14 otomatik tarayıcı testinde doğrulandı.
 
-Kesintisiz geniş lansman için mevcut altyapının sınırları çözülmeli: odalar
-sunucu belleğinde, restart/uyku odaları kaybettirir; otomatik oturum kurtarma
-yoktur. Uykuya geçmeyen, hedef oyunculara yakın bölgede bir backend ve kalıcı
-oda/oturum depolaması gerekir. Bu çalışma hosting planını veya bölgesini
-değiştirmedi; gerçek çok-instance ve yüksek trafik yük testleri yapılmadı.
+Kalan sınır: Render Free 15 dakika hareketsizlikten sonra uyur; ilk bağlantı
+yaklaşık bir dakika bekleyebilir. Redis'te odalar en fazla 24 saat tutulur,
+oyuncu etkinliği bir saati aşan odalar geri yüklenmez. Sunucu kapalıyken tur
+süresi dolarsa tur sonlandırılarak devam edilir. Gerçek çok-instance ve yüksek
+trafik yük testleri yapılmadı.

@@ -26,8 +26,10 @@ HTTP polling proxy. `VITE_SOCKET_URL` optionally overrides the backend at build
 time and disables that automatic fallback. `CLIENT_ORIGINS` on the backend must
 allow the frontend origin. The production hostname is already allowed.
 
-The current room engine stores rooms in process memory. A free-host restart can
-end active rooms; persistent storage is a future production hardening task.
+The backend stores room snapshots in Redis when `REDIS_URL` is configured and
+restores recent rooms after a restart. Players reconnect using a browser-stored
+session token. Render Free can still sleep after inactivity, so the first
+connection after a cold start can take about a minute.
 
 ## Local verification
 
@@ -42,5 +44,5 @@ local servers and checks desktop/mobile input, timeouts, countdowns, disconnects
 and the production proxy fallback without changing the live site.
 
 See [RELEASE_CHECK.md](RELEASE_CHECK.md) for the measured performance changes,
-release order and infrastructure limitations. These local changes are not a
-deployment.
+release verification and infrastructure limitations. The performance release
+is deployed to both Vercel and Render; the owner chose to retain free hosting.
