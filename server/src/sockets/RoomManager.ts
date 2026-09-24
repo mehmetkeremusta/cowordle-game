@@ -4,17 +4,22 @@ import { DictionaryEngine } from '../engines/DictionaryEngine';
 import { WordleValidator, ValidationResult } from '../engines/WordleValidator';
 import { InputValidator } from '../security/InputValidator';
 import { Server } from 'socket.io';
+import { RedisRoomStorage } from '../storage/RedisRoomStorage';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
 export class RoomManager {
   private rooms: Map<string, Room> = new Map();
   private timers: Map<string, NodeJS.Timeout> = new Map();
+  private disconnectTimers: Map<string, NodeJS.Timeout> = new Map();
   private dictionaryEngine: DictionaryEngine;
   private validator: WordleValidator;
   private io?: Server;
+  private storage?: RedisRoomStorage;
+  private pendingSaves: Map<string, Promise<void>> = new Map();
 
-  constructor() {
+  constructor(storage?: RedisRoomStorage) {
+    this.storage = storage;
     this.dictionaryEngine = DictionaryEngine.getInstance();
     this.validator = new WordleValidator();
     // 60 saniyede bir GC çalıştır (zombi odaları temizle)
@@ -23,6 +28,72 @@ export class RoomManager {
 
   public setIO(io: Server) {
     this.io = io;
+  }
+
+  public async restoreRooms(): Promise<void> {
+    if (!this.storage) return;
+    for (const room of await this.storage.getAllRooms()) {
+      if (Date.now() - room.lastActivity > 60 * 60 * 1000) {
+        await this.storage.deleteRoom(room.id);
+        continue;
+      }
+      const savedAt = (room as Room & { _savedAt?: number })._savedAt ?? Date.now();
+      const downtime = Math.max(0, Math.floor((Date.now() - savedAt) / 1000));
+      delete (room as Room & { _savedAt?: number })._savedAt;
+      room.lastActivity = Date.now();
+      this.rooms.set(room.id, room);
+      if (room.status === 'PLAYING') {
+        room.timeRemaining = Math.max(0, room.timeRemaining - downtime);
+        if (room.gameMode === 'SURVIVAL') {
+          for (const player of room.players.values()) {
+            if (player.isSpectator || player.isEliminated) continue;
+            player.survivalTotalTime = (player.survivalTotalTime ?? 0) + downtime;
+            player.survivalTimeRemaining = Math.max(0, (player.survivalTimeRemaining ?? 0) - downtime);
+            if (player.survivalTimeRemaining === 0) player.isEliminated = true;
+          }
+          if ([...room.players.values()].filter(player => !player.isSpectator && !player.isEliminated).length <= 1) {
+            this.endRound(room.id);
+            continue;
+          }
+        }
+        if (room.timeRemaining === 0 && room.gameMode !== 'SURVIVAL') this.endRound(room.id);
+        else this.startPlayingTimer(room.id);
+      } else if (room.status === 'WORD_SELECTION') {
+        room.timeRemaining = Math.max(0, room.timeRemaining - downtime);
+        if (room.timeRemaining === 0) this.handleSecretWordSelectionTick(room.id);
+        else this.timers.set(room.id, setInterval(() => this.handleSecretWordSelectionTick(room.id), 1000));
+      } else if (room.status === 'ROUND_SELECTION') {
+        room.timeRemaining = Math.max(0, room.timeRemaining - downtime);
+        if (room.timeRemaining === 0) this.handleRoundSelectionTick(room.id);
+        else this.timers.set(room.id, setInterval(() => this.handleRoundSelectionTick(room.id), 1000));
+      } else if (room.status === 'ROUND_END') {
+        setTimeout(() => {
+          const result = this.startRound(room.id);
+          if (result.room) {
+            this.publishRoom(result.room);
+            this.io?.to(room.id).emit('game_started');
+          }
+        }, 1000);
+      }
+    }
+    console.log(`[RoomManager] Restored ${this.rooms.size} rooms`);
+  }
+
+  private persistRoom(room: Room): void {
+    if (!this.storage) return;
+    const snapshot = JSON.stringify({ ...room, players: [...room.players], _savedAt: Date.now() });
+    const previous = this.pendingSaves.get(room.id) ?? Promise.resolve();
+    const next = previous.catch(() => undefined).then(() => this.storage!.saveRoom(room.id, snapshot));
+    this.pendingSaves.set(room.id, next);
+    void next.catch(error => console.error('[RoomManager] Room save failed:', error));
+  }
+
+  private deletePersistedRoom(roomId: string): void {
+    if (!this.storage) return;
+    const previous = this.pendingSaves.get(roomId) ?? Promise.resolve();
+    const next = previous.catch(() => undefined).then(() => this.storage!.deleteRoom(roomId));
+    this.pendingSaves.set(roomId, next);
+    void next.catch(error => console.error('[RoomManager] Room delete failed:', error));
   }
 
   private generateRoomId(prefix: string = 'WDL-'): string {
@@ -100,6 +171,7 @@ export class RoomManager {
     }
 
     this.rooms.set(roomId, room);
+    this.persistRoom(room);
     return { room, player: host };
   }
 
@@ -137,11 +209,19 @@ export class RoomManager {
     };
 
     room.players.set(socketId, player);
+    if (![...room.players.values()].some(candidate => candidate.isHost && this.io?.sockets.sockets.has(candidate.id))) {
+      for (const candidate of room.players.values()) candidate.isHost = false;
+      player.isHost = true;
+    }
     room.lastActivity = Date.now();
+    this.persistRoom(room);
     return { room, player };
   }
 
   public leaveRoom(roomId: string, socketId: string): Room | null {
+    const pending = this.disconnectTimers.get(socketId);
+    if (pending) clearTimeout(pending);
+    this.disconnectTimers.delete(socketId);
     const room = this.rooms.get(roomId);
     if (room) {
       const player = room.players.get(socketId);
@@ -154,6 +234,7 @@ export class RoomManager {
       if (room.players.size === 0) {
         this.clearTimer(roomId);
         this.rooms.delete(roomId);
+        this.deletePersistedRoom(roomId);
         return null;
       }
 
@@ -209,11 +290,56 @@ export class RoomManager {
     const changes: { roomId: string, room: Room | null }[] = [];
     for (const [roomId, room] of this.rooms.entries()) {
       if (room.players.has(socketId)) {
-        const updatedRoom = this.leaveRoom(roomId, socketId);
-        changes.push({ roomId, room: updatedRoom });
+        const pending = setTimeout(() => {
+          this.disconnectTimers.delete(socketId);
+          const updatedRoom = this.leaveRoom(roomId, socketId);
+          if (updatedRoom) this.publishRoom(updatedRoom);
+          this.io?.emit('public_rooms_updated', this.getPublicRooms());
+        }, this.storage ? 30 * 60 * 1000 : 120000);
+        this.disconnectTimers.set(socketId, pending);
+        changes.push({ roomId, room });
       }
     }
     return changes;
+  }
+
+  public resumeRoom(roomId: string, sessionToken: string, socketId: string): { room: Room | null, player: Player | null } {
+    const room = this.rooms.get(roomId);
+    if (!room || !sessionToken) return { room: null, player: null };
+    const entry = [...room.players.entries()].find(([, player]) => player.sessionToken === sessionToken);
+    if (!entry) return { room: null, player: null };
+    const [oldId, player] = entry;
+    const pending = this.disconnectTimers.get(oldId);
+    if (pending) clearTimeout(pending);
+    this.disconnectTimers.delete(oldId);
+    if (oldId !== socketId) {
+      room.players.delete(oldId);
+      player.id = socketId;
+      room.players.set(socketId, player);
+      for (const team of Object.values(room.teams || {})) {
+        team.players = team.players.map(id => id === oldId ? socketId : id);
+        if (team.currentTurnPlayerId === oldId) team.currentTurnPlayerId = socketId;
+      }
+      if (room.duelState) {
+        if (room.duelState.currentTurnPlayerId === oldId) room.duelState.currentTurnPlayerId = socketId;
+        if (room.duelState.roundStarterPlayerId === oldId) room.duelState.roundStarterPlayerId = socketId;
+        if (oldId in room.duelState.duelScores) {
+          room.duelState.duelScores[socketId] = room.duelState.duelScores[oldId];
+          delete room.duelState.duelScores[oldId];
+        }
+      }
+      room.roundSelectionOrder = room.roundSelectionOrder?.map(id => id === oldId ? socketId : id);
+      if (room.roundOwners) for (const slot of Object.keys(room.roundOwners)) {
+        if (room.roundOwners[Number(slot)] === oldId) room.roundOwners[Number(slot)] = socketId;
+      }
+      if (room.previousMatchScores && oldId in room.previousMatchScores) {
+        room.previousMatchScores[socketId] = room.previousMatchScores[oldId];
+        delete room.previousMatchScores[oldId];
+      }
+    }
+    room.lastActivity = Date.now();
+    this.persistRoom(room);
+    return { room, player };
   }
 
   public changeColor(roomId: string, socketId: string, newColor: string): Room | null {
@@ -470,6 +596,11 @@ export class RoomManager {
     }
 
     // Senkron sayaç başlat
+    this.startPlayingTimer(roomId);
+    return { room };
+  }
+
+  private startPlayingTimer(roomId: string): void {
     const timer = setInterval(() => {
       const currentRoom = this.rooms.get(roomId);
       if (!currentRoom || currentRoom.status !== 'PLAYING') {
@@ -550,7 +681,6 @@ export class RoomManager {
     }, 1000);
 
     this.timers.set(roomId, timer);
-    return { room };
   }
 
   public passRelayTurn(room: Room, teamName: TeamName) {
@@ -1033,11 +1163,12 @@ export class RoomManager {
   private gc() {
     const now = Date.now();
     for (const [id, room] of this.rooms.entries()) {
-      const timeout = room.isDaily ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000;
+      const timeout = room.isDaily ? 24 * 60 * 60 * 1000 : (this.storage ? 60 * 60 * 1000 : 10 * 60 * 1000);
       if (now - room.lastActivity > timeout) {
         console.log(`[GC] Zombi oda temizlendi: ${id}`);
         this.clearTimer(id);
         this.rooms.delete(id);
+        this.deletePersistedRoom(id);
       }
     }
   }
@@ -1237,6 +1368,7 @@ export class RoomManager {
    * Socket'e gönderilirken private sessionToken ve canlı tur sırasında targetWord gizlenir
    */
   public publishRoom(room: Room): void {
+    this.persistRoom(room);
     for (const playerId of room.players.keys()) {
       this.io?.to(playerId).emit('room_updated', this.serializeRoom(room, playerId));
     }

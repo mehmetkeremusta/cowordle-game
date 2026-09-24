@@ -14,6 +14,7 @@ import toast, { Toaster } from 'react-hot-toast';
 
 type ViewMode = 'LOBBY' | 'ROOM_LOBBY' | 'GAME_SINGLE' | 'GAME_MULTI';
 const SinglePlayerGame = React.lazy(() => import('./components/SinglePlayerGame').then(module => ({ default: module.SinglePlayerGame })));
+const ACTIVE_SESSION_KEY = 'cowordle_active_session';
 
 export const App: React.FC = () => {
   const [isConnected, setIsConnected] = useState<boolean>(socket.connected);
@@ -25,6 +26,7 @@ export const App: React.FC = () => {
   const [currentRoom, setCurrentRoom] = useState<any>(null);
   const [currentPlayer, setCurrentPlayer] = useState<any>(null);
   const activeRoomRef = useRef(false);
+  const resumePendingRef = useRef(false);
   activeRoomRef.current = currentRoom !== null;
   
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -70,21 +72,40 @@ export const App: React.FC = () => {
     const onConnect = () => {
       setIsConnected(true);
       handlePing();
+      const stored = localStorage.getItem(ACTIVE_SESSION_KEY);
+      if (!stored || resumePendingRef.current) return;
+      try {
+        const { roomId, sessionToken } = JSON.parse(stored);
+        if (typeof roomId !== 'string' || typeof sessionToken !== 'string') throw new Error('Invalid session');
+        resumePendingRef.current = true;
+        socket.timeout(10000).emit('resume_room', { roomId, sessionToken }, (error: Error | null, response: { success?: boolean; room?: unknown; player?: unknown }) => {
+          resumePendingRef.current = false;
+          if (error || !response?.success || !response.room || !response.player) {
+            if (socket.connected) {
+              localStorage.removeItem(ACTIVE_SESSION_KEY);
+              if (activeRoomRef.current) {
+                setCurrentRoom(null);
+                setCurrentPlayer(null);
+                setViewMode('LOBBY');
+                toast.error('Oda oturumu sona erdi. Yeniden katılabilirsin.');
+              }
+            }
+            return;
+          }
+          const room = response.room as { status: string };
+          setCurrentRoom(room);
+          setCurrentPlayer(response.player);
+          setViewMode(room.status === 'LOBBY' ? 'ROOM_LOBBY' : 'GAME_MULTI');
+        });
+      } catch {
+        localStorage.removeItem(ACTIVE_SESSION_KEY);
+      }
     };
 
     const onDisconnect = () => {
       setIsConnected(false);
       setLatency(null);
-      // This server removes disconnected players immediately. Do not leave a
-      // board bound to the old socket id after the transport reconnects.
-      if (activeRoomRef.current) {
-        setCurrentRoom(null);
-        setCurrentPlayer(null);
-        setViewMode('LOBBY');
-        toast.error(localStorage.getItem('wordle_language') === 'EN'
-          ? 'Connection lost. Please rejoin your room.'
-          : 'Bağlantı koptu. Lütfen odana yeniden katıl.');
-      }
+      resumePendingRef.current = false;
     };
 
     const onRoomUpdated = (updatedRoom: any) => {
@@ -165,6 +186,9 @@ export const App: React.FC = () => {
   };
 
   const handleJoinRoom = (room: any, player: any) => {
+    if (room?.id && player?.sessionToken) {
+      localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({ roomId: room.id, sessionToken: player.sessionToken }));
+    }
     setCurrentRoom(room);
     setCurrentPlayer(player);
     if (room.status === 'PLAYING' || room.status === 'GAME_OVER') {
@@ -175,6 +199,7 @@ export const App: React.FC = () => {
   };
 
   const handleLeaveRoom = () => {
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
     setCurrentRoom(null);
     setCurrentPlayer(null);
     setViewMode('LOBBY');

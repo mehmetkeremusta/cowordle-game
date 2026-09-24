@@ -24,6 +24,7 @@ interface AckResponse {
   success: boolean;
   error?: string;
   room?: RoomSnapshot;
+  player?: { id: string; sessionToken: string; nickname: string };
 }
 
 const assert = (condition: boolean, message: string) => {
@@ -150,6 +151,22 @@ const run = async () => {
           const serialized = JSON.stringify(secretRoom);
           assert(!serialized.includes('KALEM'), 'Secret Word value is not leaked in room broadcasts');
           assert(!serialized.includes('secretWord'), 'Private secretWord field is not serialized');
+        }
+
+        if (scenario.mode === 'CLASSIC' && scenario.difficulty === 'NORMAL') {
+          const oldId = guest.id!;
+          const token = joined.player!.sessionToken;
+          guest.close();
+          const resumedClient = await connectClient(url);
+          try {
+            const rejected = await emitAck<AckResponse>(resumedClient, 'resume_room', { roomId, sessionToken: 'wrong-token' });
+            assert(!rejected.success, 'Invalid reconnect token is rejected');
+            const resumed = await emitAck<AckResponse>(resumedClient, 'resume_room', { roomId, sessionToken: token });
+            assert(resumed.success && resumed.player?.id === resumedClient.id, 'Disconnected player resumes with a new socket');
+            assert(!resumed.room?.players[oldId] && Boolean(resumed.room?.players[resumedClient.id!]), 'Room player identity is remapped');
+          } finally {
+            resumedClient.close();
+          }
         }
       } finally {
         host.close();

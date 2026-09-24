@@ -1,7 +1,7 @@
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
-const tests = ['validator', 'security_ratelimit', 'multiplayer_simulation', 'legacy_modes'];
+const tests = ['validator', 'security_ratelimit', 'multiplayer_simulation', 'legacy_modes', 'room_recovery'];
 for (const test of tests) {
   const result = spawnSync(process.execPath, [path.join(__dirname, '../dist/tests', test + '.test.js')], {
     stdio: 'inherit',

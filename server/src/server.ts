@@ -3,6 +3,7 @@ import http from 'http';
 import { Server, Socket } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { RedisRoomStorage } from './storage/RedisRoomStorage';
 
 dotenv.config();
 
@@ -62,10 +63,19 @@ const io = new Server(server, {
 
 import { setupSockets } from './sockets';
 
-// Initialize socket handlers
-setupSockets(io);
+// Restore rooms before accepting clients so reconnects see the last saved state.
+const start = async () => {
+  const storage = process.env.REDIS_URL ? new RedisRoomStorage(process.env.REDIS_URL) : undefined;
+  if (storage) await storage.connect();
+  const roomManager = setupSockets(io, storage);
+  await roomManager.restoreRooms();
+  server.listen(PORT, () => {
+    console.log(`🚀 [Server] Wordle backend running on http://localhost:${PORT}`);
+    console.log(`📡 [Socket.io] WebSocket server ready for connections`);
+  });
+};
 
-server.listen(PORT, () => {
-  console.log(`🚀 [Server] Wordle backend running on http://localhost:${PORT}`);
-  console.log(`📡 [Socket.io] WebSocket server ready for connections`);
+void start().catch(error => {
+  console.error('[Server] Startup failed:', error);
+  process.exit(1);
 });

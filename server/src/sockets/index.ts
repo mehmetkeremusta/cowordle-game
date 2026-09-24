@@ -3,9 +3,10 @@ import { RoomManager } from './RoomManager';
 import { DictionaryEngine } from '../engines/DictionaryEngine';
 import { RateLimiter } from '../security/RateLimiter';
 import { InputValidator } from '../security/InputValidator';
+import { RedisRoomStorage } from '../storage/RedisRoomStorage';
 
-export const setupSockets = (io: Server) => {
-  const roomManager = new RoomManager();
+export const setupSockets = (io: Server, storage?: RedisRoomStorage) => {
+  const roomManager = new RoomManager(storage);
   roomManager.setIO(io);
   const dictionaryEngine = DictionaryEngine.getInstance();
   const rateLimiter = RateLimiter.getInstance();
@@ -114,6 +115,22 @@ export const setupSockets = (io: Server) => {
       
       roomManager.publishRoom(room);
       io.emit('public_rooms_updated', roomManager.getPublicRooms());
+    });
+
+    socket.on('resume_room', (data: { roomId: string; sessionToken: string }, callback?: (response: any) => void) => {
+      const roomValidation = InputValidator.validateRoomId(data?.roomId);
+      if (!roomValidation.isValid || typeof data?.sessionToken !== 'string' || data.sessionToken.length > 100) {
+        callback?.({ success: false, error: 'Geçersiz oturum.' });
+        return;
+      }
+      const { room, player } = roomManager.resumeRoom(roomValidation.roomId, data.sessionToken, socket.id);
+      if (!room || !player) {
+        callback?.({ success: false, error: 'Oturum bulunamadı.' });
+        return;
+      }
+      socket.join(room.id);
+      callback?.({ success: true, room: roomManager.serializeRoom(room, socket.id), player });
+      roomManager.publishRoom(room);
     });
 
     socket.on('update_manual_colors', (data: { roomId: string, rowIndex: number, colors: any[] }) => {
@@ -347,4 +364,5 @@ export const setupSockets = (io: Server) => {
       }
     });
   });
+  return roomManager;
 };
