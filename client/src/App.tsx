@@ -78,7 +78,9 @@ export const App: React.FC = () => {
         const { roomId, sessionToken } = JSON.parse(stored);
         if (typeof roomId !== 'string' || typeof sessionToken !== 'string') throw new Error('Invalid session');
         resumePendingRef.current = true;
+        const requestedSocketId = socket.id;
         socket.timeout(10000).emit('resume_room', { roomId, sessionToken }, (error: Error | null, response: { success?: boolean; room?: unknown; player?: unknown }) => {
+          if (socket.id !== requestedSocketId || localStorage.getItem(ACTIVE_SESSION_KEY) !== stored) return;
           resumePendingRef.current = false;
           if (error || !response?.success || !response.room || !response.player) {
             if (socket.connected) {
