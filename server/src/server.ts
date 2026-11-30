@@ -13,7 +13,7 @@ dotenv.config();
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3001);
-const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? 'https://cowordle-client.vercel.app')
+const configuredOrigins = (process.env.ALLOWED_ORIGINS || process.env.CLIENT_ORIGINS || 'https://cowordle-client.vercel.app,https://play-cowordle.vercel.app')
   .split(',')
   .map(origin => origin.trim())
   .filter(Boolean);
