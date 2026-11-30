@@ -3,11 +3,13 @@ import Avatar from 'boring-avatars';
 import confetti from 'canvas-confetti';
 import { Crown, LogOut, Medal, Play, Share2, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { Player } from '../types';
+import { GameMode, Player, Room } from '../types';
 import { playWinSound } from '../services/audio';
 import { trackShare } from '../services/analytics';
 import { getAvatarColors } from '../utils/colors';
 import { Language, translations } from '../utils/translations';
+
+import { ScoreEntry, scoreEntries, MODE_LABELS } from '../utils/gameModes';
 
 interface FinalScoreboardProps {
   players: Player[];
@@ -17,6 +19,10 @@ interface FinalScoreboardProps {
   onLeaveRoom: () => void;
   language?: Language;
   targetWords?: string[];
+  gameMode?: GameMode;
+  isTeamPlay?: boolean;
+  teams?: Room['teams'];
+  isDaily?: boolean;
 }
 
 export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
@@ -27,14 +33,15 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   onLeaveRoom,
   language = 'TR',
   targetWords = [],
+  gameMode = 'CLASSIC', isTeamPlay = false, teams, isDaily = false,
 }) => {
   const t = translations[language] || translations.TR;
-  const sortedPlayers = useMemo(() => [...players].sort((first, second) => second.score - first.score), [players]);
+  const sortedPlayers = useMemo(() => scoreEntries(players, gameMode, teams, isTeamPlay, language), [players, gameMode, teams, isTeamPlay, language]);
   const [winner, second, third] = sortedPlayers;
   const hasCelebrated = useRef(false);
 
   useEffect(() => {
-    if (hasCelebrated.current || winner?.id !== currentPlayerId) return;
+    if (hasCelebrated.current || !winner?.memberIds.includes(currentPlayerId)) return;
     hasCelebrated.current = true;
     playWinSound();
     const end = Date.now() + 2500;
@@ -57,11 +64,11 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
   const handleShare = () => {
     const currentPlayer = players.find(player => player.id === currentPlayerId);
     if (!currentPlayer) return;
-    const rank = sortedPlayers.findIndex(player => player.id === currentPlayer.id) + 1;
+    const rank = sortedPlayers.findIndex(player => player.memberIds.includes(currentPlayer.id)) + 1;
     const siteUrl = window.location.origin;
     const text = language === 'TR'
-      ? `COWORDLE CLASSIC\nSıralamam: ${rank}.\nSkor: ${currentPlayer.score}p\n${siteUrl}`
-      : `COWORDLE CLASSIC\nMy rank: ${rank}.\nScore: ${currentPlayer.score}p\n${siteUrl}`;
+      ? `COWORDLE ${MODE_LABELS[language][gameMode]}\nSıralamam: ${rank}.\nSkor: ${currentPlayer.score}p\n${siteUrl}`
+      : `COWORDLE ${MODE_LABELS[language][gameMode]}\nMy rank: ${rank}.\nScore: ${currentPlayer.score}p\n${siteUrl}`;
 
     if (navigator.share) {
       void navigator.share({ title: 'CoWordle', text, url: siteUrl })
@@ -75,7 +82,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
     copyToClipboard(text);
   };
 
-  const podiumPlayer = (podiumEntry: Player, rank: 1 | 2 | 3) => {
+  const podiumPlayer = (podiumEntry: ScoreEntry, rank: 1 | 2 | 3) => {
     const isWinner = rank === 1;
     const height = rank === 1 ? 130 : rank === 2 ? 90 : 70;
     const medalColor = rank === 1 ? '#FACC15' : rank === 2 ? '#94A3B8' : '#B45309';
@@ -91,7 +98,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
           </div>
         </div>
         <span style={{ fontWeight: isWinner ? 800 : 700, fontSize: isWinner ? '1.1rem' : '0.95rem', color: podiumEntry.color, maxWidth: isWinner ? 120 : 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {podiumEntry.nickname} {podiumEntry.id === currentPlayerId && t.you}
+          {podiumEntry.nickname} {podiumEntry.memberIds.includes(currentPlayerId) && t.you}
         </span>
         <div style={{ width: '100%', height, backgroundColor: 'var(--bg-card)', border: `1px solid ${medalColor}`, borderBottom: 'none', borderRadius: '12px 12px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '10px 4px', textAlign: 'center' }}>
           {isWinner && <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900 }}>👑 {t.champion}</div>}
@@ -112,6 +119,11 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         </div>
       )}
 
+      <div className="glass-card" style={{ padding: 16 }}>
+        {sortedPlayers.map((entry, index) => <div key={entry.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: 10 }}>
+          <span>{index + 1}. {entry.nickname}{entry.detail && <small style={{ display: 'block' }}>{entry.detail}</small>}</span><strong>{entry.score} {gameMode === 'WORD_RUSH' ? (language === 'TR' ? 'kelime' : 'words') : t.points}</strong>
+        </div>)}
+      </div>
       {targetWords.length > 0 && (
         <div style={{ marginTop: '16px', width: '100%', marginBottom: '8px' }}>
           <h4 style={{ color: 'var(--text-muted)', margin: '0 0 12px', textAlign: 'center', fontSize: '0.95rem' }}>
@@ -128,7 +140,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '4px' }}>
-        {isHost ? (
+        {isHost && !isDaily ? (
           <button className="btn btn-primary" onClick={onPlayAgain} style={{ padding: '16px', fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
             <Play size={20} /><span>{t.playAgain}</span>
           </button>

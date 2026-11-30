@@ -1,5 +1,17 @@
 # AGENTS.md — Proje Anayasası ve Karpathy Geliştirme Manifestosu
 
+## Güncel ürün kararı — 2026-08-28
+
+Kullanıcının açık talebiyle özellik azaltma kararı iptal edildi. Aşağıdaki tarihsel ilk-faz kısıtlarından farklı olarak **mevcut hiçbir özellik ayrıca onay alınmadan kaldırılmayacak veya Legacy'ye yönlendirilerek ana üründen saklanmayacak**.
+
+- Ana sitede CLASSIC, WORD_RUSH, SURVIVAL, RELAY_RACE, SECRET_WORD ve DUEL; Hard ve Hardcore seçenekleri; dört takım; açık/özel oda ayarları; 4–8 tahmin; desteklenen süreler ve süresiz oyun; günlük ortak oda; isteğe bağlı oda sohbeti korunur.
+- Quick Match standart Classic için kısa yoldur. Kullanıcının kurduğu açık odalar da özelleştirilebilir.
+- Klasik puanlama 100/75/50/25 değildir: 40 temel + tahmin bonusu + süre bonusu; çözemeyene benzersiz ipucu puanı. Tuzak kelime sahibinin özgün 0–100 / -50 metriği; Düello tur galibiyeti; Word Rush kelime sayısı; Survival hayatta kalma sırası korunur.
+- Redis/oda kilidi, gizli hedef ve reconnect güvenliği korunur. Hardcore'un gerçek renkleri istemciye sızmaz; elle renk notları doğrulama matrisinden ayrıdır. Tuzak kelimesi yalnızca onu belirleyen oyuncunun kişisel snapshot'ında görünür.
+- `cowordle-legacy` ayrı çalışma ağacıdır; ana ürün değişiklikleri onu değiştirmez.
+- `npm run test` derlenmiş testleri çalıştırır. Playwright sabit kelimeleri yalnızca loopback test sunucusunda kullanır; production'a test endpoint'i eklenmez.
+- Bu karar, aşağıdaki sohbet/mod kaldırma ve sabit puanlama hükümleriyle çeliştiğinde önceliklidir.
+
 > **Tek Doğru Kaynağı (Single Source of Truth)**: Bu dosya, projede çalışacak tüm AI ajanları ve geliştiriciler için kalıcı çalışma belleğidir. Çelişki durumunda bu dosya ve `DESIGN.md` esastır.
 
 ---

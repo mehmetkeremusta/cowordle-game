@@ -8,7 +8,7 @@
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
 * **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
-* **Mevcut Durum:** 🟢 **8 durak tamamlandı; Classic-only, yönetilen Redis kullanan production canlı ve doğrulandı.** Render `/health` yanıtı `storage: redis` ve sağlıklı durum döndürür. Ana çalışma dalında hibrit ürün genişlemesi yerel olarak tamamlandı: Quick Match/açık oda havuzu sabit Klasik kalırken özel Klasik odalara hazır ayarlar, dinamik süre/tahmin hakkı, sunucu taraflı Zor Mod ve performans bazlı puanlama geri eklendi; görünür Mod Merkezi diğer parti modlarını ayrı ve değişmeden kalan Legacy arenasına yönlendirir. Bu hibrit değişiklik henüz production'a gönderilmedi. Yerel doğrulamada lint ve production build başarılı, derlenmiş sunucu testleri eksiksiz geçti ve Playwright masaüstü+mobil paketi 16/16 başarı verdi. Render Free halen tek instance çalıştırdığı için gerçek çok-instance yüksek erişilebilirlik ve staging yük testi operasyonel takip maddesidir.
+* **Mevcut Durum (2026-08-28):** Kullanıcının açık isteğiyle özellik azaltma ve modları Legacy'ye yönlendirme kararı iptal edildi. Ana çalışma ağacında altı mod (Klasik, Word Rush, Survival, Bayrak Yarışı, Düello, Tuzak), Hard/Hardcore, dört takım, açık/özel oda ayarları, süresiz oyun, günlük ortak oda ve sohbet geri getirildi. Yeni Redis/oda kilidi/reconnect/gizlilik motoru ile önceki performans puanı, beyaz sarı-kutu harfleri ve sonuç görünürlüğü düzeltmeleri korundu. Envanter ve doğrulama kapsamı: `FEATURE_RESTORATION.md`. **Bu çalışma yereldir; push veya production dağıtımı yapılmadı. Canlı site bu tur yeniden doğrulanmadı.** `cowordle-legacy` değiştirilmedi. Gerçek Redis çok-instance failover, production kota ve yük testi ayrı yayın kontrolüdür.
 
 ---
 
@@ -16,6 +16,7 @@
 
 | Tarih | Konu / Karar | Alınan Karar | Gerekçe & Detay |
 | :--- | :--- | :--- | :--- |
+| **2026-08-28** | **Tüm özgün özellikleri ana üründe koruma (2026-08-21/23 mod kısıtlarını geçersiz kılar)** | Altı mod ve Hard/Hardcore ana motor ve ana arayüzde oynanır; açık odalar da özelleştirilir. Quick Match yalnızca standart Klasik için kısa yoldur. Mevcut hiçbir özellik kullanıcı onayı olmadan kaldırılmaz veya yalnızca Legacy'ye yönlendirilmez. | Kullanıcının açık ürün tercihi. Legacy değişmeden kalırken eski kurallar mevcut kilitli/asenkron motor içine taşınır; gizli hedef, Hardcore gerçek renkleri ve oturum token'ları korunur. |
 | **2026-08-06** | **Kullanıcı Girişi** | Sıfır Kayıt (Zero-Auth) / Yalnızca Takma Ad | Arkadaş gruplarının linke tıklar tıklamaz oyuna başlamasını sağlamak; form doldurma sürtünmesini sıfırlamak. |
 | **2026-08-06** | **Oyun Formatı** | 5 Tur (5 Rounds) & Tur Başına 90 Saniye | Çok kısa olmayan, aşırı da uzamayan ideal rekabet dengesi; 5 tur sonunda en çok puanı toplayan kazanır. |
 | **2026-08-06** | **Günün Kelimesi** | Süresiz (Tekil Mod) | Klasik Wordle rahatlığında, zaman baskısı olmadan günlük zihinsel egzersiz yapılması. |
@@ -44,11 +45,13 @@
 - [x] **5. Durak: MVP Yol Haritası (`ROADMAP.md`)** — 7 fazlı teknik yapılabilirlik ve aşamalı teslimat planı çıkarıldı.
 - [x] **6. Durak: Proje İskeleti ve Teknoloji Kurulumu (Faz 1)** — Monorepo kuruldu, canlı WebSocket ping-pong test edildi ve GitHub reposuna push edildi.
 - [x] **7. Durak: Sözlük Motoru, Lobi ve Canlı Oyun Senkronizasyonu (Faz 2-5)** — Anti-cheat sözlük motoru, 8 kişilik odalar, 5 tur x 90s döngüsü ve canlı mini matrisler tamamlandı.
-- [x] **8. Durak: Onboarding, Günün Kelimesi, Testler & Yayına Hazırlık (Faz 6-7)** — Quick Match ve davet deep-link'i, reconnect, mobil uyum, erişilebilirlik, SEO/PWA, güvenlik, otomatik testler ve production build yerelde doğrulandı.
+- [x] **8. Durak: Onboarding, Günün Kelimesi, Testler & Yayına Hazırlık (Faz 6-7)** — Quick Match ve davet deep-link'i, reconnect, mobil uyum, erişilebilirlik, SEO/PWA, güvenlik, otomatik testler ve production build yerelde doğrulandı. 2026-08-28 tam özellik geri getirmesi: 38/38 masaüstü/mobil test, 183 mod kontrolü, 56/56 çok oyunculu simülasyon; üretime dağıtım henüz yapılmadı.
 
 ---
 
 ## 📅 Yol Günlüğü (Chronological Action Log)
+
+* **2026-08-28 — Tüm özelliklerin ana ürüne geri alınması:** Kullanıcı mod ve ayar sadeleştirmesini iptal etti. `7446889` geçmişi ve Legacy envanteri kullanılarak altı oyun modu, Hard/Hardcore, dört takım, açık/özel oda seçenekleri, günlük ortak oda, sohbet ve tüm tepkiler ana motora taşındı. `ModeRules` kuralları `RoomManager` storage kilidi içinde çalışır; kişiye özel snapshot'lar gizli kelimeleri ve Hardcore'un gerçek renklerini saklar. Reconnect takım/hamle/kelime sahipliğini taşır; elle renk notları gerçek puan matrisinden ayrıdır. Bayrak Yarışı puan birikimi, Düello uzatması, Tuzak seçim timeout/oyuncu ayrılışı, sonuç görünürlüğü ve oda kodunun açık oda sayfasında kesilmesi düzeltildi. Testler: 183 mod kontrolü, 56/56 çok oyunculu simülasyon ve diğer sunucu paketleri; 38/38 Playwright masaüstü/mobil senaryosu; beş gerçek turda 350 puan ve yeniden maçta sıfırlama doğrulandı. Lint, production/PWA build ve `git diff --check` başarılı. Görsel sonuçlar incelendi. Legacy temiz; kullanıcının `server/fix*.js` ve `server/refactor.js` dosyaları değiştirilmedi. **Bu işlemde commit/push/production dağıtımı yoktur.** Kapsam, sınırlar ve tekrar çalıştırma: `FEATURE_RESTORATION.md`.
 
 * **2026-08-06 22:50** — Proje başlangıcı. Standart 6 başlıklı [INTENT.md](INTENT.md) oluşturuldu.
 * **2026-08-06 22:55** — Co-op ve rekabet mekanikleri netleştirildi; anlama seviyesi 10/10'a ulaştı.
@@ -231,7 +234,7 @@ Kerem'in son push'ladığı değişiklikler (`RoomSettingsModal`, dinamik `maxGu
 ---
 
 ## ⏩ Sıradaki Adım
-* Hibrit ana arena değişikliğini onaylı hedef remote/branch'e gönderip Vercel ve Render dağıtımlarını sıralı olarak doğrulamak; backend protokolü canlıya geçmeden yeni frontend'i production'a yükseltmemek.
+* Kullanıcı yayın istediğinde tam özellikli ana arena değişikliğini onaylı hedef remote/branch'e gönderip Vercel ve Render dağıtımlarını sıralı olarak doğrulamak; yeni backend protokolü canlıya geçmeden frontend'i production'a yükseltmemek. Legacy projesine dağıtım yapmamak.
 * Sohbet içinde görünmüş olan production Redis kimlik bilgisini yeniden döndürmek; yeni değeri paylaşmadan doğrudan Render secret olarak güncellemek ve eski değerin geçersiz olduğunu doğrulamak.
 * Trafik artmadan önce Upstash komut/kota kullanımını ve Render cold start etkisini izlemek; ölçek ihtiyacı doğduğunda ücretli veya en az iki instance'lı staging ortamında gerçek multi-instance failover ve full `npm run test:load:full` senaryosunu çalıştırmak.
 * Saatlik availability monitörü aktiftir; uygulama içi error rate, disconnect rate, matchmaking süresi ve p95 gecikme panoları ile olay bazlı alarm eşiklerini üretim trafiği oluşmadan önce tamamlamak.

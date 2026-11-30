@@ -1,5 +1,7 @@
 # DESIGN.md — Canlı Çok Oyunculu Wordle Tasarım Sözleşmesi
 
+> **2026-08-28 güncellemesi:** Kullanıcı özellik azaltma kararını iptal etti. Modlar, Hard/Hardcore, takımlar, oda ayarları ve isteğe bağlı sohbet ana üründe korunur. Aşağıdaki metin ilk-faz tasarım geçmişidir; güncel özellik/puanlama kapsamı `AGENTS.md`, `MEMORY.md` ve `FEATURE_RESTORATION.md` içindedir.
+
 > **Google Labs Standardı**: Beş bölüm, ölçülebilir kararlar ve gerekçeler zinciri. Bu belge arayüz, deneyim, mimari ve görsel tasarım kararlarının tek anayasasıdır.
 
 ---

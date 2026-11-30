@@ -1,23 +1,28 @@
 import React from 'react';
 import Avatar from 'boring-avatars';
-import { Player } from '../types';
+import { GameMode, Player, Room } from '../types';
 import { getAvatarColors } from '../utils/colors';
 import { Language, translations } from '../utils/translations';
+
+import { scoreEntries } from '../utils/gameModes';
 
 interface LeaderboardProps {
   players: Player[];
   roomStatus?: string;
   language?: Language;
+  gameMode?: GameMode;
+  isTeamPlay?: boolean;
+  teams?: Room['teams'];
 }
 
 const Leaderboard: React.FC<LeaderboardProps> = ({
   players,
   roomStatus,
   language = 'TR',
+  gameMode = 'CLASSIC', isTeamPlay = false, teams,
 }) => {
   const t = translations[language] || translations.TR;
-  const displayScore = (player: Player) => player.score;
-  const sortedPlayers = [...players].sort((first, second) => displayScore(second) - displayScore(first));
+  const sortedPlayers = scoreEntries(players, gameMode, teams, isTeamPlay, language);
 
   return (
     <div className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', maxHeight: '600px', overflowY: 'auto' }}>
@@ -27,7 +32,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {sortedPlayers.map((player, index) => {
-          const score = displayScore(player);
+          const score = player.score;
           const isJustAwarded = roomStatus === 'ROUND_END' && player.roundScore > 0;
           return (
             <div
@@ -69,7 +74,8 @@ const Leaderboard: React.FC<LeaderboardProps> = ({
                   color: isJustAwarded ? 'var(--color-correct)' : 'var(--text-muted)',
                   fontWeight: isJustAwarded ? 'bold' : 'normal',
                 }}>
-                  {score} {t.points}
+                  {score} {gameMode === 'WORD_RUSH' ? (language === 'TR' ? 'kelime' : 'words') : t.points}
+                  {player.detail && <small style={{ display: 'block' }}>{player.detail}</small>}
                 </span>
               </div>
             </div>

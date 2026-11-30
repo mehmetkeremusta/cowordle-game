@@ -9,13 +9,15 @@ interface MiniBoardProps {
   isHost?: boolean;
   reaction?: { emoji: string; id: string };
   showScoreAnimation?: boolean;
+  showLetters?: boolean;
+  large?: boolean;
 }
 
-export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, showScoreAnimation }) => {
-  const wrapperWidth = '120px';
-  const tileSize = '16px';
-  const fontSize = '10px';
-  const tileGap = '4px';
+export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, showScoreAnimation, showLetters, large }) => {
+  const wrapperWidth = large ? '160px' : '120px';
+  const tileSize = large ? '24px' : '16px';
+  const fontSize = large ? '14px' : '10px';
+  const tileGap = large ? '6px' : '4px';
 
   return (
     <div style={{
@@ -24,9 +26,9 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
       alignItems: 'center',
       gap: '8px',
       padding: '12px',
-      backgroundColor: 'var(--bg-tile-empty)',
+      backgroundColor: player.team === 'RED' ? 'rgba(239, 68, 68, 0.05)' : player.team === 'BLUE' ? 'rgba(59, 130, 246, 0.05)' : 'var(--bg-tile-empty)',
       borderRadius: '4px',
-      borderLeft: `4px solid ${player.color}`,
+      borderLeft: `4px solid ${player.team === 'RED' ? '#ef4444' : player.team === 'BLUE' ? '#3b82f6' : player.color}`,
       width: wrapperWidth,
       flexShrink: 0,
       position: 'relative',
@@ -98,6 +100,8 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
               else if (color === 'present') { bgColor = 'var(--color-present)'; borderColor = 'var(--color-present)'; }
               else if (color === 'absent') { bgColor = 'var(--color-absent)'; borderColor = 'var(--color-absent)'; }
               
+              const letter = (showLetters && player.guessedWords && player.guessedWords[i]) ? player.guessedWords[i][j] : '';
+
               return (
                 <div
                   key={j}
@@ -117,6 +121,7 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
                     textTransform: 'uppercase'
                   }}
                 >
+                  {letter}
                 </div>
               );
             })}

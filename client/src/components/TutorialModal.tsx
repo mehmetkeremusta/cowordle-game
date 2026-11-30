@@ -24,7 +24,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ isOpen, onClose, u
       zIndex: 1000,
       padding: '20px'
     }}>
-      <div className="glass-card" style={{
+      <div className="glass-card" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" style={{
         width: '100%',
         maxWidth: '500px',
         maxHeight: '90dvh',
@@ -38,12 +38,13 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ isOpen, onClose, u
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <HelpCircle size={24} color="var(--color-primary)" />
-            <h2 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>
+            <h2 id="tutorial-title" style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>
               {isTr ? 'Nasıl Oynanır?' : 'How to Play'}
             </h2>
           </div>
           <button 
             onClick={onClose}
+            aria-label={isTr ? 'Kapat' : 'Close'}
             style={{
               background: 'none', border: 'none',
               color: 'var(--text-secondary)',
@@ -65,8 +66,8 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ isOpen, onClose, u
           
           <p style={{ margin: 0 }}>
             {isTr 
-              ? 'Kelimeyi 6 denemede bulmaya çalışın. Her tahmin 5 harfli geçerli bir kelime olmalıdır.' 
-              : 'Guess the word in 6 tries. Each guess must be a valid 5-letter word.'}
+              ? 'Her tahmin 5 harfli geçerli bir kelime olmalıdır. Günün Kelimesi ve standart Klasik 6 hak verir; oda kurarken 4–8 hak ve süre seçebilirsiniz.'
+              : 'Each guess must be a valid 5-letter word. Daily Word and standard Classic offer 6 tries; custom rooms offer 4–8 tries and a choice of time limit.'}
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -92,11 +93,18 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ isOpen, onClose, u
 
           <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <li>
-              <strong>{isTr ? 'Hız Önemlidir:' : 'Speed Matters:'}</strong> {isTr ? 'Aynı deneme sayısında kelimeyi bulan oyunculardan, İLK bulan (timestamp) daha yüksek puan alır.' : 'If multiple players solve in the same number of guesses, the FIRST one to solve gets a higher score.'}
+              <strong>{isTr ? 'Klasik puanı:' : 'Classic scoring:'}</strong> {isTr ? '40 temel puan + az tahmin bonusu + en fazla 30 süre bonusu. Süresiz odalarda süre bonusu yoktur. Çözemeyenler de benzersiz yeşil konum ve sarı harflerinden puan alır.' : '40 base points + a bonus for fewer guesses + up to 30 time points. Unlimited rooms have no time bonus. Unsolved boards earn partial points for unique green positions and yellow letters.'}
             </li>
             <li>
-              <strong>{isTr ? 'Puanlama:' : 'Scoring:'}</strong> {isTr ? 'Kelimeyi bulduğunuz deneme sayısına ve rakiplerinize göre sıralanır, tur bazlı puan kazanırsınız. 5 tur sonunda en çok puana sahip olan maçı kazanır!' : 'You earn points based on your guess count and speed. The player with the most points after 5 rounds wins!'}
+              <strong>Hard:</strong> {isTr ? 'Önceki yeşillerin yerini koruyun ve bulduğunuz sarı/yeşil harfleri gerekli sayıda kullanın.' : 'Keep green letters in place and reuse revealed yellow/green letters, including repeated letters.'}
             </li>
+            <li><strong>Hardcore:</strong> {isTr ? 'Harflerin doğru yerleri yerine yalnızca renk sayıları gösterilir. Tamamlanan kutulara dokunarak kendi renk notlarınızı alın; notlar puanı etkilemez.' : 'Only color counts are revealed, not their positions. Tap completed tiles to keep your own color notes; notes never affect scoring.'}</li>
+            <li><strong>Word Rush:</strong> {isTr ? '3 dakikada en çok kelimeyi bulun. Her kelimeden sonra tahta yenilenir.' : 'Solve as many words as possible in 3 minutes. Each word starts a new board.'}</li>
+            <li><strong>{isTr ? 'Hayatta Kalma:' : 'Survival:'}</strong> {isTr ? 'Yeşil +3 sn, sarı +1 sn; bitirilemeyen kelime -15 sn. Son hayatta kalan kazanır.' : 'Green +3 seconds, yellow +1 second; an unsolved word costs 15 seconds. The last survivor wins.'}</li>
+            <li><strong>{isTr ? 'Bayrak Yarışı:' : 'Relay Race:'}</strong> {isTr ? 'Dört takım, ortak takım tahtaları ve 15 saniyelik sıralı hamleler. Klasik takım oyununda ise herkes kendi tahtasında oynar ve takım ortalaması yarışır.' : 'Four teams share team boards and take 15-second turns. In Classic team play, players use individual boards and compete by team-average score.'}</li>
+            <li><strong>{isTr ? 'Düello:' : 'Duel:'}</strong> {isTr ? 'İki oyuncu ortak tahtada 20 saniyelik sırayla oynar. Bilen veya rakibi süreyi kaçıran 1 puan alır. 5 tur eşitse uzatma oynanır.' : 'Two players share a board with 20-second turns. A solve or opponent timeout earns 1 point. A tie after 5 rounds goes to overtime.'}</li>
+            <li><strong>{isTr ? 'Tuzak:' : 'Secret Word:'}</strong> {isTr ? 'Kendi kelimenizi ve tur sıranızı seçin; kendi turunuzda diğerlerini izleyin. Hiç kimse bilemezse -50; bilen varsa bilemeyenlerin oranına göre 0–100 puan alırsınız.' : 'Choose a secret word and round slot, then watch others play your word. No solvers means -50 points; otherwise earn 0–100 based on how many players fail.'}</li>
+            <li><strong>{isTr ? 'Günlük ortak oda:' : 'Daily co-op:'}</strong> {isTr ? 'Süresiz ve puansızdır. Siz bitirdikten sonra da arkadaşlarınız aynı odaya katılıp oynayabilir.' : 'No timer or points. Friends can still join and play after you finish.'}</li>
           </ul>
 
         </div>

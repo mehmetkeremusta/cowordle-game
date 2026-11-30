@@ -1,4 +1,4 @@
-import { TileColor } from '../models/types';
+import { HardcoreCounts, TileColor } from '../models/types';
 import { DictionaryEngine } from './DictionaryEngine';
 
 export interface ValidationResult {
@@ -6,6 +6,10 @@ export interface ValidationResult {
   colors: TileColor[];
   isSolved: boolean;
   errorMessage?: string;
+  shouldResetBoard?: boolean;
+  bonusTime?: number;
+  failedWord?: string;
+  hardcoreCounts?: HardcoreCounts;
 }
 
 export class WordleValidator {

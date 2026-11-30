@@ -8,13 +8,15 @@ interface TileProps {
   isActive?: boolean;
   onClick?: () => void;
   isClickable?: boolean;
+  instant?: boolean;
 }
 
-export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0, isActive = false, onClick, isClickable = false }) => {
+export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0, isActive = false, onClick, isClickable = false, instant = false }) => {
   const [isFlipping, setIsFlipping] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<TileColor>('empty');
 
   useEffect(() => {
+    if (instant) { setCurrentStatus(status); return; }
     if (status !== 'empty' && status !== currentStatus) {
       const timeout1 = setTimeout(() => {
         setIsFlipping(true);
@@ -25,7 +27,7 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0,
     } else if (status === 'empty') {
       setCurrentStatus('empty');
     }
-  }, [status, delay, currentStatus]);
+  }, [status, delay, currentStatus, instant]);
 
   const hasLetter = !!letter;
   const isFilled = currentStatus !== 'empty';

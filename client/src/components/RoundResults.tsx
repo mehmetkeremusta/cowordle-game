@@ -2,16 +2,21 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Avatar from 'boring-avatars';
 import confetti from 'canvas-confetti';
 import { Clock } from 'lucide-react';
-import { Player } from '../types';
+import { GameMode, Player, Room } from '../types';
 import { playDingSound } from '../services/audio';
 import { getAvatarColors } from '../utils/colors';
 import { Language, translations } from '../utils/translations';
+
+import { scoreEntries } from '../utils/gameModes';
 
 interface RoundResultsProps {
   players: Player[];
   solution: string;
   nextRoundTime?: number | null;
   currentPlayerId: string;
+  gameMode?: GameMode;
+  teams?: Room['teams'];
+  currentRoundOwnerId?: string;
 }
 
 const RoundResults: React.FC<RoundResultsProps> = ({
@@ -19,15 +24,13 @@ const RoundResults: React.FC<RoundResultsProps> = ({
   solution,
   nextRoundTime,
   currentPlayerId,
+  gameMode = 'CLASSIC', teams, currentRoundOwnerId,
 }) => {
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations.TR;
   const [poppingPlayerId, setPoppingPlayerId] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(0);
-  const sortedPlayers = useMemo(() => [...players].sort((first, second) => {
-    if (first.hasSolved !== second.hasSolved) return first.hasSolved ? -1 : 1;
-    return second.roundScore - first.roundScore;
-  }), [players]);
+  const sortedPlayers = useMemo(() => scoreEntries(players, gameMode, teams, false, uiLanguage).sort((a, b) => b.roundScore - a.roundScore), [players, gameMode, teams, uiLanguage]);
   const resultKey = sortedPlayers
     .map(resultPlayer => `${resultPlayer.id}:${resultPlayer.roundScore}:${resultPlayer.attemptsCount}:${resultPlayer.hasSolved}`)
     .join('|');
@@ -39,7 +42,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({
         setPoppingPlayerId(awardedPlayer.id);
         if (awardedPlayer.roundScore > 0) {
           playDingSound();
-          if (awardedPlayer.id === currentPlayerId) {
+          if (awardedPlayer.memberIds.includes(currentPlayerId)) {
             confetti({
               particleCount: 30,
               spread: 70,
@@ -101,12 +104,12 @@ const RoundResults: React.FC<RoundResultsProps> = ({
                 <div>
                   <div style={{ fontWeight: 'bold', fontSize: '1.1rem', color: roundPlayer.color }}>{roundPlayer.nickname}</div>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    {roundPlayer.hasSolved ? `${roundPlayer.attemptsCount} ${t.solvedIn}` : t.failed}
+                    {roundPlayer.id === currentRoundOwnerId ? (uiLanguage === 'TR' ? 'Kelimeyi soran' : 'Word setter') : roundPlayer.hasSolved ? `${roundPlayer.attemptsCount} ${t.solvedIn}` : t.failed}
                   </div>
                 </div>
               </div>
               <span className={isPopping && roundPlayer.roundScore > 0 ? 'score-animate' : ''} style={{ fontSize: '1.2rem', fontWeight: 'bold', color: roundPlayer.roundScore > 0 ? 'var(--color-correct)' : 'var(--text-muted)' }}>
-                +{roundPlayer.roundScore}
+                {roundPlayer.roundScore >= 0 ? '+' : ''}{roundPlayer.roundScore}
               </span>
             </div>
           );

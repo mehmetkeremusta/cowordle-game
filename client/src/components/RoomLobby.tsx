@@ -7,6 +7,9 @@ import { getAvatarColors } from '../utils/colors';
 import { Room, Player } from '../types';
 import { translations, Language } from '../utils/translations';
 import toast from 'react-hot-toast';
+import { TeamPicker } from './TeamPicker';
+import { ChatBox } from './ChatBox';
+import { MODE_LABELS } from '../utils/gameModes';
 
 interface RoomLobbyProps {
   room: Room;
@@ -19,6 +22,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
   const [room, setRoom] = useState<Room>(initialRoom);
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations['TR'];
+  useEffect(() => { setRoom(initialRoom); }, [initialRoom]);
 
   useEffect(() => {
     const onRoomUpdated = (updatedRoom: Room) => {
@@ -39,7 +43,9 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
   }, [onGameStart]);
 
   const handleStartGame = () => {
-    socket.emit('start_game', room.id);
+    socket.emit('start_game', room.id, (res: { success: boolean; error?: string }) => {
+      if (!res.success) toast.error(res.error ?? 'Game could not start.');
+    });
   };
 
   const handleLeave = () => {
@@ -58,11 +64,13 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{t.roomPrefix} {room.id}</h2>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
             <span className="badge badge-info">{room.isPublic ? t.publicBadge : t.privateBadge}</span>
-            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}><Timer size={13} aria-hidden="true" /> {room.roundDuration} {t.seconds}</span>
+            <span className="badge badge-info">{MODE_LABELS[uiLanguage][room.gameMode]}</span>
+            <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}><Timer size={13} aria-hidden="true" /> {room.roundDuration === 86400 ? '∞' : room.roundDuration} {t.seconds}</span>
             <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
               <Hash size={13} aria-hidden="true" /> {room.maxGuesses} {uiLanguage === 'TR' ? 'tahmin' : 'guesses'}
             </span>
             {room.isHardMode && <span className="badge badge-warning"><ShieldCheck size={13} aria-hidden="true" /> {uiLanguage === 'TR' ? 'Zor' : 'Hard'}</span>}
+            {room.difficulty === 'HARDCORE' && <span className="badge badge-danger">Hardcore</span>}
           </div>
         </div>
         <button className="btn btn-secondary" onClick={handleLeave} style={{ padding: '8px 12px' }}>
@@ -110,9 +118,10 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       <div style={{ backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', padding: '16px', marginBottom: '24px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', justifyContent: 'center' }}>
           <Users size={20} />
-          <span>{t.opponents} ({players.length}/8)</span>
+          <span>{t.opponents} ({players.length}/{room.gameMode === 'DUEL' ? 2 : 8})</span>
         </h3>
 
+        {(room.isTeamPlay || room.gameMode === 'RELAY_RACE') && <TeamPicker room={room} player={player} language={uiLanguage} />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
           {players.map((p: Player) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', borderLeft: `4px solid ${p.color}` }}>
@@ -144,6 +153,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           {t.waitingHostToStart}
         </div>
       )}
+      {room.chatEnabled && <ChatBox key={room.id} roomId={room.id} players={room.players} uiLanguage={uiLanguage} />}
     </div>
   );
 };

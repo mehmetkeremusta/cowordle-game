@@ -6,7 +6,9 @@ import { translations, Language } from '../utils/translations';
 import { RoomSettingsModal, RoomSettings } from './RoomSettingsModal';
 import { NicknameModal } from './NicknameModal';
 import { trackMatchFound } from '../services/analytics';
-import { Player, Room } from '../types';
+import { GameMode, Player, Room } from '../types';
+
+import { GAME_MODES, MODE_LABELS } from '../utils/gameModes';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
@@ -25,6 +27,8 @@ interface PublicRoom {
   maxGuesses: number;
   isHardMode: boolean;
   currentRound: number;
+  gameMode: GameMode;
+  difficulty?: 'NORMAL' | 'HARDCORE';
 }
 
 type PartyMode = 'CLASSIC' | 'DUEL' | 'SECRET_WORD' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE';
@@ -48,6 +52,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
+  const [initialMode, setInitialMode] = useState<GameMode>('CLASSIC');
+  const [modeFilter, setModeFilter] = useState<GameMode | 'ALL'>('ALL');
+  const [durationFilter, setDurationFilter] = useState('ALL');
+  const [styleFilter, setStyleFilter] = useState('ALL');
   const [modalState, setModalState] = useState<{ isOpen: boolean; isPublic: boolean }>({ isOpen: false, isPublic: false });
   const [showNickModal, setShowNickModal] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
@@ -92,6 +100,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
 
   const handleOpenModal = (isPublic: boolean) => {
     setError('');
+    setInitialMode('CLASSIC');
     setModalState({ isOpen: true, isPublic });
   };
 
@@ -105,6 +114,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       roundDuration: settings.roundDuration,
       maxGuesses: settings.maxGuesses,
       isHardMode: settings.isHardMode,
+      gameMode: settings.gameMode,
+      difficulty: settings.difficulty,
+      isTeamPlay: settings.isTeamPlay,
+      chatEnabled: settings.chatEnabled,
     }, (response: RoomResponse) => {
       setIsCreating(false);
       if (response.success) {
@@ -192,10 +205,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   };
 
   const openPartyMode = (mode: Exclude<PartyMode, 'CLASSIC'>) => {
-    const legacyUrl = new URL('https://cowordle-legacy.vercel.app/');
-    legacyUrl.searchParams.set('mode', mode);
-    legacyUrl.searchParams.set('lang', uiLanguage);
-    window.location.assign(legacyUrl.toString());
+    requireNickname(() => {
+      setInitialMode(mode);
+      setModalState({ isOpen: true, isPublic: false });
+    });
   };
 
   useEffect(() => {
@@ -212,6 +225,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
         <RoomSettingsModal
           isOpen={modalState.isOpen}
+          initialMode={initialMode}
           isPublic={modalState.isPublic}
           isCreating={isCreating}
           uiLanguage={uiLanguage}
@@ -222,34 +236,37 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     );
   }
 
-  const filteredRooms = publicRooms.filter(room => selectedLangFilter === 'ALL' || room.language === selectedLangFilter);
+  const filteredRooms = publicRooms.filter(room => (selectedLangFilter === 'ALL' || room.language === selectedLangFilter)
+    && (modeFilter === 'ALL' || room.gameMode === modeFilter)
+    && (durationFilter === 'ALL' || String(room.roundDuration) === durationFilter)
+    && (styleFilter === 'ALL' || (styleFilter === 'HARDCORE' ? room.difficulty === 'HARDCORE' : styleFilter === 'HARD' ? room.isHardMode : !room.isHardMode && room.difficulty !== 'HARDCORE')));
 
   const modeCopy = uiLanguage === 'TR'
     ? {
         title: 'Oyun Modları',
         subtitle: 'Hızlı Klasik maçlardan arkadaş grubuna özel parti modlarına kadar oyun tarzını seç.',
         classic: ['Klasik Yarış', '5 tur boyunca aynı kelimeyi en az tahminle çöz.', 'Ana arenada ayarla'],
-        duel: ['1v1 Düello', 'Sırayla tahmin yap; baskı altında rakibini alt et.', 'Parti arenasında oyna'],
-        secret: ['Gizli Kelime', 'Kelimeyi sen seç, arkadaşların çözmeye çalışsın.', 'Parti arenasında oyna'],
-        rush: ['Word Rush', 'Süre dolmadan mümkün olduğunca çok kelime çöz.', 'Parti arenasında oyna'],
-        survival: ['Hayatta Kalma', 'Doğru harflerle süre kazan, oyunda kalan son kişi ol.', 'Parti arenasında oyna'],
-        relay: ['Bayrak Yarışı', 'Takım arkadaşlarınla sırayla ortak tahtayı tamamla.', 'Parti arenasında oyna'],
+        duel: ['1v1 Düello', 'Sırayla tahmin yap; baskı altında rakibini alt et.', 'Ana arenada ayarla'],
+        secret: ['Gizli Kelime', 'Kelimeyi sen seç, arkadaşların çözmeye çalışsın.', 'Ana arenada ayarla'],
+        rush: ['Word Rush', 'Süre dolmadan mümkün olduğunca çok kelime çöz.', 'Ana arenada ayarla'],
+        survival: ['Hayatta Kalma', 'Doğru harflerle süre kazan, oyunda kalan son kişi ol.', 'Ana arenada ayarla'],
+        relay: ['Bayrak Yarışı', 'Takım arkadaşlarınla sırayla ortak tahtayı tamamla.', 'Ana arenada ayarla'],
         stable: 'ANA',
         beta: 'PARTİ',
-        note: 'Herkese açık hızlı eşleşme yalnızca Klasik kalır. Parti modları arkadaş odalarında oynanır; böylece eşleşme havuzu bölünmez.',
+        note: 'Tüm modlar bu sitede oynanır. Açık veya özel oda kurabilir; Hard, Hardcore ve takım ayarlarını seçebilirsin.',
       }
     : {
         title: 'Game Modes',
         subtitle: 'Choose anything from instant Classic matchmaking to party modes built for friend groups.',
         classic: ['Classic Race', 'Solve the same word in fewer guesses across five rounds.', 'Configure in the main arena'],
-        duel: ['1v1 Duel', 'Take turns guessing and outplay your opponent under pressure.', 'Play in the party arena'],
-        secret: ['Secret Word', 'Pick the word and challenge your friends to solve it.', 'Play in the party arena'],
-        rush: ['Word Rush', 'Solve as many words as possible before time runs out.', 'Play in the party arena'],
-        survival: ['Survival', 'Earn time with good clues and be the last player standing.', 'Play in the party arena'],
-        relay: ['Relay Race', 'Take turns with teammates to complete a shared board.', 'Play in the party arena'],
+        duel: ['1v1 Duel', 'Take turns guessing and outplay your opponent under pressure.', 'Configure in the main arena'],
+        secret: ['Secret Word', 'Pick the word and challenge your friends to solve it.', 'Configure in the main arena'],
+        rush: ['Word Rush', 'Solve as many words as possible before time runs out.', 'Configure in the main arena'],
+        survival: ['Survival', 'Earn time with good clues and be the last player standing.', 'Configure in the main arena'],
+        relay: ['Relay Race', 'Take turns with teammates to complete a shared board.', 'Configure in the main arena'],
         stable: 'CORE',
         beta: 'PARTY',
-        note: 'Public quick matchmaking stays Classic-only. Party modes run in friend rooms, keeping the matchmaking pool together.',
+        note: 'All modes run on this site, in public or private rooms, with Hard, Hardcore and team options.',
       };
 
   const modeCards = [
@@ -432,6 +449,17 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
           </div>
         </div>
 
+        <div className="room-filters">
+          <label>{t.gameMode}<select aria-label={uiLanguage === 'TR' ? 'Mod filtresi' : 'Mode filter'} value={modeFilter} onChange={e => setModeFilter(e.target.value as GameMode | 'ALL')}>
+            <option value="ALL">{t.filterAll}</option>{GAME_MODES.map(mode => <option key={mode} value={mode}>{MODE_LABELS[uiLanguage][mode]}</option>)}
+          </select></label>
+          <label>{uiLanguage === 'TR' ? 'Süre' : 'Duration'}<select aria-label={uiLanguage === 'TR' ? 'Süre filtresi' : 'Duration filter'} value={durationFilter} onChange={e => setDurationFilter(e.target.value)}>
+            <option value="ALL">{t.filterAll}</option>{[60,90,120,150,180,86400].map(time => <option key={time} value={time}>{time === 86400 ? '∞' : time + 's'}</option>)}
+          </select></label>
+          <label>{uiLanguage === 'TR' ? 'Zorluk' : 'Difficulty'}<select aria-label={uiLanguage === 'TR' ? 'Zorluk filtresi' : 'Difficulty filter'} value={styleFilter} onChange={e => setStyleFilter(e.target.value)}>
+            <option value="ALL">{t.filterAll}</option><option value="NORMAL">Normal</option><option value="HARD">Hard</option><option value="HARDCORE">Hardcore</option>
+          </select></label>
+        </div>
         {/* Açık Odalar Listesi */}
         <div style={{ textAlign: 'left', marginBottom: '24px' }}>
           {publicRooms.length === 0 ? (
@@ -488,6 +516,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                 style={{ padding: '6px 14px', fontSize: '0.85rem' }}
                 onClick={() => {
                   setSelectedLangFilter('ALL');
+                  setModeFilter('ALL'); setDurationFilter('ALL'); setStyleFilter('ALL');
                 }}
               >
                 {t.clearFilters}
@@ -525,13 +554,14 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                       }}>
                         {room.language}
                       </span>
-                      <span className="badge badge-info">{t.classicMode || 'Klasik'}</span>
+                      <span className="badge badge-info">{MODE_LABELS[uiLanguage][room.gameMode ?? 'CLASSIC']}</span>
                       {room.isHardMode && <span className="badge badge-warning">{uiLanguage === 'TR' ? 'Zor' : 'Hard'}</span>}
+                      {room.difficulty === 'HARDCORE' && <span className="badge badge-danger">Hardcore</span>}
                     </div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span>👥 {room.playersCount}/{room.maxPlayers} {t.players}</span>
                       <span>•</span>
-                      <span>⏱️ {room.roundDuration} {t.seconds}</span>
+                      <span>⏱️ {room.roundDuration === 86400 ? '∞' : room.roundDuration + ' ' + t.seconds}</span>
                       <span>•</span>
                       <span>{room.maxGuesses} {uiLanguage === 'TR' ? 'hak' : 'guesses'}</span>
                     </div>
@@ -563,12 +593,12 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
               onChange={(e) => {
                 let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
                 if (val.length > 3) {
-                  val = val.slice(0, 3) + '-' + val.slice(3, 6);
+                  val = val.slice(0, 3) + '-' + val.slice(3, 9);
                 }
                 setJoinCode(val);
               }}
               placeholder={t.joinByCodePlaceholder}
-              maxLength={7}
+              maxLength={10}
               className="custom-input"
               style={{
                 flex: 1,

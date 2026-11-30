@@ -65,8 +65,8 @@ async function runSimulation() {
     clients[0].emit('create_room', { nickname: 'Host_Ahmet', isPublic: true, language: 'TR', roundDuration: 120 }, (res: any) => {
       assert(res.success === true, 'Host successfully created room');
       assert(res.room.status === 'LOBBY', 'Room status is LOBBY');
-      assert(res.room.roundDuration === 90, 'Server enforces the 90-second Classic rule');
-      assert(res.room.timeRemaining === 90, 'Room initial timeRemaining is 90s');
+      assert(res.room.roundDuration === 120, 'Public rooms preserve the requested 120-second rule');
+      assert(res.room.timeRemaining === 120, 'Room initial timeRemaining is 120s');
       assert(res.player.isHost === true, 'Player 1 is designated as Host');
       roomId = res.room.id;
       hostPlayer = res.player;

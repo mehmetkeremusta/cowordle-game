@@ -1,23 +1,17 @@
 import { randomBytes, randomUUID } from 'crypto';
 import { Server } from 'socket.io';
-import { DictionaryEngine } from '../engines/DictionaryEngine';
-import { ValidationResult, WordleValidator } from '../engines/WordleValidator';
-import { Player, Room, TileColor } from '../models/types';
+import { ValidationResult } from '../engines/WordleValidator';
+import { GAME_MODES, ModeRules, TEAM_NAMES, UNLIMITED_DURATION } from '../engines/ModeRules';
+import { Difficulty, GameMode, Player, Room, TeamName, TileColor } from '../models/types';
 import { IRoomStorage } from '../storage';
 
 const MAX_PLAYERS = 8;
 const MAX_GUESSES = 6;
 const ROUND_DURATION_SECONDS = 90;
 const TOTAL_ROUNDS = 5;
-const ALLOWED_ROUND_DURATIONS = new Set([60, 90, 120, 150]);
+const ALLOWED_ROUND_DURATIONS = new Set([60, 90, 120, 150, UNLIMITED_DURATION]);
 const MIN_GUESSES = 4;
 const MAX_CUSTOM_GUESSES = 8;
-const SOLVED_BASE_POINTS = 40;
-const POINTS_PER_SAVED_GUESS = 5;
-const MAX_TIME_BONUS = 30;
-const POINTS_PER_GREEN_CLUE = 5;
-const POINTS_PER_YELLOW_CLUE = 2;
-const NEXT_ROUND_DELAY_MS = 10_000;
 const DEFAULT_DISCONNECT_GRACE_MS = 120_000;
 const DISCONNECTED_SWEEP_INTERVAL_MS = 60_000;
 const PLAYER_COLORS = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
@@ -31,22 +25,15 @@ type GuessResult = {
   error?: string;
 };
 
-export interface SerializedPlayer {
-  id: string;
-  nickname: string;
-  score: number;
-  roundScore: number;
-  attemptsCount: number;
-  hasSolved: boolean;
-  finishTimestamp: number | null;
-  isHost: boolean;
-  color: string;
-  matrix: TileColor[][];
+export interface SerializedPlayer extends Omit<Player, 'sessionToken' | 'secretWord' | 'disconnectTimeout' | 'guessedWords'> {
+  guessedWords?: string[];
+  hasSubmittedSecretWord: boolean;
+  ownSecretWord?: string;
   isSpectator: boolean;
   isDisconnected: boolean;
 }
 
-export interface SerializedRoom extends Omit<Room, 'players' | 'targetWord' | 'targetWords'> {
+export interface SerializedRoom extends Omit<Room, 'players' | 'targetWord' | 'targetWords' | 'roundWords'> {
   players: Record<string, SerializedPlayer>;
   targetWord: string;
   targetWords?: string[];
@@ -56,6 +43,10 @@ export interface PrivateRoomOptions {
   roundDuration?: number;
   maxGuesses?: number;
   isHardMode?: boolean;
+  gameMode?: GameMode;
+  difficulty?: Difficulty;
+  isTeamPlay?: boolean;
+  chatEnabled?: boolean;
 }
 
 function createEmptyMatrix(maxGuesses = MAX_GUESSES): TileColor[][] {
@@ -75,8 +66,7 @@ function configuredDisconnectGraceMs(): number {
 
 export class RoomManager {
   private io: Server | null = null;
-  private readonly dictionary = DictionaryEngine.getInstance();
-  private readonly validator = new WordleValidator();
+  private readonly rules = new ModeRules();
   private readonly roundTimers = new Map<string, NodeJS.Timeout>();
   private readonly nextRoundTimers = new Map<string, NodeJS.Timeout>();
   private readonly disconnectTimers = new Map<string, NodeJS.Timeout>();
@@ -94,7 +84,7 @@ export class RoomManager {
   async initialize(): Promise<void> {
     const rooms = await this.storage.getAllRooms();
     for (const room of rooms) {
-      if (room.status === 'PLAYING' && !room.isDaily) this.startTimer(room.id);
+      this.scheduleRoom(room);
       this.scheduleStoredDisconnects(room);
     }
     this.startDisconnectedSweep();
@@ -119,32 +109,37 @@ export class RoomManager {
     options: PrivateRoomOptions = {},
   ): Promise<{ room: Room; player: Player }> {
     const roomId = await this.createUniqueRoomId();
-    const canCustomize = !isPublic && !isDaily;
+    const canCustomize = !isDaily;
+    const gameMode = canCustomize && GAME_MODES.includes(options.gameMode ?? 'CLASSIC') ? options.gameMode ?? 'CLASSIC' : 'CLASSIC';
     const requestedDuration = Number(options.roundDuration);
     const requestedGuesses = Number(options.maxGuesses);
     const roundDuration = canCustomize && ALLOWED_ROUND_DURATIONS.has(requestedDuration)
       ? requestedDuration
       : ROUND_DURATION_SECONDS;
-    const maxGuesses = canCustomize
+    const maxGuesses = canCustomize && gameMode !== 'DUEL'
       && Number.isInteger(requestedGuesses)
       && requestedGuesses >= MIN_GUESSES
       && requestedGuesses <= MAX_CUSTOM_GUESSES
       ? requestedGuesses
       : MAX_GUESSES;
-    const isHardMode = canCustomize && Boolean(options.isHardMode);
+    const difficulty = canCustomize && options.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
+    const isHardMode = canCustomize && difficulty !== 'HARDCORE' && Boolean(options.isHardMode);
     const player = this.createPlayer(socketId, nickname, true, PLAYER_COLORS[0], maxGuesses);
     const room: Room = {
       id: roomId,
       isPublic: isDaily ? false : isPublic,
       language,
-      gameMode: 'CLASSIC',
+      gameMode,
+      difficulty,
+      isTeamPlay: canCustomize && gameMode === 'CLASSIC' && Boolean(options.isTeamPlay),
+      chatEnabled: options.chatEnabled !== false,
       isHardMode,
       isDaily,
       status: 'LOBBY',
       currentRound: 0,
       targetWord: '',
       targetWords: [],
-      roundDuration: isDaily ? 86_400 : roundDuration,
+      roundDuration: isDaily ? UNLIMITED_DURATION : gameMode === 'WORD_RUSH' ? 180 : gameMode === 'SURVIVAL' && roundDuration === UNLIMITED_DURATION ? 90 : roundDuration,
       roundStartTime: 0,
       timeRemaining: isDaily ? 86_400 : roundDuration,
       maxGuesses,
@@ -154,6 +149,8 @@ export class RoomManager {
       lastActivity: Date.now(),
     };
 
+    room.timeRemaining = room.roundDuration;
+    if (room.isTeamPlay || gameMode === 'RELAY_RACE') player.team = 'RED';
     await this.storage.saveRoom(roomId, room);
     await this.storage.addPlayerToRoom(socketId, roomId);
     return { room, player };
@@ -175,6 +172,7 @@ export class RoomManager {
         if (disconnectTimer) clearTimeout(disconnectTimer);
         this.disconnectTimers.delete(timerKey);
 
+        this.remapPlayer(room, oldSocketId, socketId);
         room.players.delete(oldSocketId);
         player.id = socketId;
         player.isDisconnected = false;
@@ -187,7 +185,8 @@ export class RoomManager {
         return { room, player };
       }
 
-      if (room.players.size >= MAX_PLAYERS) return { room: null, player: null, error: 'Oda dolu (8/8).' };
+      const capacity = room.gameMode === 'DUEL' ? 2 : MAX_PLAYERS;
+      if (room.players.size >= capacity) return { room: null, player: null, error: 'Oda dolu (' + capacity + '/' + capacity + ').' };
 
       const duplicateNickname = Array.from(room.players.values()).some(
         player => normalizeNickname(player.nickname) === normalizeNickname(nickname),
@@ -198,21 +197,27 @@ export class RoomManager {
 
       const color = room.availableColors.shift() ?? PLAYER_COLORS[room.players.size % PLAYER_COLORS.length];
       const player = this.createPlayer(socketId, nickname, false, color, room.maxGuesses);
-      player.isSpectator = room.status !== 'LOBBY';
+      player.isSpectator = !room.isDaily && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(room.status);
+      if (room.isTeamPlay || room.gameMode === 'RELAY_RACE') {
+        const counts = TEAM_NAMES.map(team => [...room.players.values()].filter(p => p.team === team).length);
+        player.team = TEAM_NAMES[counts.indexOf(Math.min(...counts))];
+      }
       room.players.set(socketId, player);
       room.lastActivity = Date.now();
       await this.storage.saveRoom(roomId, room);
       await this.storage.addPlayerToRoom(socketId, roomId);
       return { room, player };
     });
-    if (result.room?.status === 'PLAYING' && !result.room.isDaily) this.startTimer(roomId);
+    if (result.room) this.scheduleRoom(result.room);
     return result;
   }
 
   async quickMatch(nickname: string, socketId: string, language: 'EN' | 'TR'): Promise<JoinResult> {
     return this.storage.withRoomLock(`quick-match:${language}`, async () => {
       const candidates = (await this.storage.getPublicRooms())
-        .filter(room => room.language === language && room.players.size < MAX_PLAYERS)
+        .filter(room => room.language === language && room.status === 'LOBBY' && room.gameMode === 'CLASSIC'
+          && room.roundDuration === 90 && room.maxGuesses === 6 && !room.isHardMode && room.difficulty !== 'HARDCORE'
+          && !room.isTeamPlay && room.players.size < MAX_PLAYERS)
         .sort((first, second) => first.lastActivity - second.lastActivity);
 
       for (const candidate of candidates) {
@@ -227,7 +232,7 @@ export class RoomManager {
 
   async getRoom(roomId: string): Promise<Room | null> {
     const room = await this.storage.getRoom(roomId);
-    if (room?.status === 'PLAYING' && !room.isDaily) this.startTimer(roomId);
+    if (room) this.scheduleRoom(room);
     return room;
   }
 
@@ -236,10 +241,13 @@ export class RoomManager {
     return rooms.map(room => ({
       id: room.id,
       language: room.language,
-      gameMode: 'CLASSIC',
+      gameMode: room.gameMode,
+      difficulty: room.difficulty,
+      isTeamPlay: room.isTeamPlay,
+      chatEnabled: room.chatEnabled,
       status: room.status,
       playersCount: room.players.size,
-      maxPlayers: MAX_PLAYERS,
+      maxPlayers: room.gameMode === 'DUEL' ? 2 : MAX_PLAYERS,
       roundDuration: room.roundDuration,
       maxGuesses: room.maxGuesses,
       isHardMode: room.isHardMode,
@@ -260,6 +268,7 @@ export class RoomManager {
       const player = room.players.get(socketId);
       if (!player) return room;
       room.players.delete(socketId);
+      this.removeModePlayer(room, player);
       await this.storage.removePlayerFromRoom(socketId, roomId);
       if (!room.availableColors.includes(player.color)) room.availableColors.push(player.color);
 
@@ -279,8 +288,8 @@ export class RoomManager {
       await this.storage.saveRoom(roomId, room);
       return room;
     });
-    if (room?.status === 'PLAYING' && this.haveAllActivePlayersFinished(room)) {
-      await this.endRound(roomId);
+    if (room) {
+      await this.tickRoom(roomId);
       return this.storage.getRoom(roomId);
     }
     return room;
@@ -301,97 +310,103 @@ export class RoomManager {
     });
   }
 
-  async startRound(roomId: string, socketId?: string): Promise<StartResult> {
+  async startRound(roomId: string, socketId?: string, expectedRound?: number): Promise<StartResult> {
     const result = await this.storage.withRoomLock(roomId, async (): Promise<StartResult> => {
       const room = await this.storage.getRoom(roomId);
       if (!room) return { room: null, error: 'Oda bulunamadı.' };
-
-      if (socketId && !room.players.get(socketId)?.isHost) {
+      if (socketId && (!room.players.get(socketId)?.isHost || room.players.get(socketId)?.isDisconnected)) {
         return { room: null, error: 'Oyunu yalnızca oda yöneticisi başlatabilir.' };
       }
-      if (!['LOBBY', 'ROUND_END', 'GAME_OVER', 'MATCH_END'].includes(room.status)) {
-        return { room: null, error: 'Tur zaten devam ediyor.' };
-      }
-
-      if (room.status === 'GAME_OVER' || room.status === 'MATCH_END') {
-        room.currentRound = 0;
-        room.targetWords = [];
-        room.previousMatchScores = Object.fromEntries(
-          Array.from(room.players.values()).map(player => [player.id, player.score]),
-        );
-        room.players.forEach(player => {
-          player.score = 0;
-        });
-      }
-
-      if (room.currentRound >= (room.totalRounds ?? TOTAL_ROUNDS)) return { room: null, error: 'Maç tamamlandı.' };
-
-      room.currentRound += 1;
-      room.targetWord = room.isDaily
-        ? this.dictionary.getDailyWord(room.language)
-        : this.dictionary.getRandomTargetWord(room.language);
-      room.status = 'PLAYING';
-      room.roundStartTime = Date.now();
-      room.timeRemaining = room.roundDuration;
-      room.lastActivity = Date.now();
-
-      room.players.forEach(player => {
-        player.roundScore = 0;
-        player.attemptsCount = 0;
-        player.hasSolved = false;
-        player.finishTimestamp = null;
-        player.matrix = createEmptyMatrix(room.maxGuesses);
-        player.guessedWords = [];
-        player.isSpectator = false;
-      });
-
+      if (expectedRound !== undefined && (room.status !== 'ROUND_END' || room.currentRound !== expectedRound)) return { room: null };
+      if (!['LOBBY', 'ROUND_END', 'GAME_OVER', 'MATCH_END'].includes(room.status)) return { room: null, error: 'Tur zaten devam ediyor.' };
+      const error = this.rules.start(room, Date.now());
+      if (error) return { room: null, error };
       await this.storage.saveRoom(roomId, room);
       return { room };
     });
-
-    if (result.room && !result.room.isDaily) this.startTimer(roomId);
+    if (result.room) this.scheduleRoom(result.room);
     return result;
   }
 
   async processGuess(roomId: string, socketId: string, guessWord: string, rowIndex: number): Promise<GuessResult> {
-    let shouldEndRound = false;
+    let ended = false;
     const result = await this.storage.withRoomLock(roomId, async (): Promise<GuessResult> => {
       const room = await this.storage.getRoom(roomId);
       if (!room || room.status !== 'PLAYING') return { success: false, error: 'Aktif bir tur bulunamadı.' };
-
-      const player = room.players.get(socketId);
-      if (!player || player.isSpectator || player.isDisconnected) return { success: false, error: 'Bu turda tahmin yapamazsınız.' };
-      if (player.hasSolved) return { success: false, error: 'Kelimeyi zaten buldunuz.' };
-      if (player.attemptsCount >= room.maxGuesses) return { success: false, error: 'Tahmin hakkınız kalmadı.' };
-      if (rowIndex !== player.attemptsCount || rowIndex < 0 || rowIndex >= room.maxGuesses) {
-        return { success: false, error: 'Geçersiz tahmin sırası.' };
+      const now = Date.now();
+      const clock = this.rules.tick(room, now);
+      if (clock.end) {
+        this.rules.finish(room, now);
+        ended = true;
+        await this.storage.saveRoom(roomId, room);
+        return { success: false, room, error: 'Süre doldu.' };
       }
-
-      const hardModeError = room.isHardMode ? this.validateHardModeGuess(room, player, guessWord) : null;
-      if (hardModeError) return { success: false, error: hardModeError };
-
-      const validation = this.validator.evaluateGuess(room.targetWord, guessWord, room.language);
-      if (!validation.isValidWord) return { success: false, error: validation.errorMessage ?? 'Geçersiz kelime.' };
-
-      player.matrix[rowIndex] = validation.colors;
-      player.guessedWords.push(guessWord);
-      player.attemptsCount += 1;
-      if (validation.isSolved) {
-        player.hasSolved = true;
-        player.finishTimestamp = Date.now();
+      const guess = this.rules.guess(room, socketId, guessWord, rowIndex, now);
+      if (guess.success && this.rules.allFinished(room)) {
+        this.rules.finish(room, now);
+        ended = true;
       }
-
-      room.lastActivity = Date.now();
-      shouldEndRound = this.haveAllActivePlayersFinished(room);
-      await this.storage.saveRoom(roomId, room);
-      return { success: true, room, validation };
+      if (guess.success || clock.changed) await this.storage.saveRoom(roomId, room);
+      return { ...guess, room };
     });
-
-    if (result.success && shouldEndRound) {
-      await this.endRound(roomId);
-      result.room = (await this.storage.getRoom(roomId)) ?? result.room;
+    if (result.room) {
+      if (ended) this.publishRoundEnded(result.room);
+      this.scheduleRoom(result.room);
     }
     return result;
+  }
+
+  async changeTeam(roomId: string, requesterId: string, playerId: string, team: TeamName): Promise<Room | null> {
+    return this.storage.withRoomLock(roomId, async () => {
+      const room = await this.storage.getRoom(roomId);
+      const requester = room?.players.get(requesterId);
+      const player = room?.players.get(playerId);
+      if (!room || room.status !== 'LOBBY' || !requester || !player || !TEAM_NAMES.includes(team)
+        || (!room.isTeamPlay && room.gameMode !== 'RELAY_RACE')
+        || (requesterId !== playerId && !requester.isHost)) return null;
+      player.team = team;
+      room.lastActivity = Date.now();
+      await this.storage.saveRoom(roomId, room);
+      return room;
+    });
+  }
+
+  async submitSecretWord(roomId: string, playerId: string, word: string): Promise<StartResult> {
+    return this.updateSelection(roomId, room => this.rules.submitSecret(room, playerId, word, Date.now()));
+  }
+
+  async selectRoundSlot(roomId: string, playerId: string, slot: number): Promise<StartResult> {
+    return this.updateSelection(roomId, room => this.rules.selectSlot(room, playerId, slot, Date.now()));
+  }
+
+  private async updateSelection(roomId: string, operation: (room: Room) => string | null): Promise<StartResult> {
+    const result = await this.storage.withRoomLock(roomId, async (): Promise<StartResult> => {
+      const room = await this.storage.getRoom(roomId);
+      if (!room) return { room: null, error: 'Oda bulunamadı.' };
+      this.rules.tick(room, Date.now());
+      const error = operation(room);
+      room.lastActivity = Date.now();
+      await this.storage.saveRoom(roomId, room);
+      return { room, error: error ?? undefined };
+    });
+    if (result.room) this.scheduleRoom(result.room);
+    return result;
+  }
+
+  async updateManualColors(roomId: string, playerId: string, row: number, colors: TileColor[]): Promise<Room | null> {
+    return this.storage.withRoomLock(roomId, async () => {
+      const room = await this.storage.getRoom(roomId);
+      const player = room?.players.get(playerId);
+      if (!room || room.status !== 'PLAYING' || room.difficulty !== 'HARDCORE' || !player || player.isSpectator
+        || !Number.isInteger(row) || colors.length !== 5 || !colors.every(c => ['empty', 'absent', 'present', 'correct'].includes(c))) return null;
+      const shared = room.gameMode === 'DUEL' ? room.duelState
+        : room.gameMode === 'RELAY_RACE' && player.team ? room.teams?.[player.team] : undefined;
+      const source = shared ?? player;
+      if (row < 0 || row >= source.guessedWords.length) return null;
+      (source.manualColors ??= createEmptyMatrix(room.maxGuesses))[row] = [...colors];
+      await this.storage.saveRoom(roomId, room);
+      return room;
+    });
   }
 
   async handleDisconnect(socketId: string): Promise<Array<{ roomId: string; room: Room | null }>> {
@@ -420,33 +435,63 @@ export class RoomManager {
     return changes;
   }
 
-  serializeRoom(room: Room): SerializedRoom {
+  serializeRoom(room: Room, viewerId?: string): SerializedRoom {
+    const reveal = ['ROUND_END', 'GAME_OVER', 'MATCH_END'].includes(room.status);
+    const viewer = viewerId ? room.players.get(viewerId) : undefined;
+    const setterView = room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === viewerId;
+    const hardcore = room.difficulty === 'HARDCORE' && !reveal;
     const players: Record<string, SerializedPlayer> = {};
     room.players.forEach(player => {
+      const { sessionToken: _token, secretWord, disconnectTimeout: _timeout, guessedWords, ...visible } = player;
       players[player.id] = {
-        id: player.id,
-        nickname: player.nickname,
-        score: player.score,
-        roundScore: player.roundScore,
-        attemptsCount: player.attemptsCount,
-        hasSolved: player.hasSolved,
-        finishTimestamp: player.finishTimestamp,
-        isHost: player.isHost,
-        color: player.color,
-        matrix: player.matrix,
+        ...visible,
+        matrix: hardcore ? (player.manualColors ?? createEmptyMatrix(room.maxGuesses)) : player.matrix,
+        guessedWords: reveal || player.id === viewerId || setterView ? [...guessedWords] : undefined,
+        hasSubmittedSecretWord: Boolean(secretWord),
+        ownSecretWord: player.id === viewerId ? secretWord : undefined,
         isSpectator: Boolean(player.isSpectator),
         isDisconnected: Boolean(player.isDisconnected),
       };
     });
-
-    const revealTargets = room.status !== 'PLAYING';
+    const { players: _players, roundWords: _roundWords, targetWords, targetWord, teams, duelState, ...publicRoom } = room;
     return {
-      ...room,
+      ...publicRoom,
       players,
-      targetWord: revealTargets ? room.targetWord : '',
-      targetWords: room.status === 'GAME_OVER' || room.status === 'MATCH_END' ? room.targetWords : undefined,
-      timeRemaining: room.status === 'PLAYING' && !room.isDaily ? this.getTimeRemaining(room) : room.timeRemaining,
+      targetWord: reveal ? targetWord : '',
+      targetWords: room.status === 'GAME_OVER' || room.status === 'MATCH_END'
+        ? ['WORD_RUSH', 'SURVIVAL'].includes(room.gameMode)
+          ? targetWords?.slice(0, Math.max(0, ...[...room.players.values()].map(p => p.currentWordIndex ?? 0)) + 1)
+          : targetWords
+        : undefined,
+      teams: teams ? Object.fromEntries(TEAM_NAMES.map(name => {
+        const team = teams[name];
+        return [name, { ...team,
+          board: hardcore ? team.manualColors ?? createEmptyMatrix(room.maxGuesses) : team.board,
+          guessedWords: reveal || viewer?.team === name ? [...team.guessedWords] : [],
+        }];
+      })) as Room['teams'] : undefined,
+      duelState: duelState ? { ...duelState,
+        board: hardcore ? duelState.manualColors ?? createEmptyMatrix(room.maxGuesses) : duelState.board,
+        guessedWords: viewer || reveal ? [...duelState.guessedWords] : [],
+      } : undefined,
+      timeRemaining: room.status === 'PLAYING' && !room.isDaily && room.gameMode !== 'SURVIVAL'
+        ? this.getTimeRemaining(room) : room.timeRemaining,
     };
+  }
+
+  publishRoom(room: Room): void {
+    room.players.forEach(player => this.io?.to(player.id).emit('room_updated', this.serializeRoom(room, player.id)));
+  }
+
+  private publishRoundEnded(room: Room): void {
+    room.players.forEach(player => this.io?.to(player.id).emit('round_ended', {
+      targetWord: room.targetWord,
+      room: this.serializeRoom(room, player.id),
+      nextRoundStartTime: room.nextRoundStartTime,
+    }));
+    this.publishRoom(room);
+    void this.getPublicRooms().then(rooms => this.io?.emit('public_rooms_updated', rooms))
+      .catch(error => console.error('[RoomManager] Public list failed:', error));
   }
 
   private createPlayer(socketId: string, nickname: string, isHost: boolean, color: string, maxGuesses = MAX_GUESSES): Player {
@@ -479,153 +524,120 @@ export class RoomManager {
     throw new Error('Benzersiz oda kodu üretilemedi.');
   }
 
-  private haveAllActivePlayersFinished(room: Room): boolean {
-    const activePlayers = Array.from(room.players.values()).filter(player => !player.isSpectator && !player.isDisconnected);
-    return activePlayers.length > 0 && activePlayers.every(player => player.hasSolved || player.attemptsCount >= room.maxGuesses);
-  }
-
-  private validateHardModeGuess(room: Room, player: Player, rawGuess: string): string | null {
-    if (player.attemptsCount === 0) return null;
-
-    const guess = this.dictionary.normalizeWord(rawGuess, room.language);
-    const requiredLetters = new Map<string, number>();
-    let fixedPositionError: { letter: string; position: number } | null = null;
-
-    for (let rowIndex = 0; rowIndex < player.attemptsCount; rowIndex += 1) {
-      const previousGuess = this.dictionary.normalizeWord(player.guessedWords[rowIndex] ?? '', room.language);
-      const colors = player.matrix[rowIndex] ?? [];
-      const rowRequirements = new Map<string, number>();
-
-      colors.forEach((color, columnIndex) => {
-        const letter = previousGuess[columnIndex];
-        if (!letter || (color !== 'correct' && color !== 'present')) return;
-        rowRequirements.set(letter, (rowRequirements.get(letter) ?? 0) + 1);
-        if (color === 'correct' && guess[columnIndex] !== letter) {
-          fixedPositionError = { letter, position: columnIndex + 1 };
-        }
-      });
-
-      rowRequirements.forEach((count, letter) => {
-        requiredLetters.set(letter, Math.max(requiredLetters.get(letter) ?? 0, count));
-      });
-    }
-
-    if (fixedPositionError) {
-      const { letter, position } = fixedPositionError as { letter: string; position: number };
-      return room.language === 'TR'
-        ? `Zor mod: ${position}. harf ${letter} olmalı.`
-        : `Hard mode: letter ${position} must be ${letter}.`;
-    }
-
-    for (const [letter, requiredCount] of requiredLetters) {
-      const actualCount = Array.from(guess).filter(candidate => candidate === letter).length;
-      if (actualCount < requiredCount) {
-        return room.language === 'TR'
-          ? `Zor mod: ${letter} harfini kullanmalısın.`
-          : `Hard mode: your guess must contain ${letter}.`;
-      }
-    }
-
-    return null;
-  }
-
-  private calculateSolvedRoundScore(room: Room, player: Player): number {
-    const attemptBonus = Math.max(0, (room.maxGuesses - player.attemptsCount + 1) * POINTS_PER_SAVED_GUESS);
-    const roundDuration = Math.max(1, room.roundDuration);
-    const finishTimestamp = player.finishTimestamp ?? Date.now();
-    const elapsedSeconds = Math.max(0, Math.floor((finishTimestamp - room.roundStartTime) / 1_000));
-    const remainingSeconds = Math.min(roundDuration, Math.max(0, roundDuration - elapsedSeconds));
-    const timeBonus = Math.round((remainingSeconds / roundDuration) * MAX_TIME_BONUS);
-    return SOLVED_BASE_POINTS + attemptBonus + timeBonus;
-  }
-
-  private calculatePartialClueScore(player: Player): number {
-    const greenPositions = new Set<number>();
-    const yellowLetters = new Set<string>();
-
-    for (let rowIndex = 0; rowIndex < player.attemptsCount; rowIndex += 1) {
-      const guess = player.guessedWords[rowIndex] ?? '';
-      const colors = player.matrix[rowIndex] ?? [];
-      colors.forEach((color, columnIndex) => {
-        if (color === 'correct') greenPositions.add(columnIndex);
-        if (color === 'present' && guess[columnIndex]) yellowLetters.add(guess[columnIndex]);
-      });
-    }
-
-    return (greenPositions.size * POINTS_PER_GREEN_CLUE)
-      + (yellowLetters.size * POINTS_PER_YELLOW_CLUE);
-  }
-
   private getTimeRemaining(room: Room): number {
-    const elapsedSeconds = Math.floor((Date.now() - room.roundStartTime) / 1_000);
-    return Math.max(0, room.roundDuration - elapsedSeconds);
+    if (room.roundDuration === UNLIMITED_DURATION) return UNLIMITED_DURATION;
+    return Math.max(0, room.roundDuration - Math.floor((Date.now() - room.roundStartTime) / 1_000));
+  }
+
+  private scheduleRoom(room: Room): void {
+    if (['PLAYING', 'WORD_SELECTION', 'ROUND_SELECTION'].includes(room.status) && !room.isDaily) {
+      this.startTimer(room.id);
+    } else this.clearRoundTimer(room.id);
+    if (room.status !== 'ROUND_END') {
+      const old = this.nextRoundTimers.get(room.id);
+      if (old) clearTimeout(old);
+      this.nextRoundTimers.delete(room.id);
+      return;
+    }
+    if (this.nextRoundTimers.has(room.id)) return;
+    const round = room.currentRound;
+    const timer = setTimeout(() => {
+      this.nextRoundTimers.delete(room.id);
+      void this.startRound(room.id, undefined, round).then(result => {
+        if (result.room) {
+          this.publishRoom(result.room);
+          this.io?.to(room.id).emit('game_started');
+        }
+      }).catch(error => console.error('[RoomManager] Next round failed:', error));
+    }, Math.max(0, (room.nextRoundStartTime ?? Date.now() + 10_000) - Date.now()));
+    timer.unref();
+    this.nextRoundTimers.set(room.id, timer);
   }
 
   private startTimer(roomId: string): void {
     if (this.roundTimers.has(roomId)) return;
-
-    const timer = setInterval(async () => {
-      const room = await this.storage.getRoom(roomId);
-      if (!room || room.status !== 'PLAYING' || room.isDaily) {
-        this.clearRoundTimer(roomId);
-        return;
-      }
-
-      const timeRemaining = this.getTimeRemaining(room);
-      this.io?.to(roomId).emit('time_tick', { timeRemaining });
-      if (timeRemaining <= 0) await this.endRound(roomId);
+    const timer = setInterval(() => {
+      void this.tickRoom(roomId).catch(error => console.error('[RoomManager] Clock failed:', error));
     }, 1_000);
     timer.unref();
     this.roundTimers.set(roomId, timer);
   }
 
-  private async endRound(roomId: string): Promise<void> {
-    const endedRoom = await this.storage.withRoomLock(roomId, async () => {
-      const room = await this.storage.getRoom(roomId);
-      if (!room || room.status !== 'PLAYING') return null;
-
-      room.players.forEach(player => {
-        if (room.isDaily || player.isSpectator) {
-          player.roundScore = 0;
-          return;
-        }
-
-        player.roundScore = player.hasSolved
-          ? this.calculateSolvedRoundScore(room, player)
-          : this.calculatePartialClueScore(player);
-        player.score += player.roundScore;
-      });
-
-      room.targetWords = [...(room.targetWords ?? []), room.targetWord];
-      room.timeRemaining = 0;
-      room.status = room.currentRound >= (room.totalRounds ?? TOTAL_ROUNDS) ? 'GAME_OVER' : 'ROUND_END';
-      room.lastActivity = Date.now();
-      await this.storage.saveRoom(roomId, room);
-      return room;
+  async tickRoom(roomId: string, now = Date.now()): Promise<void> {
+    let ended = false;
+    let changed = false;
+    let started = false;
+    const room = await this.storage.withRoomLock(roomId, async () => {
+      const current = await this.storage.getRoom(roomId);
+      if (!current) return null;
+      const before = current.status;
+      const result = this.rules.tick(current, now);
+      changed = result.changed;
+      started = before !== 'PLAYING' && current.status === 'PLAYING';
+      if (current.status === 'PLAYING' && (result.end || this.rules.allFinished(current))) {
+        this.rules.finish(current, now);
+        ended = true;
+      }
+      if (changed || ended) await this.storage.saveRoom(roomId, current);
+      return current;
     });
-
-    if (!endedRoom) return;
-    this.clearRoundTimer(roomId);
-    const nextRoundStartTime = endedRoom.status === 'ROUND_END' ? Date.now() + NEXT_ROUND_DELAY_MS : null;
-    this.io?.to(roomId).emit('round_ended', {
-      targetWord: endedRoom.targetWord,
-      room: this.serializeRoom(endedRoom),
-      nextRoundStartTime,
-    });
-    this.io?.to(roomId).emit('room_updated', this.serializeRoom(endedRoom));
-
-    if (nextRoundStartTime) {
-      const nextTimer = setTimeout(async () => {
-        this.nextRoundTimers.delete(roomId);
-        const result = await this.startRound(roomId);
-        if (result.room) {
-          this.io?.to(roomId).emit('room_updated', this.serializeRoom(result.room));
-          this.io?.to(roomId).emit('game_started');
-        }
-      }, NEXT_ROUND_DELAY_MS);
-      nextTimer.unref();
-      this.nextRoundTimers.set(roomId, nextTimer);
+    if (!room) { this.clearRoomTimers(roomId); return; }
+    if (ended) this.publishRoundEnded(room);
+    else if (changed) this.publishRoom(room);
+    if (started) this.io?.to(roomId).emit('game_started');
+    if (['PLAYING', 'WORD_SELECTION', 'ROUND_SELECTION'].includes(room.status)) {
+      this.io?.to(roomId).emit('time_tick', { timeRemaining: room.timeRemaining });
     }
+    this.scheduleRoom(room);
+  }
+
+  private remapPlayer(room: Room, oldId: string, newId: string): void {
+    Object.values(room.teams ?? {}).forEach(team => {
+      team.players = team.players.map(id => id === oldId ? newId : id);
+      if (team.currentTurnPlayerId === oldId) team.currentTurnPlayerId = newId;
+    });
+    if (room.duelState) {
+      const duel = room.duelState;
+      if (duel.currentTurnPlayerId === oldId) duel.currentTurnPlayerId = newId;
+      if (duel.roundStarterPlayerId === oldId) duel.roundStarterPlayerId = newId;
+      if (oldId !== newId && oldId in duel.duelScores) {
+        duel.duelScores[newId] = duel.duelScores[oldId];
+        delete duel.duelScores[oldId];
+      }
+    }
+    room.roundSelectionOrder = room.roundSelectionOrder?.map(id => id === oldId ? newId : id);
+    if (room.roundOwners) Object.keys(room.roundOwners).forEach(slot => {
+      if (room.roundOwners![Number(slot)] === oldId) room.roundOwners![Number(slot)] = newId;
+    });
+    if (room.previousMatchScores && oldId !== newId && oldId in room.previousMatchScores) {
+      room.previousMatchScores[newId] = room.previousMatchScores[oldId];
+      delete room.previousMatchScores[oldId];
+    }
+  }
+
+  private removeModePlayer(room: Room, player: Player): void {
+    const playerId = player.id;
+    TEAM_NAMES.forEach(name => {
+      const team = room.teams?.[name];
+      if (!team) return;
+      team.players = team.players.filter(id => id !== playerId);
+      if (team.currentTurnPlayerId === playerId) this.rules.passRelayTurn(room, name, Date.now());
+    });
+    if (room.gameMode === 'DUEL' && room.status === 'PLAYING' && room.players.size) {
+      this.rules.finish(room, Date.now());
+      room.status = 'GAME_OVER';
+      room.nextRoundStartTime = null;
+    }
+    if (room.gameMode === 'SECRET_WORD' && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(room.status)
+      && [...room.players.values()].filter(p => !p.isSpectator).length < 2) {
+      // A setter cannot play alone; do not impose the no-solvers penalty for a departure.
+      room.status = 'GAME_OVER';
+      room.nextRoundStartTime = null;
+      room.timeRemaining = 0;
+      delete room.phaseEndsAt;
+      return;
+    }
+    this.rules.removeSelector(room, player, Date.now());
   }
 
   private clearRoundTimer(roomId: string): void {
@@ -673,7 +685,7 @@ export class RoomManager {
       if (!player?.isDisconnected || (player.disconnectedAt ?? currentRoom?.lastActivity) !== disconnectedAt) return;
 
       const updatedRoom = await this.leaveRoom(roomId, socketId);
-      if (updatedRoom) this.io?.to(roomId).emit('room_updated', this.serializeRoom(updatedRoom));
+      if (updatedRoom) this.publishRoom(updatedRoom);
       this.io?.emit('public_rooms_updated', await this.getPublicRooms());
     } catch (error) {
       console.error(`[RoomManager] Failed to remove disconnected player from ${roomId}:`, error);

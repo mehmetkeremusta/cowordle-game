@@ -39,16 +39,22 @@ test.describe('CoWordle Smoke Tests', () => {
     await expect(page.getByText(/8\s*(?:tahmin|guesses)/i)).toBeVisible();
   });
 
-  test('Round results stay visible and show the authoritative awarded score', async ({ page }) => {
+  test('Round-results rendering preserves an explicit 87-point fixture', async ({ page }) => {
     const nickname = `Winner${Date.now().toString().slice(-5)}`;
     await page.goto('/');
     await page.getByRole('button', { name: /Gizli Oda Kur|Private Room/i }).click();
     await page.getByLabel('Nickname').fill(nickname);
     await page.getByRole('button', { name: /Devam Et|Continue/i }).click();
     await page.getByRole('button', { name: /Odayı oluştur|Create room/i }).click();
+    const roomHeading = page.getByRole('heading', { name: /(?:Oda|Room):?\s*WDL-/i });
+    await expect(roomHeading).toBeVisible();
+    const actualRoomId = (await roomHeading.textContent())!.match(/WDL-[A-Z0-9]+/)![0];
     await page.getByRole('button', { name: /Oyunu Başlat|Start Game/i }).click();
+    await expect(page.locator('.panel-center .board-row')).toHaveCount(6);
 
-    await page.evaluate(async ({ winnerNickname }) => {
+    // Rendering-only regression fixture. Real scoring and five-round replay are
+    // separately tested through actual guesses in restored-modes.spec.ts.
+    await page.evaluate(async ({ winnerNickname, roomId }) => {
       const socketModule = await new Function('return import("/src/services/socket.ts")')() as {
         socket: {
           id?: string;
@@ -73,7 +79,7 @@ test.describe('CoWordle Smoke Tests', () => {
         isDisconnected: false,
       };
       const endedRoom = {
-        id: 'WDL-RESULT',
+        id: roomId,
         isPublic: false,
         language: 'TR',
         gameMode: 'CLASSIC',
@@ -93,7 +99,7 @@ test.describe('CoWordle Smoke Tests', () => {
       const resultEvent = { targetWord: 'YAKIT', room: endedRoom, nextRoundStartTime: Date.now() + 10_000 };
       socketModule.socket.listeners('round_ended').forEach(listener => listener(resultEvent));
       socketModule.socket.listeners('room_updated').forEach(listener => listener(endedRoom));
-    }, { winnerNickname: nickname });
+    }, { winnerNickname: nickname, roomId: actualRoomId });
 
     await expect(page.getByRole('heading', { name: /Tur Sonuçları|Round Results/i })).toBeVisible();
     await expect(page.getByText(nickname, { exact: true }).first()).toBeVisible();

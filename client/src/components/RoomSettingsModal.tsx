@@ -1,13 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Gamepad2, Globe, Hash, Lock, ShieldCheck, SlidersHorizontal, Timer, X } from 'lucide-react';
+import { Difficulty, GameMode } from '../types';
+import { GAME_MODES, MODE_LABELS } from '../utils/gameModes';
 import { Language, translations } from '../utils/translations';
 
 export interface RoomSettings {
   isPublic: boolean;
   language: 'EN' | 'TR';
-  roundDuration: 60 | 90 | 120 | 150;
+  roundDuration: 60 | 90 | 120 | 150 | 86400;
   maxGuesses: 4 | 5 | 6 | 7 | 8;
   isHardMode: boolean;
+  gameMode: GameMode;
+  difficulty: Difficulty;
+  isTeamPlay: boolean;
+  chatEnabled: boolean;
 }
 
 interface RoomSettingsModalProps {
@@ -17,6 +23,7 @@ interface RoomSettingsModalProps {
   onCreate: (settings: RoomSettings) => void;
   isCreating: boolean;
   uiLanguage?: Language;
+  initialMode?: GameMode;
 }
 
 type Preset = 'CLASSIC' | 'CASUAL' | 'COMPETITIVE';
@@ -34,8 +41,13 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   onCreate,
   isCreating,
   uiLanguage = 'TR',
+  initialMode = 'CLASSIC',
 }) => {
   const t = translations[uiLanguage];
+  const [gameMode, setGameMode] = useState<GameMode>(initialMode);
+  const [difficulty, setDifficulty] = useState<Difficulty>('NORMAL');
+  const [isTeamPlay, setIsTeamPlay] = useState(false);
+  const [chatEnabled, setChatEnabled] = useState(true);
   const [language, setLanguage] = useState<'TR' | 'EN'>(uiLanguage);
   const [roundDuration, setRoundDuration] = useState<RoomSettings['roundDuration']>(90);
   const [maxGuesses, setMaxGuesses] = useState<RoomSettings['maxGuesses']>(6);
@@ -49,7 +61,10 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     setRoundDuration(90);
     setMaxGuesses(6);
     setIsHardMode(false);
-    setShowAdvanced(false);
+    setShowAdvanced(true);
+    setGameMode(initialMode);
+    setDifficulty('NORMAL');
+    setIsTeamPlay(false);
     closeButtonRef.current?.focus();
 
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -57,15 +72,15 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [isOpen, isPublic, onClose, uiLanguage]);
+  }, [isOpen, isPublic, uiLanguage, initialMode]);
 
   if (!isOpen) return null;
 
   const copy = uiLanguage === 'TR'
     ? {
-        mode: 'Klasik maç',
+        mode: MODE_LABELS.TR[gameMode],
         description: isPublic
-          ? 'Herkese açık havuz dengeli kalsın diye standart kurallarla oynanır.'
+          ? 'Açık odanın modunu ve kurallarını sen belirle.'
           : 'Arkadaş odanı hazır paketle kur veya gelişmiş ayarları kendin belirle.',
         language: 'Kelime dili',
         presets: 'Hazır oyun tarzı',
@@ -80,15 +95,14 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         guesses: 'Tahmin hakkı',
         hardMode: 'Zor mod',
         hardModeDesc: 'Bulduğun yeşil ve sarı ipuçlarını sonraki tahminlerde kullanmalısın.',
-        publicNotice: 'Public odalar: 5 tur · 90 saniye · 6 tahmin',
         create: 'Odayı oluştur',
         creating: 'Oda oluşturuluyor…',
         close: 'Kapat',
       }
     : {
-        mode: 'Classic match',
+        mode: MODE_LABELS.EN[gameMode],
         description: isPublic
-          ? 'Public matchmaking uses standard rules to keep the player pool healthy.'
+          ? 'Choose the mode and rules for your public room.'
           : 'Choose a preset for your friend room or tune the advanced settings.',
         language: 'Word language',
         presets: 'Game preset',
@@ -103,7 +117,6 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         guesses: 'Guess limit',
         hardMode: 'Hard mode',
         hardModeDesc: 'Revealed green and yellow hints must be used in later guesses.',
-        publicNotice: 'Public rooms: 5 rounds · 90 seconds · 6 guesses',
         create: 'Create room',
         creating: 'Creating room…',
         close: 'Close',
@@ -114,19 +127,19 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     setRoundDuration(settings.roundDuration);
     setMaxGuesses(settings.maxGuesses);
     setIsHardMode(settings.isHardMode);
+    setDifficulty('NORMAL');
   };
 
-  const selectedPreset = (Object.entries(PRESETS) as Array<[Preset, typeof PRESETS[Preset]]>)
+  const selectedPreset = difficulty === 'HARDCORE' ? undefined : (Object.entries(PRESETS) as Array<[Preset, typeof PRESETS[Preset]]>)
     .find(([, preset]) => preset.roundDuration === roundDuration
       && preset.maxGuesses === maxGuesses
       && preset.isHardMode === isHardMode)?.[0];
 
   const createRoom = () => {
-    const fixedPublicSettings = PRESETS.CLASSIC;
     onCreate({
-      isPublic,
-      language,
-      ...(isPublic ? fixedPublicSettings : { roundDuration, maxGuesses, isHardMode }),
+      isPublic, language, gameMode, difficulty, chatEnabled,
+      roundDuration, maxGuesses: gameMode === 'DUEL' ? 6 : maxGuesses,
+      isHardMode, isTeamPlay: gameMode === 'CLASSIC' && isTeamPlay,
     });
   };
 
@@ -161,6 +174,19 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>{copy.description}</p>
       </div>
 
+      <label style={{ display: 'block', textAlign: 'left', fontWeight: 700, marginBottom: 22 }}>
+        {t.gameMode}
+        <select aria-label={t.gameMode} value={gameMode} onChange={e => {
+          const mode = e.target.value as GameMode;
+          setGameMode(mode);
+          if (mode === 'DUEL') setMaxGuesses(6);
+          if (mode === 'SURVIVAL' && roundDuration === 86400) setRoundDuration(90);
+        }}
+          className="mode-select" style={{ display: 'block', width: '100%', padding: 14, marginTop: 10, background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-card)', borderRadius: 8 }}>
+          {GAME_MODES.map(mode => <option key={mode} value={mode}>{MODE_LABELS[uiLanguage][mode]}</option>)}
+        </select>
+      </label>
+
       <fieldset style={{ border: 0, padding: 0, margin: '0 0 22px', textAlign: 'left' }}>
         <legend style={{ fontWeight: 700, marginBottom: 10 }}>{copy.language}</legend>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -179,11 +205,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         </div>
       </fieldset>
 
-      {isPublic ? (
-        <div className="badge badge-info" style={{ width: '100%', justifyContent: 'center', padding: 12, marginBottom: 22 }}>
-          <ShieldCheck size={17} aria-hidden="true" /> {copy.publicNotice}
-        </div>
-      ) : (
+      {
         <>
           <fieldset style={{ border: 0, padding: 0, margin: '0 0 18px', textAlign: 'left' }}>
             <legend style={{ fontWeight: 700, marginBottom: 10 }}>{copy.presets}</legend>
@@ -219,12 +241,15 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
 
           {showAdvanced && (
             <div id="advanced-room-settings" className="advanced-room-settings">
+              {(gameMode === 'WORD_RUSH' || gameMode === 'DUEL') && <p>{uiLanguage === 'TR'
+                ? (gameMode === 'WORD_RUSH' ? 'Word Rush: tek tur, 180 saniye.' : 'Düello: ortak 6 tahmin, her hamle için 20 saniye.')
+                : (gameMode === 'WORD_RUSH' ? 'Word Rush: one 180-second round.' : 'Duel: 6 shared guesses, 20 seconds per turn.')}</p>}
               <fieldset>
                 <legend><Timer size={16} aria-hidden="true" /> {copy.duration}</legend>
                 <div className="segmented-settings">
-                  {([60, 90, 120, 150] as const).map(duration => (
-                    <button key={duration} type="button" aria-pressed={roundDuration === duration} onClick={() => setRoundDuration(duration)}>
-                      {duration}s
+                  {([60, 90, 120, 150, 86400] as const).map(duration => (
+                    <button key={duration} type="button" disabled={gameMode === 'WORD_RUSH' || (gameMode === 'SURVIVAL' && duration === 86400)} aria-pressed={gameMode !== 'WORD_RUSH' && roundDuration === duration} onClick={() => setRoundDuration(duration)}>
+                      {duration === 86400 ? '∞' : duration + 's'}
                     </button>
                   ))}
                 </div>
@@ -234,7 +259,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                 <legend><Hash size={16} aria-hidden="true" /> {copy.guesses}</legend>
                 <div className="segmented-settings five-options">
                   {([4, 5, 6, 7, 8] as const).map(guessCount => (
-                    <button key={guessCount} type="button" aria-pressed={maxGuesses === guessCount} onClick={() => setMaxGuesses(guessCount)}>
+                    <button key={guessCount} type="button" disabled={gameMode === 'DUEL'} aria-pressed={(gameMode === 'DUEL' ? 6 : maxGuesses) === guessCount} onClick={() => setMaxGuesses(guessCount)}>
                       {guessCount}
                     </button>
                   ))}
@@ -245,15 +270,27 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
                 type="button"
                 className={`hard-mode-toggle ${isHardMode ? 'active' : ''}`}
                 aria-pressed={isHardMode}
-                onClick={() => setIsHardMode(current => !current)}
+                onClick={() => { setIsHardMode(current => !current); setDifficulty('NORMAL'); }}
               >
                 <ShieldCheck size={21} aria-hidden="true" />
                 <span><strong>{copy.hardMode}</strong><small>{copy.hardModeDesc}</small></span>
               </button>
+              <button type="button" className={`hard-mode-toggle ${difficulty === 'HARDCORE' ? 'active' : ''}`}
+                aria-pressed={difficulty === 'HARDCORE'} onClick={() => { setDifficulty(value => value === 'HARDCORE' ? 'NORMAL' : 'HARDCORE'); setIsHardMode(false); }}>
+                <ShieldCheck size={21} /><span><strong>Hardcore</strong><small>{uiLanguage === 'TR' ? 'Harflerin konumu gizli; yalnızca renk adetlerini görür, kutuları kendin işaretlersin.' : 'Only clue counts are shown. Mark the tiles yourself.'}</small></span>
+              </button>
+              {gameMode === 'CLASSIC' && <label className="hard-mode-toggle">
+                <input type="checkbox" checked={isTeamPlay} onChange={e => setIsTeamPlay(e.target.checked)} />
+                <span>{uiLanguage === 'TR' ? 'Takımlı oyun (4 takım)' : 'Team play (4 teams)'}</span>
+              </label>}
+              <label className="hard-mode-toggle">
+                <input type="checkbox" checked={chatEnabled} onChange={e => setChatEnabled(e.target.checked)} />
+                <span>{uiLanguage === 'TR' ? 'Oda sohbeti' : 'Room chat'}</span>
+              </label>
             </div>
           )}
         </>
-      )}
+      }
 
       <button type="button" className="btn btn-primary" onClick={createRoom} disabled={isCreating} style={{ width: '100%', padding: 16, fontSize: '1.1rem' }}>
         {isCreating ? copy.creating : copy.create}

@@ -114,8 +114,10 @@ export const App: React.FC = () => {
     };
 
     const onRoomUpdated = (updatedRoom: Room) => {
+      if (currentRoomRef.current && updatedRoom.id !== currentRoomRef.current.id) return;
+      currentRoomRef.current = updatedRoom;
       setCurrentRoom(updatedRoom);
-      if (updatedRoom.status === 'PLAYING') {
+      if (updatedRoom.status !== 'LOBBY') {
         setViewMode('GAME_MULTI');
       }
     };
@@ -162,7 +164,7 @@ export const App: React.FC = () => {
     currentPlayerRef.current = player;
     setCurrentRoom(room);
     setCurrentPlayer(player);
-    if (room.status === 'PLAYING' || room.status === 'GAME_OVER') {
+    if (room.status !== 'LOBBY') {
       setViewMode('GAME_MULTI');
     } else {
       setViewMode('ROOM_LOBBY');

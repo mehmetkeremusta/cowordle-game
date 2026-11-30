@@ -24,3 +24,7 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated browser-test artifacts
+client/test-results/
+client/playwright-report/

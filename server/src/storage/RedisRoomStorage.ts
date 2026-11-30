@@ -68,7 +68,7 @@ export class RedisRoomStorage implements IRoomStorage {
       .multi()
       .set(this.PREFIX + roomId, encodeRoom(room), 'EX', 86400)
       .sadd(this.INDEX_KEY, roomId);
-    if (room.isPublic && room.status === 'LOBBY') {
+    if (room.isPublic && (room.status === 'LOBBY' || room.status === 'GAME_OVER')) {
       transaction.sadd(this.PUBLIC_INDEX_KEY, roomId);
     } else {
       transaction.srem(this.PUBLIC_INDEX_KEY, roomId);
@@ -107,7 +107,7 @@ export class RedisRoomStorage implements IRoomStorage {
     return data
       .filter((value): value is string => value !== null)
       .map(decodeRoom)
-      .filter(room => room.isPublic && room.status === 'LOBBY');
+      .filter(room => room.isPublic && (room.status === 'LOBBY' || room.status === 'GAME_OVER'));
   }
 
   async addPlayerToRoom(socketId: string, roomId: string): Promise<void> {
