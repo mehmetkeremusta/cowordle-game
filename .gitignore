@@ -28,3 +28,5 @@ Thumbs.db
 # Generated browser-test artifacts
 client/test-results/
 client/playwright-report/
+.vercel
+.env*
