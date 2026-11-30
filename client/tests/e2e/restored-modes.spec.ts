@@ -1,12 +1,21 @@
 import { test, expect, Page, Browser, BrowserContext } from '@playwright/test';
 
+const MODE_LABEL_BY_ID: Record<string, string> = {
+  CLASSIC: 'Klasik',
+  WORD_RUSH: 'Word Rush',
+  SURVIVAL: 'Hayatta Kalma',
+  RELAY_RACE: 'Bayrak Yarışı',
+  DUEL: '1v1 Düello',
+  SECRET_WORD: 'Tuzak (Gizli Kelime)',
+};
+
 async function create(page: Page, mode = 'CLASSIC', style: 'NORMAL' | 'HARD' | 'HARDCORE' = 'NORMAL', options: { isPublic?: boolean; unlimited?: boolean } = {}) {
   await page.addInitScript(() => { localStorage.setItem('wordle_language', 'TR'); });
   await page.goto('/');
   await page.getByRole('button', { name: options.isPublic ? /Açık Oda Kur|Public Room/i : /Gizli Oda Kur|Private Room/i }).click();
   await page.getByLabel('Nickname').fill('HostPlayer');
   await page.getByRole('button', { name: /Devam Et|Continue/i }).click();
-  await page.getByRole('combobox', { name: 'Oyun Modu', exact: true }).selectOption(mode);
+  await page.getByRole('group', { name: 'Oyun Modu', exact: true }).getByRole('button', { name: new RegExp(MODE_LABEL_BY_ID[mode] ?? mode) }).click();
   if (style === 'HARDCORE') await page.getByRole('button', { name: /Hardcore/ }).click();
   if (style === 'HARD') await page.getByRole('button', { name: /Zor mod/ }).click();
   if (options.unlimited) await page.getByRole('button', { name: '∞', exact: true }).click();
@@ -163,12 +172,12 @@ test('Mode center opens a mode locally, and public rooms expose every setting', 
   await page.goto('/');
   await page.getByRole('button', { name: /Tüm Oyun Modları/ }).click();
   await page.getByRole('button', { name: /1v1 Düello/ }).click();
-  await expect(page.getByRole('combobox', { name: 'Oyun Modu', exact: true })).toHaveValue('DUEL');
+  await expect(page.getByRole('group', { name: 'Oyun Modu', exact: true }).getByRole('button', { name: /1v1 Düello/ })).toHaveAttribute('aria-pressed', 'true');
   expect(new URL(page.url()).hostname).toBe('127.0.0.1');
   await page.getByRole('button', { name: 'Kapat', exact: true }).click();
   await page.goto('/');
   await page.getByRole('button', { name: /Açık Oda Kur/ }).click();
-  await expect(page.getByRole('combobox', { name: 'Oyun Modu', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Oyun Modu', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Hardcore/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '∞', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /Takımlı oyun/ })).toBeVisible();

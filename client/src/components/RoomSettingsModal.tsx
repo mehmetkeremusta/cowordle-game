@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Gamepad2, Globe, Hash, Lock, ShieldCheck, SlidersHorizontal, Timer, X } from 'lucide-react';
+import { ChevronDown, EyeOff, Gamepad2, Globe, Hash, HeartPulse, Lock, ShieldCheck, SlidersHorizontal, Swords, Timer, Users, X, Zap } from 'lucide-react';
 import { Difficulty, GameMode } from '../types';
-import { GAME_MODES, MODE_LABELS } from '../utils/gameModes';
+import { GAME_MODES, MODE_DESCRIPTIONS, MODE_HINTS, MODE_LABELS } from '../utils/gameModes';
 import { Language, translations } from '../utils/translations';
 
 export interface RoomSettings {
@@ -79,9 +79,8 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const copy = uiLanguage === 'TR'
     ? {
         mode: MODE_LABELS.TR[gameMode],
-        description: isPublic
-          ? 'Açık odanın modunu ve kurallarını sen belirle.'
-          : 'Arkadaş odanı hazır paketle kur veya gelişmiş ayarları kendin belirle.',
+        subtitle: isPublic ? 'Herkese açık canlı oda' : 'Davet linkiyle özel oda',
+        description: MODE_DESCRIPTIONS.TR[gameMode],
         language: 'Kelime dili',
         presets: 'Hazır oyun tarzı',
         classic: 'Klasik',
@@ -101,9 +100,8 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
       }
     : {
         mode: MODE_LABELS.EN[gameMode],
-        description: isPublic
-          ? 'Choose the mode and rules for your public room.'
-          : 'Choose a preset for your friend room or tune the advanced settings.',
+        subtitle: isPublic ? 'Open live multiplayer room' : 'Private invite-only room',
+        description: MODE_DESCRIPTIONS.EN[gameMode],
         language: 'Word language',
         presets: 'Game preset',
         classic: 'Classic',
@@ -149,16 +147,31 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     { id: 'COMPETITIVE', title: copy.competitive, description: copy.competitiveDesc },
   ];
 
+  const modeIcons: Record<GameMode, React.ReactNode> = {
+    CLASSIC: <Gamepad2 size={18} aria-hidden="true" />,
+    WORD_RUSH: <Zap size={18} aria-hidden="true" />,
+    SURVIVAL: <HeartPulse size={18} aria-hidden="true" />,
+    RELAY_RACE: <Users size={18} aria-hidden="true" />,
+    DUEL: <Swords size={18} aria-hidden="true" />,
+    SECRET_WORD: <EyeOff size={18} aria-hidden="true" />,
+  };
+
+  const selectMode = (mode: GameMode) => {
+    setGameMode(mode);
+    if (mode === 'DUEL') setMaxGuesses(6);
+    if (mode === 'SURVIVAL' && roundDuration === 86400) setRoundDuration(90);
+  };
+
   return (
     <section role="dialog" aria-modal="true" aria-labelledby="room-settings-title" style={{ width: '100%' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>
           {isPublic ? <Globe size={26} aria-hidden="true" /> : <Lock size={26} aria-hidden="true" />}
           <div>
-            <h2 id="room-settings-title" style={{ margin: 0, fontSize: '1.6rem' }}>
+            <h2 id="room-settings-title" style={{ margin: 0, fontSize: '1.55rem' }}>
               {isPublic ? t.createPublicRoomTitle : t.createPrivateRoomTitle}
             </h2>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{copy.mode}</span>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{copy.subtitle}</span>
           </div>
         </div>
         <button ref={closeButtonRef} type="button" className="btn btn-secondary" onClick={onClose} aria-label={copy.close}>
@@ -166,26 +179,34 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
         </button>
       </div>
 
-      <div style={{ padding: 18, border: '1px solid var(--border-card)', borderRadius: 12, background: 'var(--bg-card)', textAlign: 'left', marginBottom: 22 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-          <Gamepad2 size={23} color="var(--color-correct)" aria-hidden="true" />
-          <strong style={{ fontSize: '1.1rem' }}>{copy.mode}</strong>
+      <div style={{ padding: 16, border: '1px solid color-mix(in srgb, var(--color-correct) 35%, var(--border-card))', borderRadius: 12, background: 'color-mix(in srgb, var(--color-correct) 7%, var(--bg-card))', textAlign: 'left', marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, color: 'var(--color-correct)' }}>
+          {modeIcons[gameMode]}
+          <strong style={{ fontSize: '1.05rem', color: 'var(--text-primary)' }}>{copy.mode}</strong>
         </div>
-        <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>{copy.description}</p>
+        <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.92rem', lineHeight: 1.5 }}>{copy.description}</p>
       </div>
 
-      <label style={{ display: 'block', textAlign: 'left', fontWeight: 700, marginBottom: 22 }}>
-        {t.gameMode}
-        <select aria-label={t.gameMode} value={gameMode} onChange={e => {
-          const mode = e.target.value as GameMode;
-          setGameMode(mode);
-          if (mode === 'DUEL') setMaxGuesses(6);
-          if (mode === 'SURVIVAL' && roundDuration === 86400) setRoundDuration(90);
-        }}
-          className="mode-select" style={{ display: 'block', width: '100%', padding: 14, marginTop: 10, background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-card)', borderRadius: 8 }}>
-          {GAME_MODES.map(mode => <option key={mode} value={mode}>{MODE_LABELS[uiLanguage][mode]}</option>)}
-        </select>
-      </label>
+      <fieldset style={{ border: 0, padding: 0, margin: '0 0 20px', textAlign: 'left' }}>
+        <legend style={{ fontWeight: 700, marginBottom: 10 }}>{t.gameMode}</legend>
+        <div className="room-mode-grid" role="group" aria-label={t.gameMode}>
+          {GAME_MODES.map(mode => (
+            <button
+              key={mode}
+              type="button"
+              className={`room-mode-card ${gameMode === mode ? 'active' : ''}`}
+              aria-pressed={gameMode === mode}
+              onClick={() => selectMode(mode)}
+            >
+              <div className="room-mode-card-head">
+                {modeIcons[mode]}
+                <strong>{MODE_LABELS[uiLanguage][mode]}</strong>
+              </div>
+              <span>{MODE_HINTS[uiLanguage][mode]}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       <fieldset style={{ border: 0, padding: 0, margin: '0 0 22px', textAlign: 'left' }}>
         <legend style={{ fontWeight: 700, marginBottom: 10 }}>{copy.language}</legend>
