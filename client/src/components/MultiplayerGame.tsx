@@ -683,10 +683,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
             <div style={{ marginTop: '12px', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               {/* Emoji Picker */}
-              <div style={{
+              <div className="reaction-bar" style={{
                 display: 'flex',
                 gap: '8px',
-                marginBottom: '12px',
+                marginBottom: '8px',
                 backgroundColor: 'var(--bg-card-hover)',
                 padding: '6px 12px',
                 borderRadius: '4px',
@@ -857,13 +857,11 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
             }}>
               <Flame size={20} color="#F43F5E" /> {t.opponents} ({opponents.length})
             </h3>
-            <div style={{
+            <div className="opponents-scroll" style={{
               display: 'flex',
-              flexWrap: window.innerWidth < 768 ? 'nowrap' : 'wrap',
+              flexWrap: 'wrap',
               gap: '16px',
-              justifyContent: window.innerWidth < 768 ? 'flex-start' : 'center',
-              overflowX: window.innerWidth < 768 ? 'auto' : 'visible',
-              paddingBottom: window.innerWidth < 768 ? '8px' : '0'
+              justifyContent: 'center',
             }}>
               {opponents.map((opp: Player) => (
                 <MiniBoard

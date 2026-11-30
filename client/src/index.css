@@ -277,17 +277,17 @@ h1, h2, h3, h4 {
   padding: 32px;
 }
 
-@media (max-width: 380px) {
+@media (max-width: 768px) {
   .tile {
-    width: 44px !important;
-    height: 44px !important;
+    width: min(48px, calc((100vw - 60px) / 5)) !important;
+    height: min(48px, calc((100vw - 60px) / 5)) !important;
     font-size: 1.4rem !important;
   }
-  
+
   .keyboard-row {
-    gap: 3px !important;
+    gap: 2px !important;
   }
-  
+
   .keyboard-key {
     height: 44px !important;
     min-width: 0 !important;
@@ -301,19 +301,19 @@ h1, h2, h3, h4 {
     min-width: 0 !important;
     flex: 1.5 !important;
   }
-  
+
   .app-container {
-    padding: 12px 8px !important;
+    padding: 10px 10px !important;
   }
-  
+
   h1 {
     font-size: 1.4rem !important;
   }
-  
+
   h2 {
-    font-size: 1.3rem !important;
+    font-size: 1.2rem !important;
   }
-  
+
   .glass-card {
     padding: 16px !important;
   }
@@ -326,7 +326,9 @@ h1, h2, h3, h4 {
   .app-header {
     flex-direction: column !important;
     align-items: center !important;
-    gap: 12px !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+    padding-bottom: 10px !important;
     text-align: center;
   }
 
@@ -341,14 +343,42 @@ h1, h2, h3, h4 {
 
   /* MultiplayerGame top header layout adjustment */
   .game-header {
-    flex-direction: column !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
-    gap: 12px;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    box-sizing: border-box !important;
   }
 
-  .game-header > div {
-    width: 100%;
-    justify-content: center;
+  .reaction-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    justify-content: flex-start !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 4px 8px !important;
+    scrollbar-width: none;
+  }
+
+  .reaction-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .opponents-scroll {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    max-width: 100% !important;
+    padding-bottom: 8px !important;
+  }
+
+  .opponents-scroll > * {
+    scroll-snap-align: start;
+    flex-shrink: 0;
   }
 
   .lang-toggle {
@@ -360,20 +390,21 @@ h1, h2, h3, h4 {
 
   .game-layout {
     flex-direction: column !important;
+    gap: 16px !important;
   }
-  .panel-left {
+  .panel-center {
     order: 1 !important;
     max-width: 100% !important;
     width: 100% !important;
     min-width: 0 !important;
   }
-  .panel-center {
+  .panel-right {
     order: 2 !important;
     max-width: 100% !important;
     width: 100% !important;
     min-width: 0 !important;
   }
-  .panel-right {
+  .panel-left {
     order: 3 !important;
     max-width: 100% !important;
     width: 100% !important;

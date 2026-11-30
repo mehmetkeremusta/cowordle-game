@@ -54,11 +54,11 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
   };
 
   return (
-    <div style={{ position: 'fixed', bottom: '20px', right: '20px', zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+    <div style={{ position: 'fixed', bottom: '16px', right: '12px', zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
       {isOpen ? (
         <div className="glass-card" style={{ 
-          width: 'min(320px, calc(100vw - 40px))', 
-          height: '400px', 
+          width: 'min(360px, calc(100vw - 24px))', 
+          height: 'min(400px, 65vh)', 
           display: 'flex', 
           flexDirection: 'column',
           marginBottom: '10px',
@@ -69,7 +69,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
         }}>
           {/* Header */}
           <div style={{ 
-            padding: '12px 16px', 
+            padding: '8px 12px 8px 16px', 
             borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             justifyContent: 'space-between',
@@ -83,9 +83,9 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
             <button 
               aria-label={uiLanguage === 'TR' ? 'Sohbeti kapat' : 'Close chat'}
               onClick={() => setIsOpen(false)}
-              style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+              style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: '40px', minHeight: '40px', borderRadius: '8px' }}
             >
-              <X size={18} />
+              <X size={20} />
             </button>
           </div>
 
