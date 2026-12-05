@@ -283,7 +283,10 @@ export class ModeRules {
 
   guess(room: Room, playerId: string, rawGuess: string, row: number, now: number): ModeGuessResult {
     const player = room.players.get(playerId);
-    if (room.status !== 'PLAYING' || !player || player.isSpectator || player.isDisconnected || player.isEliminated) return { success: false, error: 'Bu turda tahmin yapamazsınız.' };
+    if (room.status !== 'PLAYING') return { success: false, error: 'Tur şu an aktif değil.' };
+    if (!player) return { success: false, error: 'Oturum bağlantısı yenileniyor, lütfen tekrar deneyin.' };
+    if (player.isSpectator) return { success: false, error: 'İzleyici modundasınız; yeni maçta katılabilirsiniz.' };
+    if (player.isEliminated) return { success: false, error: 'Bu turda elendiniz.' };
     if (room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === playerId) return { success: false, error: 'Kendi kelimenizi tahmin edemezsiniz.' };
     const relay = room.gameMode === 'RELAY_RACE' && player.team ? room.teams?.[player.team] : undefined;
     const duel = room.gameMode === 'DUEL' ? room.duelState : undefined;

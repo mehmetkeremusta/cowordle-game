@@ -268,6 +268,23 @@ async function networkTests() {
     check((await networkManager.getPublicRooms()).some(r => r.id === orphan.room.id), 'Orphaned room exists before startup reconciliation');
     await networkManager.reconcileOrphanedPlayers(true);
     check(!(await networkManager.getPublicRooms()).some(r => r.id === orphan.room.id), 'Startup reconciliation hides orphaned Redis rooms immediately');
+    assert.ok(host.id);
+    const hostId = host.id;
+    const activeGame = await networkManager.createRoom('ActiveHost', hostId, false, 'TR');
+    await networkManager.startRound(activeGame.room.id, hostId);
+    const activeSnap = await store.getRoom(activeGame.room.id);
+    assert.ok(activeSnap);
+    activeSnap.lastActivity = Date.now() - 120_000;
+    await store.saveRoom(activeGame.room.id, activeSnap);
+    await networkManager.reconcileOrphanedPlayers(false);
+    check(!(await store.getRoom(activeGame.room.id))?.players.get(hostId)?.isDisconnected, 'Periodic sweep never disconnects a live playing player');
+    const healed = await store.getRoom(activeGame.room.id);
+    assert.ok(healed);
+    healed.players.get(hostId)!.isDisconnected = true;
+    await store.saveRoom(activeGame.room.id, healed);
+    const guessAfterHeal = await networkManager.processGuess(activeGame.room.id, hostId, 'KALEM', 0);
+    check(guessAfterHeal.success && !guessAfterHeal.room?.players.get(hostId)?.isDisconnected, 'Live guess heals stale disconnected flag instead of blocking the round');
+    await networkManager.leaveRoom(activeGame.room.id, hostId);
     for (const mode of GAME_MODES) {
       RateLimiter.getInstance().reset();
       const created = await emit(host, 'create_room', { nickname: 'NetworkHost', isPublic: true, gameMode: mode, difficulty: 'HARDCORE', chatEnabled: true, language: 'TR' });

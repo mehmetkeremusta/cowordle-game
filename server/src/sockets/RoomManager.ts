@@ -350,6 +350,15 @@ export class RoomManager {
     const result = await this.storage.withRoomLock(roomId, async (): Promise<GuessResult> => {
       const room = await this.storage.getRoom(roomId);
       if (!room || room.status !== 'PLAYING') return { success: false, error: 'Aktif bir tur bulunamadı.' };
+      const activePlayer = room.players.get(socketId);
+      if (activePlayer?.isDisconnected) {
+        const timerKey = `${roomId}:${socketId}`;
+        const disconnectTimer = this.disconnectTimers.get(timerKey);
+        if (disconnectTimer) clearTimeout(disconnectTimer);
+        this.disconnectTimers.delete(timerKey);
+        activePlayer.isDisconnected = false;
+        delete activePlayer.disconnectedAt;
+      }
       const now = Date.now();
       const clock = this.rules.tick(room, now);
       if (clock.end) {
@@ -830,24 +839,33 @@ export class RoomManager {
 
   async reconcileOrphanedPlayers(isStartup = false): Promise<void> {
     if (!this.io) return;
-    const liveSockets = await this.io.fetchSockets();
-    const liveIds = new Set(liveSockets.map(socket => socket.id));
+    const liveIds = new Set<string>(this.io.sockets.sockets.keys());
+    try {
+      const remoteSockets = await this.io.fetchSockets();
+      remoteSockets.forEach(socket => liveIds.add(socket.id));
+    } catch {
+      if (!isStartup) return;
+    }
     const rooms = await this.storage.getAllRooms();
     let changedAny = false;
 
     for (const candidate of rooms) {
+      if (!isStartup && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(candidate.status)) continue;
+      if (!isStartup && Date.now() - candidate.lastActivity < 60_000) continue;
+
       const orphanedIds = Array.from(candidate.players.entries())
         .filter(([socketId, player]) => !player.isDisconnected && !liveIds.has(socketId))
         .map(([socketId]) => socketId);
       if (orphanedIds.length === 0) continue;
-      if (!isStartup && Date.now() - candidate.lastActivity < 10_000) continue;
 
       const updated = await this.storage.withRoomLock(candidate.id, async () => {
         const room = await this.storage.getRoom(candidate.id);
         if (!room) return null;
+        if (!isStartup && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(room.status)) return null;
         let touched = false;
         const markTime = isStartup ? room.lastActivity : Date.now();
         for (const socketId of orphanedIds) {
+          if (this.io?.sockets.sockets.has(socketId)) continue;
           const player = room.players.get(socketId);
           if (!player || player.isDisconnected) continue;
           player.isDisconnected = true;

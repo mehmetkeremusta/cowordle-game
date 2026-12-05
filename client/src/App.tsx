@@ -113,7 +113,15 @@ export const App: React.FC = () => {
           nickname: activePlayer.nickname,
           sessionToken,
         }, (response: JoinResponse) => {
-          if (!response.success) return;
+          if (!response.success) {
+            localStorage.removeItem(`cowordle_session_${activeRoom.id}`);
+            currentRoomRef.current = null;
+            currentPlayerRef.current = null;
+            setCurrentRoom(null);
+            setCurrentPlayer(null);
+            setViewMode('LOBBY');
+            return;
+          }
           currentRoomRef.current = response.room;
           currentPlayerRef.current = response.player;
           setCurrentRoom(response.room);
