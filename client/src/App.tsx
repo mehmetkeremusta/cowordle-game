@@ -1,16 +1,15 @@
 import { trackDisconnect, trackGameStart } from './services/analytics';
 import React, { useEffect, useRef, useState } from 'react';
 import { socket, measureLatency } from './services/socket';
-import { Wifi, WifiOff, Zap } from 'lucide-react';
+import { Loader2, Wifi, WifiOff, Zap } from 'lucide-react';
 import { Lobby } from './components/Lobby';
 import { RoomLobby } from './components/RoomLobby';
 import { MultiplayerGame } from './components/MultiplayerGame';
 import { toggleMute, getMuted } from './services/audio';
 import { translations, Language } from './utils/translations';
 import { SettingsModal } from './components/SettingsModal';
-import { StatsModal } from './components/StatsModal';
 import { TutorialModal } from './components/TutorialModal';
-import { Settings, BarChart3, HelpCircle } from 'lucide-react';
+import { Settings, HelpCircle } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import { Player, Room } from './types';
 
@@ -20,10 +19,13 @@ const SinglePlayerGame = React.lazy(() => import('./components/SinglePlayerGame'
 
 type ViewMode = 'LOBBY' | 'ROOM_LOBBY' | 'GAME_SINGLE' | 'GAME_MULTI';
 type Theme = 'dark' | 'light' | 'system';
+type ConnectionState = 'connecting' | 'connected' | 'disconnected';
 interface JoinResponse { success: boolean; room: Room; player: Player; }
 
 export const App: React.FC = () => {
-  const [isConnected, setIsConnected] = useState<boolean>(socket.connected);
+  const [connectionState, setConnectionState] = useState<ConnectionState>(
+    socket.connected ? 'connected' : 'connecting'
+  );
   const [latency, setLatency] = useState<number | null>(null);
   const [isMuted, setIsMuted] = useState(getMuted());
 
@@ -34,7 +36,6 @@ export const App: React.FC = () => {
   const currentPlayerRef = useRef<Player | null>(null);
   
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [isColorblind, setIsColorblind] = useState<boolean>(() => localStorage.getItem('wordle_colorblind') === 'true');
   const [theme, setTheme] = useState<Theme>(() => {
@@ -85,8 +86,22 @@ export const App: React.FC = () => {
   const t = translations[uiLanguage] || translations['TR'];
 
   useEffect(() => {
+    let coldStartTimer: ReturnType<typeof setTimeout> | null = socket.connected
+      ? null
+      : setTimeout(() => {
+          setConnectionState(current => (current === 'connecting' ? 'disconnected' : current));
+        }, 35000);
+
+    const clearColdStartTimer = () => {
+      if (coldStartTimer !== null) {
+        clearTimeout(coldStartTimer);
+        coldStartTimer = null;
+      }
+    };
+
     const onConnect = () => {
-      setIsConnected(true);
+      clearColdStartTimer();
+      setConnectionState('connected');
       const activeRoom = currentRoomRef.current;
       const activePlayer = currentPlayerRef.current;
       const sessionToken = activeRoom?.id
@@ -109,8 +124,10 @@ export const App: React.FC = () => {
     };
 
     const onDisconnect = () => {
+      clearColdStartTimer();
       trackDisconnect();
-      setIsConnected(false);
+      setLatency(null);
+      setConnectionState('disconnected');
     };
 
     const onRoomUpdated = (updatedRoom: Room) => {
@@ -142,6 +159,7 @@ export const App: React.FC = () => {
     }, 4000);
 
     return () => {
+      clearColdStartTimer();
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('room_updated', onRoomUpdated);
@@ -244,29 +262,31 @@ export const App: React.FC = () => {
 
         <div className="header-badges-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button aria-label={t.howToPlay || 'Nasıl Oynanır'} onClick={() => setIsTutorialOpen(true)} className="btn btn-secondary" style={{ padding: '6px 10px', color: 'var(--text-primary)' }} title={t.howToPlay || 'Nasıl Oynanır'}>
-            <HelpCircle size={18} />
-          </button>
-          <button aria-label={t.statistics || 'İstatistikler'} onClick={() => setIsStatsOpen(true)} className="btn btn-secondary" style={{ padding: '6px 10px', color: 'var(--text-primary)' }} title={t.statistics || 'İstatistikler'}>
-            <BarChart3 size={18} />
+            <HelpCircle size={18} aria-hidden="true" />
           </button>
           <button aria-label={uiLanguage === 'TR' ? 'Ayarlar' : 'Settings'} title={uiLanguage === 'TR' ? 'Ayarlar' : 'Settings'} onClick={() => setIsSettingsOpen(true)} className="btn btn-secondary" style={{ padding: '6px 10px', color: 'var(--text-primary)' }}>
-            <Settings size={18} />
+            <Settings size={18} aria-hidden="true" />
           </button>
-          {isConnected ? (
+          {connectionState === 'connected' ? (
             <div className="badge badge-success animate-pulse-glow">
-              <Wifi size={14} />
+              <Wifi size={14} aria-hidden="true" />
               <span>{t.connected}</span>
             </div>
+          ) : connectionState === 'connecting' ? (
+            <div className="badge badge-info">
+              <Loader2 size={14} className="spin-icon" aria-hidden="true" />
+              <span>{t.connecting}</span>
+            </div>
           ) : (
-            <div className="badge badge-danger">
-              <WifiOff size={14} />
+            <div role="alert" className="badge badge-danger">
+              <WifiOff size={14} aria-hidden="true" />
               <span>{t.disconnected}</span>
             </div>
           )}
 
-          {latency !== null && (
+          {connectionState === 'connected' && latency !== null && (
             <div className="badge badge-info font-mono">
-              <Zap size={14} />
+              <Zap size={14} aria-hidden="true" />
               <span>{latency} ms</span>
             </div>
           )}
@@ -322,12 +342,6 @@ export const App: React.FC = () => {
           setTheme={setTheme}
         />
 
-      <StatsModal
-        isOpen={isStatsOpen}
-        onClose={() => setIsStatsOpen(false)}
-        uiLanguage={uiLanguage}
-      />
-
       <TutorialModal
         isOpen={isTutorialOpen}
         onClose={() => setIsTutorialOpen(false)}
@@ -341,14 +355,14 @@ export const App: React.FC = () => {
         <a href="/terms.html" style={{ color: 'inherit' }}>Terms</a>
       </footer>
 
-      {!isConnected && (
+      {connectionState === 'disconnected' && (
         <div style={{
           position: 'fixed', left: '50%', bottom: 16, transform: 'translateX(-50%)',
           backgroundColor: 'var(--bg-card)', border: '1px solid var(--color-absent)',
           display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderRadius: 999,
           zIndex: 1000, color: 'var(--text-primary)', boxShadow: 'var(--shadow-card)', whiteSpace: 'nowrap'
         }}>
-          <WifiOff size={18} color="var(--color-absent)" />
+          <WifiOff size={18} color="var(--color-absent)" aria-hidden="true" />
           <span>{uiLanguage === 'TR' ? 'Bağlantı yeniden kuruluyor…' : 'Reconnecting…'}</span>
         </div>
       )}

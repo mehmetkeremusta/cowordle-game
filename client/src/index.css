@@ -272,6 +272,21 @@ h1, h2, h3, h4 {
   border: 1px solid rgba(99, 102, 241, 0.3);
 }
 
+@keyframes spinIcon {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin-icon {
+  animation: spinIcon 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin-icon {
+    animation: none;
+  }
+}
+
 /* Responsive Layout */
 .lobby-container {
   padding: 32px;
