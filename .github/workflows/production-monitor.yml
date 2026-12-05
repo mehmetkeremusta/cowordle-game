@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      FRONTEND_URL: https://cowordle-client.vercel.app/
-      BACKEND_URL: https://cowordle-5t5f.onrender.com
+      FRONTEND_URL: https://play-cowordle.vercel.app/
+      BACKEND_URL: https://cowordle-legacy.onrender.com
     steps:
       - name: Check frontend
         run: |
@@ -34,6 +34,6 @@ jobs:
       - name: Check Socket.IO handshake
         run: |
           handshake="$(curl --fail --silent --show-error --retry 3 --retry-delay 10 --max-time 60 \
-            --header 'Origin: https://cowordle-client.vercel.app' \
+            --header 'Origin: https://play-cowordle.vercel.app' \
             "$BACKEND_URL/socket.io/?EIO=4&transport=polling")"
           [[ "$handshake" == 0\{* ]]
