@@ -36,7 +36,12 @@ export class ModeRules {
       room.duelState = undefined;
       room.teams = undefined;
       room.totalRounds = room.isDaily || ['WORD_RUSH', 'SURVIVAL'].includes(room.gameMode) ? 1 : 5;
-      room.players.forEach(p => { p.score = 0; p.isSpectator = Boolean(p.isDisconnected); });
+      room.players.forEach(p => {
+        p.score = 0;
+        p.isSpectator = Boolean(p.isDisconnected);
+        p.isReady = false;
+        p.roundSummaries = [];
+      });
     }
     room.nextRoundStartTime = null;
     if (room.gameMode === 'SECRET_WORD' && newMatch) {
@@ -440,6 +445,32 @@ export class ModeRules {
       });
     }
     if (!['WORD_RUSH', 'SURVIVAL'].includes(room.gameMode)) (room.targetWords ??= []).push(room.targetWord);
+    participants.forEach(p => {
+      if (p.id === ownerId) return;
+      const summaries = (p.roundSummaries ??= []);
+      if (summaries.some(entry => entry.round === room.currentRound)) return;
+      let board: TileColor[][] = p.matrix;
+      let attempts = p.attemptsCount;
+      let solved = p.hasSolved;
+      if (room.gameMode === 'RELAY_RACE' && p.team && room.teams?.[p.team]) {
+        const team = room.teams[p.team];
+        board = team.board;
+        attempts = team.attemptsCount;
+        solved = team.hasSolved;
+      } else if (room.gameMode === 'DUEL' && room.duelState) {
+        board = room.duelState.board;
+        attempts = room.duelState.guessedWords.length;
+        solved = board.slice(0, attempts).some(row => row.every(cell => cell === 'correct'));
+      }
+      const rows = board.slice(0, Math.min(attempts, room.maxGuesses)).map(row => [...row]);
+      summaries.push({
+        round: room.currentRound,
+        solved,
+        attempts: rows.length,
+        maxGuesses: room.maxGuesses,
+        rows,
+      });
+    });
     let gameOver = room.currentRound >= (room.totalRounds ?? 5);
     if (room.gameMode === 'DUEL' && gameOver && participants.length === 2 && participants[0].score === participants[1].score) {
       room.totalRounds = room.currentRound + 1;

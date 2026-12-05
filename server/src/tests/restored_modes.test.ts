@@ -42,6 +42,27 @@ async function testRules() {
   check(match.room?.gameMode === 'CLASSIC' && match.room.roundDuration === 90 && match.room.maxGuesses === 6 && !match.room.isHardMode, 'Quick Match does not join a custom mode/rule room');
   check(match.room?.chatEnabled === false, 'Default rooms disable chat unless opted in');
 
+  const lobby = await fixture('CLASSIC', 2);
+  const toggled = await manager.toggleReady(lobby.roomId, lobby.ids[1]);
+  check(toggled?.players.get(lobby.ids[1])?.isReady === true, 'Guest can toggle ready in lobby');
+  const blockedUpdate = await manager.updateRoomSettings(lobby.roomId, lobby.ids[1], { gameMode: 'WORD_RUSH' });
+  check(!blockedUpdate.room, 'Non-host cannot update room settings');
+  const updated = await manager.updateRoomSettings(lobby.roomId, lobby.ids[0], {
+    language: 'EN', gameMode: 'CLASSIC', roundDuration: 120, maxGuesses: 7, isHardMode: true, isTeamPlay: true, chatEnabled: true,
+  });
+  check(updated.room?.language === 'EN' && updated.room.roundDuration === 120 && updated.room.maxGuesses === 7 && updated.room.isHardMode && updated.room.isTeamPlay && updated.room.chatEnabled, 'Host updates room settings in lobby');
+  check(updated.room?.players.get(lobby.ids[1])?.isReady === false, 'Updating room settings resets guest ready state');
+  check(updated.room?.players.get(lobby.ids[1])?.matrix.length === 7, 'Updating maxGuesses resizes player boards');
+  const transferred = await manager.transferHost(lobby.roomId, lobby.ids[0], lobby.ids[1]);
+  check(transferred.room?.players.get(lobby.ids[1])?.isHost === true && transferred.room?.players.get(lobby.ids[0])?.isHost === false, 'Host can transfer host role in lobby');
+  const startedLobby = await start(lobby.roomId, lobby.ids[1]);
+  await target(lobby.roomId, 'APPLE');
+  await manager.processGuess(lobby.roomId, lobby.ids[0], 'APPLE', 0);
+  await manager.processGuess(lobby.roomId, lobby.ids[1], 'APPLE', 0);
+  const afterRound = await snapshot(lobby.roomId);
+  check((afterRound.players.get(lobby.ids[0])?.roundSummaries?.length ?? 0) === 1 && afterRound.players.get(lobby.ids[0])?.roundSummaries?.[0].solved === true, 'Finished round records player emoji summary');
+  check(startedLobby.status === 'PLAYING', 'New host starts the game cleanly');
+
   const hardcore = await fixture('CLASSIC', 2, { difficulty: 'HARDCORE' });
   await start(hardcore.roomId, hardcore.ids[0]); await target(hardcore.roomId);
   const partial = await manager.processGuess(hardcore.roomId, hardcore.ids[0], 'KELAM', 0);

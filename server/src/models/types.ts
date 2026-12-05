@@ -3,6 +3,13 @@ export type TeamName = 'RED' | 'BLUE' | 'GREEN' | 'YELLOW';
 export type GameMode = 'CLASSIC' | 'WORD_RUSH' | 'SURVIVAL' | 'RELAY_RACE' | 'SECRET_WORD' | 'DUEL';
 export type Difficulty = 'NORMAL' | 'HARDCORE';
 export interface HardcoreCounts { correct: number; present: number; absent: number; }
+export interface RoundSummary {
+  round: number;
+  solved: boolean;
+  attempts: number;
+  maxGuesses: number;
+  rows: TileColor[][];
+}
 
 export interface Player {
   id: string;
@@ -14,9 +21,11 @@ export interface Player {
   hasSolved: boolean;
   finishTimestamp: number | null;
   isHost: boolean;
+  isReady?: boolean;
   color: string;
   matrix: TileColor[][];
   guessedWords: string[];
+  roundSummaries?: RoundSummary[];
   isSpectator?: boolean;
   isDisconnected?: boolean;
   disconnectedAt?: number;

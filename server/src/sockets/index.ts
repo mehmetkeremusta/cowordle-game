@@ -199,6 +199,54 @@ export const setupSockets = (io: Server, storage: IRoomStorage = createRoomStora
       respond(callback, { success: Boolean(room), error: room ? undefined : 'Takım değiştirilemedi.' });
     });
 
+    socket.on('update_room_settings', async (
+      data: Omit<CreateRoomRequest, 'nickname' | 'isPublic' | 'isDaily'> & { roomId?: unknown },
+      callback?: Ack<BasicResponse>,
+    ) => {
+      const limitCheck = rateLimiter.checkLimit(socket.id, 'social');
+      if (!limitCheck.allowed) return respond(callback, { success: false, error: limitCheck.error });
+      const roomId = InputValidator.validateRoomId(data?.roomId);
+      if (!roomId.isValid) return respond(callback, { success: false, error: roomId.error });
+      const result = await roomManager.updateRoomSettings(roomId.roomId, socket.id, {
+        language: data?.language === 'EN' || data?.language === 'TR' ? data.language : undefined,
+        roundDuration: typeof data?.roundDuration === 'number' ? data.roundDuration : undefined,
+        maxGuesses: typeof data?.maxGuesses === 'number' ? data.maxGuesses : undefined,
+        isHardMode: data?.isHardMode === true,
+        gameMode: GAME_MODES.includes(data?.gameMode as GameMode) ? data?.gameMode as GameMode : undefined,
+        difficulty: data?.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL',
+        isTeamPlay: data?.isTeamPlay === true,
+        chatEnabled: data?.chatEnabled === true,
+      });
+      if (!result.room) return respond(callback, { success: false, error: result.error });
+      roomManager.publishRoom(result.room);
+      io.emit('public_rooms_updated', await roomManager.getPublicRooms());
+      respond(callback, { success: true });
+    });
+
+    socket.on('toggle_ready', async (data: { roomId?: unknown }, callback?: Ack<BasicResponse>) => {
+      if (!rateLimiter.checkLimit(socket.id, 'social').allowed) return respond(callback, { success: false });
+      const roomId = InputValidator.validateRoomId(data?.roomId);
+      if (!roomId.isValid) return respond(callback, { success: false, error: roomId.error });
+      const room = await roomManager.toggleReady(roomId.roomId, socket.id);
+      if (room) roomManager.publishRoom(room);
+      respond(callback, { success: Boolean(room) });
+    });
+
+    socket.on('transfer_host', async (
+      data: { roomId?: unknown; targetPlayerId?: unknown },
+      callback?: Ack<BasicResponse>,
+    ) => {
+      if (!rateLimiter.checkLimit(socket.id, 'social').allowed) return respond(callback, { success: false });
+      const roomId = InputValidator.validateRoomId(data?.roomId);
+      if (!roomId.isValid || typeof data?.targetPlayerId !== 'string') {
+        return respond(callback, { success: false, error: 'Geçersiz istek.' });
+      }
+      const result = await roomManager.transferHost(roomId.roomId, socket.id, data.targetPlayerId);
+      if (!result.room) return respond(callback, { success: false, error: result.error });
+      roomManager.publishRoom(result.room);
+      respond(callback, { success: true });
+    });
+
     socket.on('submit_secret_word', async (data: { roomId?: unknown; word?: unknown }, callback?: Ack<BasicResponse>) => {
       const id = InputValidator.validateRoomId(data?.roomId);
       if (!id.isValid || typeof data?.word !== 'string' || !rateLimiter.checkLimit(socket.id, 'selection').allowed) return respond(callback, { success: false, error: 'Geçersiz istek.' });

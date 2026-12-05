@@ -49,6 +49,10 @@ export interface PrivateRoomOptions {
   chatEnabled?: boolean;
 }
 
+export interface RoomSettingsUpdate extends PrivateRoomOptions {
+  language?: 'EN' | 'TR';
+}
+
 function createEmptyMatrix(maxGuesses = MAX_GUESSES): TileColor[][] {
   return Array.from({ length: maxGuesses }, () => Array<TileColor>(5).fill('empty'));
 }
@@ -281,7 +285,10 @@ export class RoomManager {
       if (player.isHost) {
         const nextHost = Array.from(room.players.values()).find(candidate => !candidate.isDisconnected)
           ?? room.players.values().next().value;
-        if (nextHost) nextHost.isHost = true;
+        if (nextHost) {
+          nextHost.isHost = true;
+          nextHost.isReady = false;
+        }
       }
 
       room.lastActivity = Date.now();
@@ -371,6 +378,124 @@ export class RoomManager {
     });
   }
 
+  async updateRoomSettings(
+    roomId: string,
+    requesterId: string,
+    options: RoomSettingsUpdate,
+  ): Promise<StartResult> {
+    return this.storage.withRoomLock(roomId, async () => {
+      const room = await this.storage.getRoom(roomId);
+      if (!room) return { room: null, error: 'Oda bulunamadı.' };
+      if (room.status !== 'LOBBY' || room.isDaily) {
+        return { room: null, error: 'Oda ayarları yalnızca lobi ekranında değiştirilebilir.' };
+      }
+      const requester = room.players.get(requesterId);
+      if (!requester?.isHost || requester.isDisconnected) {
+        return { room: null, error: 'Yalnızca oda yöneticisi ayarları değiştirebilir.' };
+      }
+
+      const nextMode = options.gameMode && GAME_MODES.includes(options.gameMode)
+        ? options.gameMode
+        : room.gameMode;
+      if (nextMode === 'DUEL' && room.players.size > 2) {
+        return { room: null, error: 'Düello en fazla 2 oyuncuyla oynanabilir.' };
+      }
+
+      const nextLanguage: 'EN' | 'TR' = options.language === 'EN' || options.language === 'TR'
+        ? options.language
+        : room.language;
+      const requestedDuration = Number(options.roundDuration);
+      const baseDuration = ALLOWED_ROUND_DURATIONS.has(requestedDuration)
+        ? requestedDuration
+        : room.roundDuration;
+      const nextDuration = nextMode === 'WORD_RUSH'
+        ? 180
+        : nextMode === 'SURVIVAL' && baseDuration === UNLIMITED_DURATION
+          ? ROUND_DURATION_SECONDS
+          : baseDuration;
+
+      const requestedGuesses = Number(options.maxGuesses);
+      const nextMaxGuesses = nextMode === 'DUEL'
+        ? MAX_GUESSES
+        : Number.isInteger(requestedGuesses) && requestedGuesses >= MIN_GUESSES && requestedGuesses <= MAX_CUSTOM_GUESSES
+          ? requestedGuesses
+          : room.maxGuesses;
+
+      const nextDifficulty: Difficulty = options.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
+      const nextHardMode = nextDifficulty !== 'HARDCORE' && Boolean(options.isHardMode);
+      const nextTeamPlay = nextMode === 'CLASSIC' && Boolean(options.isTeamPlay);
+      const nextChatEnabled = options.chatEnabled === true;
+
+      const guessesChanged = room.maxGuesses !== nextMaxGuesses;
+      room.language = nextLanguage;
+      room.gameMode = nextMode;
+      room.difficulty = nextDifficulty;
+      room.isHardMode = nextHardMode;
+      room.isTeamPlay = nextTeamPlay;
+      room.chatEnabled = nextChatEnabled;
+      room.maxGuesses = nextMaxGuesses;
+      room.roundDuration = nextDuration;
+      room.timeRemaining = nextDuration;
+      room.totalRounds = ['WORD_RUSH', 'SURVIVAL'].includes(nextMode) ? 1 : TOTAL_ROUNDS;
+
+      const needsTeams = nextTeamPlay || nextMode === 'RELAY_RACE';
+      room.players.forEach(p => {
+        if (guessesChanged) {
+          p.matrix = createEmptyMatrix(nextMaxGuesses);
+          p.manualColors = createEmptyMatrix(nextMaxGuesses);
+        }
+        p.isReady = false;
+        if (needsTeams) {
+          if (!p.team || !TEAM_NAMES.includes(p.team)) {
+            const counts = TEAM_NAMES.map(name => [...room.players.values()].filter(candidate => candidate.team === name).length);
+            p.team = TEAM_NAMES[counts.indexOf(Math.min(...counts))];
+          }
+        } else {
+          delete p.team;
+        }
+      });
+
+      room.lastActivity = Date.now();
+      await this.storage.saveRoom(roomId, room);
+      return { room };
+    });
+  }
+
+  async toggleReady(roomId: string, socketId: string): Promise<Room | null> {
+    return this.storage.withRoomLock(roomId, async () => {
+      const room = await this.storage.getRoom(roomId);
+      const player = room?.players.get(socketId);
+      if (!room || room.status !== 'LOBBY' || !player || player.isDisconnected || player.isHost) return null;
+      player.isReady = !player.isReady;
+      room.lastActivity = Date.now();
+      await this.storage.saveRoom(roomId, room);
+      return room;
+    });
+  }
+
+  async transferHost(roomId: string, requesterId: string, targetPlayerId: string): Promise<StartResult> {
+    return this.storage.withRoomLock(roomId, async () => {
+      const room = await this.storage.getRoom(roomId);
+      if (!room) return { room: null, error: 'Oda bulunamadı.' };
+      if (room.status !== 'LOBBY') return { room: null, error: 'Host devri yalnızca lobi ekranında yapılabilir.' };
+      const requester = room.players.get(requesterId);
+      const target = room.players.get(targetPlayerId);
+      if (!requester?.isHost || requester.isDisconnected) {
+        return { room: null, error: 'Yalnızca oda yöneticisi host devri yapabilir.' };
+      }
+      if (!target || target.isDisconnected || requesterId === targetPlayerId) {
+        return { room: null, error: 'Geçerli bir oyuncu seçilemedi.' };
+      }
+      requester.isHost = false;
+      requester.isReady = false;
+      target.isHost = true;
+      target.isReady = false;
+      room.lastActivity = Date.now();
+      await this.storage.saveRoom(roomId, room);
+      return { room };
+    });
+  }
+
   async submitSecretWord(roomId: string, playerId: string, word: string): Promise<StartResult> {
     return this.updateSelection(roomId, room => this.rules.submitSecret(room, playerId, word, Date.now()));
   }
@@ -451,6 +576,7 @@ export class RoomManager {
         ownSecretWord: player.id === viewerId ? secretWord : undefined,
         isSpectator: Boolean(player.isSpectator),
         isDisconnected: Boolean(player.isDisconnected),
+        isReady: Boolean(player.isReady),
       };
     });
     const { players: _players, roundWords: _roundWords, targetWords, targetWord, teams, duelState, ...publicRoom } = room;
