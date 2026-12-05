@@ -63,6 +63,19 @@ async function testRules() {
   check((afterRound.players.get(lobby.ids[0])?.roundSummaries?.length ?? 0) === 1 && afterRound.players.get(lobby.ids[0])?.roundSummaries?.[0].solved === true, 'Finished round records player emoji summary');
   check(startedLobby.status === 'PLAYING', 'New host starts the game cleanly');
 
+  const ghostStorage = new MemoryRoomStorage();
+  const ghostManager = new RoomManager(ghostStorage);
+  try {
+    const ghostCreated = await ghostManager.createRoom('GhostHost', 'ghost-socket', true, 'TR');
+    check((await ghostManager.getPublicRooms()).some(r => r.id === ghostCreated.room.id && r.playersCount === 1), 'Active public room appears with 1 connected player');
+    await ghostManager.handleDisconnect('ghost-socket');
+    check(!(await ghostManager.getPublicRooms()).some(r => r.id === ghostCreated.room.id), 'Public room with 0 connected players is hidden immediately');
+    const freshQuick = await ghostManager.quickMatch('RealPlayer', 'real-socket', 'TR');
+    check(freshQuick.room?.id !== ghostCreated.room.id, 'Quick Match does not join a room with 0 connected players');
+  } finally {
+    ghostManager.shutdown();
+  }
+
   const hardcore = await fixture('CLASSIC', 2, { difficulty: 'HARDCORE' });
   await start(hardcore.roomId, hardcore.ids[0]); await target(hardcore.roomId);
   const partial = await manager.processGuess(hardcore.roomId, hardcore.ids[0], 'KELAM', 0);
@@ -251,6 +264,10 @@ async function networkTests() {
       await new Promise<void>((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
     }
     const [host, guest, outsider] = clients;
+    const orphan = await networkManager.createRoom('OrphanHost', 'dead-socket-from-old-boot', true, 'TR');
+    check((await networkManager.getPublicRooms()).some(r => r.id === orphan.room.id), 'Orphaned room exists before startup reconciliation');
+    await networkManager.reconcileOrphanedPlayers(true);
+    check(!(await networkManager.getPublicRooms()).some(r => r.id === orphan.room.id), 'Startup reconciliation hides orphaned Redis rooms immediately');
     for (const mode of GAME_MODES) {
       RateLimiter.getInstance().reset();
       const created = await emit(host, 'create_room', { nickname: 'NetworkHost', isPublic: true, gameMode: mode, difficulty: 'HARDCORE', chatEnabled: true, language: 'TR' });

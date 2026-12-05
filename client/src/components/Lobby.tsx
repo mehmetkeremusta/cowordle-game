@@ -83,8 +83,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     };
 
     socket.on('public_rooms_updated', onPublicRoomsUpdated);
+    socket.on('connect', fetchPublicRooms);
     return () => {
       socket.off('public_rooms_updated', onPublicRoomsUpdated);
+      socket.off('connect', fetchPublicRooms);
     };
   }, []);
 
@@ -646,7 +648,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
 
       {/* Sağ Üst Kullanıcı Profili (Sadece Nickset ise Göster) */}
       {isNickSet && (
-        <div style={{
+        <div className="lobby-nick-pill" style={{
           position: 'absolute',
           top: '20px',
           right: '20px',
@@ -882,7 +884,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
           <Plus size={20} />
           <span>{t.joinByCode}</span>
         </h3>
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div style={{ display: 'flex', gap: '10px', width: '100%', minWidth: 0 }}>
           <input 
             type="text" 
             value={joinCode}
@@ -898,16 +900,20 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
               className="custom-input"
               style={{
                 flex: 1,
-                padding: '12px 16px',
+                minWidth: 0,
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '12px 14px',
                 borderRadius: 'var(--radius-md)',
-                fontSize: '1.1rem',
+                fontSize: '1.05rem',
                 textTransform: 'uppercase',
                 textAlign: 'center'
               }}
             />
             <button 
+              type="button"
               className="btn btn-primary"
-              style={{ padding: '12px 24px', fontSize: '1rem' }}
+              style={{ padding: '12px 20px', fontSize: '1rem', flexShrink: 0 }}
               onClick={() => requireNickname(() => handleJoinRoom(joinCode))}
           >
             {t.join}

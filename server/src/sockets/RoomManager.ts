@@ -86,6 +86,7 @@ export class RoomManager {
   }
 
   async initialize(): Promise<void> {
+    await this.reconcileOrphanedPlayers(true);
     const rooms = await this.storage.getAllRooms();
     for (const room of rooms) {
       this.scheduleRoom(room);
@@ -219,9 +220,12 @@ export class RoomManager {
   async quickMatch(nickname: string, socketId: string, language: 'EN' | 'TR'): Promise<JoinResult> {
     return this.storage.withRoomLock(`quick-match:${language}`, async () => {
       const candidates = (await this.storage.getPublicRooms())
-        .filter(room => room.language === language && room.status === 'LOBBY' && room.gameMode === 'CLASSIC'
-          && room.roundDuration === 90 && room.maxGuesses === 6 && !room.isHardMode && room.difficulty !== 'HARDCORE'
-          && !room.isTeamPlay && room.players.size < MAX_PLAYERS)
+        .filter(room => {
+          const activeCount = Array.from(room.players.values()).filter(player => !player.isDisconnected).length;
+          return activeCount > 0 && room.language === language && room.status === 'LOBBY' && room.gameMode === 'CLASSIC'
+            && room.roundDuration === 90 && room.maxGuesses === 6 && !room.isHardMode && room.difficulty !== 'HARDCORE'
+            && !room.isTeamPlay && room.players.size < MAX_PLAYERS;
+        })
         .sort((first, second) => first.lastActivity - second.lastActivity);
 
       for (const candidate of candidates) {
@@ -242,21 +246,27 @@ export class RoomManager {
 
   async getPublicRooms(): Promise<Array<Record<string, unknown>>> {
     const rooms = await this.storage.getPublicRooms();
-    return rooms.map(room => ({
-      id: room.id,
-      language: room.language,
-      gameMode: room.gameMode,
-      difficulty: room.difficulty,
-      isTeamPlay: room.isTeamPlay,
-      chatEnabled: room.chatEnabled,
-      status: room.status,
-      playersCount: room.players.size,
-      maxPlayers: room.gameMode === 'DUEL' ? 2 : MAX_PLAYERS,
-      roundDuration: room.roundDuration,
-      maxGuesses: room.maxGuesses,
-      isHardMode: room.isHardMode,
-      currentRound: room.currentRound,
-    }));
+    return rooms
+      .map(room => ({
+        room,
+        activePlayersCount: Array.from(room.players.values()).filter(player => !player.isDisconnected).length,
+      }))
+      .filter(({ activePlayersCount }) => activePlayersCount > 0)
+      .map(({ room, activePlayersCount }) => ({
+        id: room.id,
+        language: room.language,
+        gameMode: room.gameMode,
+        difficulty: room.difficulty,
+        isTeamPlay: room.isTeamPlay,
+        chatEnabled: room.chatEnabled,
+        status: room.status,
+        playersCount: activePlayersCount,
+        maxPlayers: room.gameMode === 'DUEL' ? 2 : MAX_PLAYERS,
+        roundDuration: room.roundDuration,
+        maxGuesses: room.maxGuesses,
+        isHardMode: room.isHardMode,
+        currentRound: room.currentRound,
+      }));
   }
 
   async leaveRoom(roomId: string, socketId: string): Promise<Room | null> {
@@ -818,10 +828,53 @@ export class RoomManager {
     }
   }
 
+  async reconcileOrphanedPlayers(isStartup = false): Promise<void> {
+    if (!this.io) return;
+    const liveSockets = await this.io.fetchSockets();
+    const liveIds = new Set(liveSockets.map(socket => socket.id));
+    const rooms = await this.storage.getAllRooms();
+    let changedAny = false;
+
+    for (const candidate of rooms) {
+      const orphanedIds = Array.from(candidate.players.entries())
+        .filter(([socketId, player]) => !player.isDisconnected && !liveIds.has(socketId))
+        .map(([socketId]) => socketId);
+      if (orphanedIds.length === 0) continue;
+      if (!isStartup && Date.now() - candidate.lastActivity < 10_000) continue;
+
+      const updated = await this.storage.withRoomLock(candidate.id, async () => {
+        const room = await this.storage.getRoom(candidate.id);
+        if (!room) return null;
+        let touched = false;
+        const markTime = isStartup ? room.lastActivity : Date.now();
+        for (const socketId of orphanedIds) {
+          const player = room.players.get(socketId);
+          if (!player || player.isDisconnected) continue;
+          player.isDisconnected = true;
+          player.disconnectedAt = markTime;
+          touched = true;
+        }
+        if (!touched) return null;
+        await this.storage.saveRoom(room.id, room);
+        return room;
+      });
+
+      if (updated) {
+        changedAny = true;
+        this.scheduleStoredDisconnects(updated);
+      }
+    }
+
+    if (changedAny) {
+      this.io.emit('public_rooms_updated', await this.getPublicRooms());
+    }
+  }
+
   private startDisconnectedSweep(): void {
     if (this.disconnectedSweepTimer) return;
     this.disconnectedSweepTimer = setInterval(() => {
-      void this.storage.getAllRooms()
+      void this.reconcileOrphanedPlayers(false)
+        .then(() => this.storage.getAllRooms())
         .then(rooms => rooms.forEach(room => this.scheduleStoredDisconnects(room)))
         .catch(error => console.error('[RoomManager] Disconnected-player sweep failed:', error));
     }, DISCONNECTED_SWEEP_INTERVAL_MS);

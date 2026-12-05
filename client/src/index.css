@@ -337,6 +337,20 @@ h1, h2, h3, h4 {
     padding: 16px 12px;
   }
 
+  .lobby-nick-pill {
+    position: static !important;
+    margin: 0 auto 10px !important;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .room-lobby-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
   /* App header responsive layout */
   .app-header {
     flex-direction: column !important;
@@ -885,6 +899,9 @@ html, body {
   .hardcore-mode .board-row { gap: 4px !important; }
   .hardcore-mode [data-testid="hardcore-counts"] { margin-left: 0 !important; padding: 2px 4px !important; }
   .room-filters { grid-template-columns: 1fr; }
+  .room-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room-preset-grid { grid-template-columns: 1fr; }
+  .mode-center-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {

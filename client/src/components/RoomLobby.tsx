@@ -133,11 +133,14 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
   const allGuestsReady = guests.length > 0 && readyGuestsCount === guests.length;
 
   return (
-    <div className="glass-card room-lobby-container" style={{ padding: '32px', maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '12px' }}>
-        <div style={{ textAlign: 'left' }}>
-          <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{t.roomPrefix} {room.id}</h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }}>
+    <div
+      className="glass-card room-lobby-container"
+      style={{ width: '100%', maxWidth: '600px', minWidth: 0, boxSizing: 'border-box', padding: '32px', margin: '0 auto', textAlign: 'center' }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', marginBottom: '16px', gap: '12px' }}>
+        <div style={{ textAlign: 'left', flex: '1 1 200px', minWidth: 0 }}>
+          <h2 style={{ fontSize: '1.8rem', margin: 0, wordBreak: 'break-word' }}>{t.roomPrefix} {room.id}</h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
             <span className="badge badge-info">{room.isPublic ? t.publicBadge : t.privateBadge}</span>
             <span className="badge badge-info">{MODE_LABELS[uiLanguage][room.gameMode]}</span>
             <span className="badge" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>{room.language}</span>
@@ -156,8 +159,8 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
         </button>
       </div>
 
-      <div style={{ marginBottom: '18px', padding: '12px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', border: '1px dashed var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <div style={{ marginBottom: '18px', padding: '10px 12px', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', border: '1px dashed var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden' }}>
+        <span style={{ flex: 1, minWidth: 0, textAlign: 'left', fontSize: '0.86rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {window.location.origin}/?room={room.id}
         </span>
         <button type="button" className="btn" style={{ padding: '6px 12px', fontSize: '0.85rem', flexShrink: 0 }} onClick={() => {
@@ -185,10 +188,10 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           </button>
 
           {showSettings && (
-            <div id="lobby-room-settings" className="advanced-room-settings" style={{ marginTop: '12px', marginBottom: 0 }}>
-              <fieldset>
+            <div id="lobby-room-settings" className="advanced-room-settings" style={{ marginTop: '12px', marginBottom: 0, minWidth: 0, boxSizing: 'border-box' }}>
+              <fieldset style={{ minWidth: 0 }}>
                 <legend>{t.gameMode}</legend>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '8px' }}>
                   {GAME_MODES.map(mode => {
                     const disabled = mode === 'DUEL' && players.length > 2;
                     return (
@@ -203,7 +206,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
                           if (mode === 'DUEL') setDraftGuesses(6);
                           if (mode === 'SURVIVAL' && draftDuration === 86400) setDraftDuration(90);
                         }}
-                        style={{ padding: '8px 10px', fontSize: '0.85rem' }}
+                        style={{ padding: '8px 6px', fontSize: '0.82rem', minWidth: 0 }}
                       >
                         {MODE_LABELS[uiLanguage][mode]}
                       </button>
@@ -212,7 +215,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
                 </div>
               </fieldset>
 
-              <fieldset>
+              <fieldset style={{ minWidth: 0 }}>
                 <legend>{isTr ? 'Kelime dili' : 'Word language'}</legend>
                 <div className="segmented-settings" style={{ gridTemplateColumns: '1fr 1fr' }}>
                   {(['TR', 'EN'] as const).map(lang => (
@@ -223,9 +226,9 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
                 </div>
               </fieldset>
 
-              <fieldset>
+              <fieldset style={{ minWidth: 0 }}>
                 <legend><Timer size={15} aria-hidden="true" /> {isTr ? 'Tur süresi' : 'Round duration'}</legend>
-                <div className="segmented-settings">
+                <div className="segmented-settings five-options">
                   {([60, 90, 120, 150, 86400] as const).map(duration => (
                     <button
                       key={duration}
@@ -240,7 +243,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
                 </div>
               </fieldset>
 
-              <fieldset>
+              <fieldset style={{ minWidth: 0 }}>
                 <legend><Hash size={15} aria-hidden="true" /> {isTr ? 'Tahmin hakkı' : 'Guess limit'}</legend>
                 <div className="segmented-settings five-options">
                   {([4, 5, 6, 7, 8] as const).map(guessCount => (
@@ -257,7 +260,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
                 </div>
               </fieldset>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '8px' }}>
                 <button
                   type="button"
                   className={`hard-mode-toggle ${draftHardMode ? 'active' : ''}`}
@@ -342,17 +345,17 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
         {(room.isTeamPlay || room.gameMode === 'RELAY_RACE') && <TeamPicker room={room} player={player} language={uiLanguage} />}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
           {players.map((p: Player) => (
-            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', borderLeft: `4px solid ${p.color}`, flexWrap: 'wrap' }}>
-              <Avatar size={36} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
+            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', borderLeft: `4px solid ${p.color}`, flexWrap: 'wrap', minWidth: 0 }}>
+              <Avatar size={34} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
               {p.isHost && (
-                <span title={t.hostBadge} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                <span title={t.hostBadge} style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                   <Crown size={18} color="var(--color-accent)" aria-hidden="true" />
                 </span>
               )}
-              <span style={{ fontWeight: p.id === player.id ? 'bold' : 'normal', color: p.color, fontSize: '1.1rem' }}>
+              <span style={{ fontWeight: p.id === player.id ? 'bold' : 'normal', color: p.color, fontSize: '1rem', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 100px' }}>
                 {p.nickname} {p.id === player.id && ` ${t.you}`}
               </span>
-              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                 {p.isHost ? (
                   <span className="badge badge-info">{isTr ? 'Host' : 'Host'}</span>
                 ) : p.isReady ? (
@@ -384,13 +387,11 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
 
       {isHost ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {guests.length > 0 && (
-            <div style={{ fontSize: '0.88rem', fontWeight: 600, color: allGuestsReady ? 'var(--color-correct)' : 'var(--text-secondary)' }}>
-              {isTr
-                ? `Hazır oyuncular: ${readyGuestsCount}/${guests.length}`
-                : `Ready players: ${readyGuestsCount}/${guests.length}`}
-            </div>
-          )}
+          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: allGuestsReady ? 'var(--color-correct)' : 'var(--text-secondary)' }}>
+            {guests.length > 0
+              ? (isTr ? `Hazır oyuncular: ${readyGuestsCount}/${guests.length}` : `Ready players: ${readyGuestsCount}/${guests.length}`)
+              : (isTr ? 'Katılan oyuncuların hazır durumu burada görünür.' : 'Joining players can mark themselves ready here.')}
+          </div>
           <button
             type="button"
             className="btn btn-primary"
