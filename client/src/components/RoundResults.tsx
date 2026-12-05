@@ -15,6 +15,7 @@ interface RoundResultsProps {
   nextRoundTime?: number | null;
   currentPlayerId: string;
   gameMode?: GameMode;
+  isTeamPlay?: boolean;
   teams?: Room['teams'];
   currentRoundOwnerId?: string;
 }
@@ -24,13 +25,13 @@ const RoundResults: React.FC<RoundResultsProps> = ({
   solution,
   nextRoundTime,
   currentPlayerId,
-  gameMode = 'CLASSIC', teams, currentRoundOwnerId,
+  gameMode = 'CLASSIC', isTeamPlay = false, teams, currentRoundOwnerId,
 }) => {
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
   const t = translations[uiLanguage] || translations.TR;
   const [poppingPlayerId, setPoppingPlayerId] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(0);
-  const sortedPlayers = useMemo(() => scoreEntries(players, gameMode, teams, false, uiLanguage).sort((a, b) => b.roundScore - a.roundScore), [players, gameMode, teams, uiLanguage]);
+  const sortedPlayers = useMemo(() => scoreEntries(players, gameMode, teams, isTeamPlay, uiLanguage).sort((a, b) => b.roundScore - a.roundScore), [players, gameMode, teams, isTeamPlay, uiLanguage]);
   const resultKey = sortedPlayers
     .map(resultPlayer => `${resultPlayer.id}:${resultPlayer.roundScore}:${resultPlayer.attemptsCount}:${resultPlayer.hasSolved}`)
     .join('|');

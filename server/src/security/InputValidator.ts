@@ -11,6 +11,7 @@ export class InputValidator {
     const sanitized = input
       .trim()
       .replace(/[<>'"/\\&;`]/g, '')
+      .trim()
       .slice(0, 15);
 
     if (sanitized.length < 2) {

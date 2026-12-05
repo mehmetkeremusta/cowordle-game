@@ -331,7 +331,10 @@ export class ModeRules {
           player.lastWordRushSolveTime = now;
         } else {
           validation.failedWord = target;
-          if (room.gameMode === 'SURVIVAL') player.survivalExpiresAt = (player.survivalExpiresAt ?? now) - 15_000;
+          if (room.gameMode === 'SURVIVAL') {
+            player.survivalExpiresAt = Math.max(now, (player.survivalExpiresAt ?? now) - 15_000);
+            bonusTime -= 15;
+          }
         }
         player.currentWordIndex = wordIndex + 1;
         this.resetPlayer(player, room.maxGuesses);
@@ -375,7 +378,7 @@ export class ModeRules {
     if (room.gameMode === 'DUEL') return !room.duelState?.turnExpiresAt || (room.duelState?.guessedWords.length ?? 0) >= room.maxGuesses;
     const players = [...room.players.values()].filter(p => !p.isSpectator && !p.isDisconnected
       && !(room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === p.id));
-    return (players.length > 0 || room.gameMode === 'SECRET_WORD') && players.every(p => p.hasSolved || p.attemptsCount >= room.maxGuesses);
+    return players.length > 0 && players.every(p => p.hasSolved || p.attemptsCount >= room.maxGuesses);
   }
 
   private validateHard(history: GuessHistory, guess: string, language: 'TR' | 'EN'): string | null {

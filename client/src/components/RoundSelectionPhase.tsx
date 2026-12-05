@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Socket } from 'socket.io-client';
 import { Room, Player } from '../types';
 import { Timer, User } from 'lucide-react';
 import { Language } from '../utils/translations';
+import toast from 'react-hot-toast';
 
 interface RoundSelectionPhaseProps {
   socket: Socket;
@@ -12,14 +13,23 @@ interface RoundSelectionPhaseProps {
 }
 
 export const RoundSelectionPhase: React.FC<RoundSelectionPhaseProps> = ({ socket, room, player, uiLanguage }) => {
+  const [isSelecting, setIsSelecting] = useState(false);
   const activePlayerId = room.roundSelectionOrder?.[room.currentSelectorIndex || 0];
   const isActivePlayer = activePlayerId === player.id;
   const activePlayerName = room.players[activePlayerId || '']?.nickname || '...';
   const totalRounds = room.totalRounds || Object.keys(room.players).length;
 
   const handleSelectSlot = (slotIndex: number) => {
-    if (!isActivePlayer) return;
-    socket.emit('select_round_slot', { roomId: room.id, slotIndex });
+    if (!isActivePlayer || isSelecting) return;
+    setIsSelecting(true);
+    socket.timeout(8000).emit('select_round_slot', { roomId: room.id, slotIndex }, (timeoutErr: Error | null, res?: { success: boolean; error?: string }) => {
+      setIsSelecting(false);
+      if (timeoutErr) {
+        toast.error(uiLanguage === 'TR' ? 'Bağlantı gecikti, tekrar deneyin.' : 'Connection timed out, retry.');
+      } else if (res && !res.success && res.error) {
+        toast.error(res.error);
+      }
+    });
   };
 
   return (

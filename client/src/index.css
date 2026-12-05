@@ -16,6 +16,7 @@
   
   --color-accent: #16A34A;
   --color-accent-hover: #15803D;
+  --color-primary: var(--color-accent);
 
   --text-primary: #FFFFFF;
   --text-secondary: #A1A1AA;

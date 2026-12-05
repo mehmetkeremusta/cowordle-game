@@ -69,9 +69,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
 
   const fetchPublicRooms = () => {
     setIsRefreshing(true);
-    socket.emit('get_public_rooms', (rooms: PublicRoom[]) => {
-      setPublicRooms(rooms || []);
+    socket.timeout(8000).emit('get_public_rooms', (timeoutErr: Error | null, rooms?: PublicRoom[]) => {
       setIsRefreshing(false);
+      if (timeoutErr) return;
+      setPublicRooms(rooms || []);
     });
   };
 
@@ -107,9 +108,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   };
 
   const handleCreateRoom = (settings: RoomSettings) => {
+    setError('');
     setIsCreating(true);
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
-    socket.emit('create_room', { 
+    socket.timeout(8000).emit('create_room', { 
       nickname: currentNickname.trim(), 
       isPublic: settings.isPublic, 
       language: settings.language,
@@ -120,8 +122,12 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       difficulty: settings.difficulty,
       isTeamPlay: settings.isTeamPlay,
       chatEnabled: settings.chatEnabled,
-    }, (response: RoomResponse) => {
+    }, (timeoutErr: Error | null, response?: RoomResponse) => {
       setIsCreating(false);
+      if (timeoutErr || !response) {
+        setError(uiLanguage === 'TR' ? 'Sunucuya ulaşılamadı. Lütfen tekrar deneyin.' : 'Could not reach server. Please retry.');
+        return;
+      }
       if (response.success) {
         setModalState({ isOpen: false, isPublic: false });
         persistSession(response.room.id, response.player);
@@ -133,15 +139,20 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   };
 
   const handleCreateDailyRoom = () => {
+    setError('');
     setIsCreating(true);
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
-    socket.emit('create_room', { 
+    socket.timeout(8000).emit('create_room', { 
       nickname: currentNickname.trim(), 
       isPublic: false, 
       language: uiLanguage, 
       isDaily: true
-    }, (response: RoomResponse) => {
+    }, (timeoutErr: Error | null, response?: RoomResponse) => {
       setIsCreating(false);
+      if (timeoutErr || !response) {
+        setError(uiLanguage === 'TR' ? 'Sunucuya ulaşılamadı. Lütfen tekrar deneyin.' : 'Could not reach server. Please retry.');
+        return;
+      }
       if (response.success) {
         persistSession(response.room.id, response.player);
         onJoinRoom(response.room, response.player);
@@ -194,8 +205,12 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     setError('');
     setIsQuickMatching(true);
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
-    socket.emit('quick_match', { nickname: currentNickname.trim(), language: uiLanguage }, (response: RoomResponse) => {
+    socket.timeout(8000).emit('quick_match', { nickname: currentNickname.trim(), language: uiLanguage }, (timeoutErr: Error | null, response?: RoomResponse) => {
       setIsQuickMatching(false);
+      if (timeoutErr || !response) {
+        setError(uiLanguage === 'TR' ? 'Sunucuya ulaşılamadı. Lütfen tekrar deneyin.' : 'Could not reach server. Please retry.');
+        return;
+      }
       if (!response.success) {
         setError(response.error || (uiLanguage === 'TR' ? 'Eşleşme başlatılamadı.' : 'Could not start matchmaking.'));
         return;
@@ -215,9 +230,12 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
 
   useEffect(() => {
     if (deepLinkHandled.current) return;
-    const roomCode = new URLSearchParams(window.location.search).get('room')?.trim().toUpperCase();
+    const url = new URL(window.location.href);
+    const roomCode = url.searchParams.get('room')?.trim().toUpperCase();
     if (!roomCode) return;
     deepLinkHandled.current = true;
+    url.searchParams.delete('room');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     setJoinCode(roomCode);
     requireNickname(() => handleJoinRoom(roomCode));
   }, []);
@@ -225,13 +243,21 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   if (modalState.isOpen) {
     return (
       <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+        {error && (
+          <div style={{ backgroundColor: '#EF4444', color: '#fff', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontWeight: 'bold' }}>
+            {error}
+          </div>
+        )}
         <RoomSettingsModal
           isOpen={modalState.isOpen}
           initialMode={initialMode}
           isPublic={modalState.isPublic}
           isCreating={isCreating}
           uiLanguage={uiLanguage}
-          onClose={() => setModalState({ isOpen: false, isPublic: false })}
+          onClose={() => {
+            setError('');
+            setModalState({ isOpen: false, isPublic: false });
+          }}
           onCreate={handleCreateRoom}
         />
       </div>
@@ -283,6 +309,22 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   if (viewMode === 'MODES') {
     return (
       <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '680px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
+        <NicknameModal
+          isOpen={showNickModal}
+          uiLanguage={uiLanguage}
+          initialNickname={nickname}
+          onClose={() => { setShowNickModal(false); setPendingAction(null); }}
+          onSave={(newNick) => {
+            setNickname(newNick);
+            setIsNickSet(true);
+            localStorage.setItem('wordle_nickname', newNick);
+            setShowNickModal(false);
+            if (pendingAction) {
+              pendingAction();
+              setPendingAction(null);
+            }
+          }}
+        />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
           <button
             type="button"
@@ -335,18 +377,19 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       <div className="glass-card lobby-container" style={{ width: '100%', maxWidth: '600px', margin: '0 auto', textAlign: 'center', position: 'relative' }}>
         
         {/* Üst Bar: Geri Dön & Başlık & Yenile */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', marginBottom: '20px', gap: '10px' }}>
           <button 
+            type="button"
             className="btn btn-secondary" 
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '0.9rem' }} 
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', fontSize: '0.88rem' }} 
             onClick={() => setViewMode('MAIN')}
           >
-            <ArrowLeft size={16} /> {t.backToMainLobby}
+            <ArrowLeft size={16} aria-hidden="true" /> {t.backToMainLobby}
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Users size={20} color="var(--color-accent)" />
-            <h2 style={{ fontSize: '1.4rem', margin: 0, fontWeight: 'bold' }}>{t.publicRoomsTitle}</h2>
+            <Users size={20} color="var(--color-accent)" aria-hidden="true" />
+            <h2 style={{ fontSize: '1.35rem', margin: 0, fontWeight: 'bold' }}>{t.publicRoomsTitle}</h2>
             <span style={{ 
               backgroundColor: 'var(--bg-card)', 
               color: 'var(--color-accent)', 
@@ -360,13 +403,14 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
           </div>
 
           <button
+            type="button"
             className="btn btn-secondary"
             onClick={fetchPublicRooms}
             disabled={isRefreshing}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '0.9rem' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 12px', fontSize: '0.88rem' }}
             title={t.refreshRooms}
           >
-            <RefreshCw size={15} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
+            <RefreshCw size={15} className={isRefreshing ? 'spin-icon' : undefined} aria-hidden="true" />
             <span>{t.refreshRooms}</span>
           </button>
         </div>
@@ -382,7 +426,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
           isOpen={showNickModal}
           uiLanguage={uiLanguage}
           initialNickname={nickname}
-          onClose={() => setShowNickModal(false)}
+          onClose={() => { setShowNickModal(false); setPendingAction(null); }}
           onSave={(newNick) => {
             setNickname(newNick);
             setIsNickSet(true);
@@ -532,18 +576,21 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                   style={{ 
                     display: 'flex', 
                     justifyContent: 'space-between', 
-                    alignItems: 'center', 
-                    padding: '16px 20px', 
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                    padding: '14px 16px', 
                     backgroundColor: 'var(--bg-tile-empty)', 
                     borderRadius: '4px',
                     border: '1px solid var(--border-card)',
                     transition: 'all 0.2s ease',
                     boxShadow: 'none',
+                    minWidth: 0,
                   }}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <strong style={{ fontSize: '1.15rem', color: 'var(--text-primary)', letterSpacing: '0.5px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: '1 1 200px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                      <strong style={{ fontSize: '1.1rem', color: 'var(--text-primary)', letterSpacing: '0.5px' }}>
                         {room.id}
                       </strong>
                       <span style={{ 
@@ -560,7 +607,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                       {room.isHardMode && <span className="badge badge-warning">{uiLanguage === 'TR' ? 'Zor' : 'Hard'}</span>}
                       {room.difficulty === 'HARDCORE' && <span className="badge badge-danger">Hardcore</span>}
                     </div>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                       <span>👥 {room.playersCount}/{room.maxPlayers} {t.players}</span>
                       <span>•</span>
                       <span>⏱️ {room.roundDuration === 86400 ? '∞' : room.roundDuration + ' ' + t.seconds}</span>
@@ -569,8 +616,9 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                     </div>
                   </div>
                   <button 
+                    type="button"
                     className="btn btn-primary"
-                    style={{ padding: '10px 20px', fontSize: '0.95rem', fontWeight: 'bold' }}
+                    style={{ padding: '10px 18px', fontSize: '0.92rem', fontWeight: 'bold', flexShrink: 0 }}
                     onClick={() => requireNickname(() => handleJoinRoom(room.id))}
                     disabled={room.playersCount >= room.maxPlayers}
                   >
@@ -585,10 +633,10 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
         {/* Koda Göre Katıl (Hızlı Giriş) */}
         <div style={{ textAlign: 'left', marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--border-card)' }}>
           <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '1rem', color: 'var(--text-secondary)' }}>
-            <Plus size={18} />
+            <Plus size={18} aria-hidden="true" />
             <span>{t.joinByCode}</span>
           </h3>
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ display: 'flex', gap: '10px', width: '100%', minWidth: 0 }}>
             <input 
               type="text" 
               value={joinCode}
@@ -604,16 +652,20 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
               className="custom-input"
               style={{
                 flex: 1,
-                padding: '12px 16px',
+                minWidth: 0,
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '12px 14px',
                 borderRadius: 'var(--radius-md)',
-                fontSize: '1.1rem',
+                fontSize: '1.05rem',
                 textTransform: 'uppercase',
                 textAlign: 'center'
               }}
             />
             <button 
+              type="button"
               className="btn btn-primary"
-              style={{ padding: '12px 24px', fontSize: '1rem' }}
+              style={{ padding: '12px 20px', fontSize: '1rem', flexShrink: 0 }}
               onClick={() => requireNickname(() => handleJoinRoom(joinCode))}
             >
               {t.join}
@@ -633,7 +685,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
         isOpen={showNickModal}
         uiLanguage={uiLanguage}
         initialNickname={nickname}
-        onClose={() => setShowNickModal(false)}
+        onClose={() => { setShowNickModal(false); setPendingAction(null); }}
         onSave={(newNick) => {
           setNickname(newNick);
           setIsNickSet(true);

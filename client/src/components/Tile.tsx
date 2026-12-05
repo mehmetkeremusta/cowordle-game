@@ -18,13 +18,20 @@ export const Tile: React.FC<TileProps> = ({ letter, status = 'empty', delay = 0,
   useEffect(() => {
     if (instant) { setCurrentStatus(status); return; }
     if (status !== 'empty' && status !== currentStatus) {
+      let timeout2: ReturnType<typeof setTimeout> | undefined;
+      let timeout3: ReturnType<typeof setTimeout> | undefined;
       const timeout1 = setTimeout(() => {
         setIsFlipping(true);
-        setTimeout(() => setCurrentStatus(status), 150);
-        setTimeout(() => setIsFlipping(false), 300);
+        timeout2 = setTimeout(() => setCurrentStatus(status), 150);
+        timeout3 = setTimeout(() => setIsFlipping(false), 300);
       }, delay);
-      return () => clearTimeout(timeout1);
+      return () => {
+        clearTimeout(timeout1);
+        if (timeout2) clearTimeout(timeout2);
+        if (timeout3) clearTimeout(timeout3);
+      };
     } else if (status === 'empty') {
+      setIsFlipping(false);
       setCurrentStatus('empty');
     }
   }, [status, delay, currentStatus, instant]);

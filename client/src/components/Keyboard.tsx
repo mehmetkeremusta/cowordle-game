@@ -5,7 +5,7 @@ interface KeyboardProps {
   onKeyPress: (key: string) => void;
   guesses: string[];
   solution: string;
-  evaluateGuess: (guess: string, solution: string) => TileColor[];
+  evaluateGuess: (guess: string, solution: string, rowIndex?: number) => TileColor[];
   language?: 'EN' | 'TR';
 }
 
@@ -35,8 +35,8 @@ export const Keyboard: React.FC<KeyboardProps> = ({
   const keyColors: Record<string, TileColor> = {};
 
   // Calculate highest priority color for each guessed letter
-  guesses.forEach((guess) => {
-    const statuses = evaluateGuess(guess, solution);
+  guesses.forEach((guess, rowIndex) => {
+    const statuses = evaluateGuess(guess, solution, rowIndex);
     guess.split('').forEach((letter, i) => {
       const currentStatus = keyColors[letter];
       const newStatus = statuses[i];
@@ -84,6 +84,7 @@ export const Keyboard: React.FC<KeyboardProps> = ({
                 className={`keyboard-key ${isSpecial ? 'special' : ''}`}
                 onClick={(e) => {
                   e.preventDefault();
+                  e.currentTarget.blur();
                   onKeyPress(key);
                 }}
                 style={{
@@ -95,7 +96,6 @@ export const Keyboard: React.FC<KeyboardProps> = ({
                   border: 'none',
                   fontWeight: 'bold',
                   fontSize: isSpecial ? '0.8rem' : '1.05rem',
-                  color: 'var(--text-primary)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',

@@ -148,7 +148,7 @@ export class RoomManager {
       roundStartTime: 0,
       timeRemaining: isDaily ? 86_400 : roundDuration,
       maxGuesses,
-      totalRounds: isDaily ? 1 : TOTAL_ROUNDS,
+      totalRounds: isDaily || ['WORD_RUSH', 'SURVIVAL'].includes(gameMode) ? 1 : TOTAL_ROUNDS,
       players: new Map([[socketId, player]]),
       availableColors: PLAYER_COLORS.slice(1),
       lastActivity: Date.now(),
@@ -183,6 +183,12 @@ export class RoomManager {
         player.isDisconnected = false;
         delete player.disconnectedAt;
         room.players.set(socketId, player);
+        if (room.gameMode === 'RELAY_RACE' && room.status === 'PLAYING' && player.team) {
+          const team = room.teams?.[player.team];
+          if (team && !team.currentTurnPlayerId && !team.hasSolved && team.attemptsCount < room.maxGuesses) {
+            this.rules.passRelayTurn(room, player.team, Date.now());
+          }
+        }
         room.lastActivity = Date.now();
         await this.storage.saveRoom(roomId, room);
         await this.storage.removePlayerFromRoom(oldSocketId, roomId);
@@ -221,8 +227,10 @@ export class RoomManager {
     return this.storage.withRoomLock(`quick-match:${language}`, async () => {
       const candidates = (await this.storage.getPublicRooms())
         .filter(room => {
-          const activeCount = Array.from(room.players.values()).filter(player => !player.isDisconnected).length;
-          return activeCount > 0 && room.language === language && room.status === 'LOBBY' && room.gameMode === 'CLASSIC'
+          const players = Array.from(room.players.values());
+          const activeCount = players.filter(player => !player.isDisconnected).length;
+          const hasActiveHost = players.some(player => player.isHost && !player.isDisconnected);
+          return activeCount > 0 && hasActiveHost && room.language === language && room.status === 'LOBBY' && room.gameMode === 'CLASSIC'
             && room.roundDuration === 90 && room.maxGuesses === 6 && !room.isHardMode && room.difficulty !== 'HARDCORE'
             && !room.isTeamPlay && room.players.size < MAX_PLAYERS;
         })
@@ -247,12 +255,13 @@ export class RoomManager {
   async getPublicRooms(): Promise<Array<Record<string, unknown>>> {
     const rooms = await this.storage.getPublicRooms();
     return rooms
-      .map(room => ({
-        room,
-        activePlayersCount: Array.from(room.players.values()).filter(player => !player.isDisconnected).length,
-      }))
-      .filter(({ activePlayersCount }) => activePlayersCount > 0)
-      .map(({ room, activePlayersCount }) => ({
+      .map(room => {
+        const maxPlayers = room.gameMode === 'DUEL' ? 2 : MAX_PLAYERS;
+        const activePlayersCount = Array.from(room.players.values()).filter(player => !player.isDisconnected).length;
+        return { room, maxPlayers, activePlayersCount };
+      })
+      .filter(({ room, maxPlayers, activePlayersCount }) => activePlayersCount > 0 && room.players.size < maxPlayers)
+      .map(({ room, maxPlayers, activePlayersCount }) => ({
         id: room.id,
         language: room.language,
         gameMode: room.gameMode,
@@ -261,7 +270,7 @@ export class RoomManager {
         chatEnabled: room.chatEnabled,
         status: room.status,
         playersCount: activePlayersCount,
-        maxPlayers: room.gameMode === 'DUEL' ? 2 : MAX_PLAYERS,
+        maxPlayers,
         roundDuration: room.roundDuration,
         maxGuesses: room.maxGuesses,
         isHardMode: room.isHardMode,
@@ -269,18 +278,24 @@ export class RoomManager {
       }));
   }
 
-  async leaveRoom(roomId: string, socketId: string): Promise<Room | null> {
+  async leaveRoom(roomId: string, socketId: string, onlyIfDisconnectedAt?: number): Promise<Room | null> {
     const disconnectTimerKey = `${roomId}:${socketId}`;
     const disconnectTimer = this.disconnectTimers.get(disconnectTimerKey);
     if (disconnectTimer) clearTimeout(disconnectTimer);
     this.disconnectTimers.delete(disconnectTimerKey);
 
+    let transitionedToPlaying = false;
+    let duelForfeitEnded = false;
     const room = await this.storage.withRoomLock(roomId, async () => {
       const room = await this.storage.getRoom(roomId);
       if (!room) return null;
 
       const player = room.players.get(socketId);
-      if (!player) return room;
+      if (!player) return null;
+      if (onlyIfDisconnectedAt !== undefined && (!player.isDisconnected || (player.disconnectedAt ?? room.lastActivity) !== onlyIfDisconnectedAt)) {
+        return null;
+      }
+      const beforeStatus = room.status;
       room.players.delete(socketId);
       this.removeModePlayer(room, player);
       await this.storage.removePlayerFromRoom(socketId, roomId);
@@ -301,11 +316,15 @@ export class RoomManager {
         }
       }
 
+      transitionedToPlaying = beforeStatus !== 'PLAYING' && room.status === 'PLAYING';
+      duelForfeitEnded = room.gameMode === 'DUEL' && beforeStatus === 'PLAYING' && room.status === 'GAME_OVER';
       room.lastActivity = Date.now();
       await this.storage.saveRoom(roomId, room);
       return room;
     });
     if (room) {
+      if (duelForfeitEnded) this.publishRoundEnded(room);
+      if (transitionedToPlaying) this.io?.to(roomId).emit('game_started');
       await this.tickRoom(roomId);
       return this.storage.getRoom(roomId);
     }
@@ -347,6 +366,7 @@ export class RoomManager {
 
   async processGuess(roomId: string, socketId: string, guessWord: string, rowIndex: number): Promise<GuessResult> {
     let ended = false;
+    let clockChanged = false;
     const result = await this.storage.withRoomLock(roomId, async (): Promise<GuessResult> => {
       const room = await this.storage.getRoom(roomId);
       if (!room || room.status !== 'PLAYING') return { success: false, error: 'Aktif bir tur bulunamadı.' };
@@ -361,6 +381,7 @@ export class RoomManager {
       }
       const now = Date.now();
       const clock = this.rules.tick(room, now);
+      clockChanged = clock.changed;
       if (clock.end) {
         this.rules.finish(room, now);
         ended = true;
@@ -377,6 +398,7 @@ export class RoomManager {
     });
     if (result.room) {
       if (ended) this.publishRoundEnded(result.room);
+      else if (clockChanged && !result.success) this.publishRoom(result.room);
       this.scheduleRoom(result.room);
     }
     return result;
@@ -424,9 +446,12 @@ export class RoomManager {
         ? options.language
         : room.language;
       const requestedDuration = Number(options.roundDuration);
+      const fallbackDuration = ALLOWED_ROUND_DURATIONS.has(room.roundDuration)
+        ? room.roundDuration
+        : ROUND_DURATION_SECONDS;
       const baseDuration = ALLOWED_ROUND_DURATIONS.has(requestedDuration)
         ? requestedDuration
-        : room.roundDuration;
+        : fallbackDuration;
       const nextDuration = nextMode === 'WORD_RUSH'
         ? 180
         : nextMode === 'SURVIVAL' && baseDuration === UNLIMITED_DURATION
@@ -440,10 +465,16 @@ export class RoomManager {
           ? requestedGuesses
           : room.maxGuesses;
 
-      const nextDifficulty: Difficulty = options.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL';
-      const nextHardMode = nextDifficulty !== 'HARDCORE' && Boolean(options.isHardMode);
-      const nextTeamPlay = nextMode === 'CLASSIC' && Boolean(options.isTeamPlay);
-      const nextChatEnabled = options.chatEnabled === true;
+      const nextDifficulty: Difficulty = options.difficulty === undefined
+        ? (room.difficulty ?? 'NORMAL')
+        : (options.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL');
+      const nextHardMode = nextDifficulty !== 'HARDCORE'
+        && (options.isHardMode === undefined ? Boolean(room.isHardMode) : Boolean(options.isHardMode));
+      const nextTeamPlay = nextMode === 'CLASSIC'
+        && (options.isTeamPlay === undefined ? Boolean(room.isTeamPlay) : Boolean(options.isTeamPlay));
+      const nextChatEnabled = options.chatEnabled === undefined
+        ? Boolean(room.chatEnabled)
+        : options.chatEnabled === true;
 
       const guessesChanged = room.maxGuesses !== nextMaxGuesses;
       room.language = nextLanguage;
@@ -524,16 +555,22 @@ export class RoomManager {
   }
 
   private async updateSelection(roomId: string, operation: (room: Room) => string | null): Promise<StartResult> {
+    let started = false;
     const result = await this.storage.withRoomLock(roomId, async (): Promise<StartResult> => {
       const room = await this.storage.getRoom(roomId);
       if (!room) return { room: null, error: 'Oda bulunamadı.' };
+      const before = room.status;
       this.rules.tick(room, Date.now());
       const error = operation(room);
+      started = before !== 'PLAYING' && room.status === 'PLAYING';
       room.lastActivity = Date.now();
       await this.storage.saveRoom(roomId, room);
       return { room, error: error ?? undefined };
     });
-    if (result.room) this.scheduleRoom(result.room);
+    if (result.room) {
+      this.scheduleRoom(result.room);
+      if (started) this.io?.to(roomId).emit('game_started');
+    }
     return result;
   }
 
@@ -543,11 +580,13 @@ export class RoomManager {
       const player = room?.players.get(playerId);
       if (!room || room.status !== 'PLAYING' || room.difficulty !== 'HARDCORE' || !player || player.isSpectator
         || !Number.isInteger(row) || colors.length !== 5 || !colors.every(c => ['empty', 'absent', 'present', 'correct'].includes(c))) return null;
-      const shared = room.gameMode === 'DUEL' ? room.duelState
-        : room.gameMode === 'RELAY_RACE' && player.team ? room.teams?.[player.team] : undefined;
-      const source = shared ?? player;
-      if (row < 0 || row >= source.guessedWords.length) return null;
-      (source.manualColors ??= createEmptyMatrix(room.maxGuesses))[row] = [...colors];
+      const relayTeam = room.gameMode === 'RELAY_RACE' && player.team ? room.teams?.[player.team] : undefined;
+      const wordsLen = room.gameMode === 'DUEL'
+        ? (room.duelState?.guessedWords.length ?? 0)
+        : (relayTeam?.guessedWords.length ?? player.guessedWords.length);
+      if (row < 0 || row >= wordsLen) return null;
+      const target = relayTeam ?? player;
+      (target.manualColors ??= createEmptyMatrix(room.maxGuesses))[row] = [...colors];
       await this.storage.saveRoom(roomId, room);
       return room;
     });
@@ -561,7 +600,7 @@ export class RoomManager {
       const room = await this.storage.withRoomLock(roomId, async () => {
         const currentRoom = await this.storage.getRoom(roomId);
         const player = currentRoom?.players.get(socketId);
-        if (!currentRoom || !player) return currentRoom;
+        if (!currentRoom || !player) return null;
         player.isDisconnected = true;
         player.disconnectedAt = Date.now();
         currentRoom.lastActivity = Date.now();
@@ -616,7 +655,7 @@ export class RoomManager {
         }];
       })) as Room['teams'] : undefined,
       duelState: duelState ? { ...duelState,
-        board: hardcore ? duelState.manualColors ?? createEmptyMatrix(room.maxGuesses) : duelState.board,
+        board: hardcore ? (viewer?.manualColors ?? createEmptyMatrix(room.maxGuesses)) : duelState.board,
         guessedWords: viewer || reveal ? [...duelState.guessedWords] : [],
       } : undefined,
       timeRemaining: room.status === 'PLAYING' && !room.isDaily && room.gameMode !== 'SURVIVAL'
@@ -768,10 +807,19 @@ export class RoomManager {
       team.players = team.players.filter(id => id !== playerId);
       if (team.currentTurnPlayerId === playerId) this.rules.passRelayTurn(room, name, Date.now());
     });
-    if (room.gameMode === 'DUEL' && room.status === 'PLAYING' && room.players.size) {
-      this.rules.finish(room, Date.now());
+    if (room.gameMode === 'DUEL' && ['PLAYING', 'ROUND_END'].includes(room.status) && room.players.size) {
+      if (room.status === 'PLAYING') {
+        const remaining = [...room.players.values()].find(p => !p.isSpectator);
+        if (remaining && room.duelState) {
+          room.duelState.duelScores[remaining.id] = (room.duelState.duelScores[remaining.id] ?? 0) + 1;
+          remaining.roundScore = 1;
+          room.duelState.turnExpiresAt = null;
+        }
+        this.rules.finish(room, Date.now());
+      }
       room.status = 'GAME_OVER';
       room.nextRoundStartTime = null;
+      room.timeRemaining = 0;
     }
     if (room.gameMode === 'SECRET_WORD' && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(room.status)
       && [...room.players.values()].filter(p => !p.isSpectator).length < 2) {
@@ -829,7 +877,7 @@ export class RoomManager {
       const player = currentRoom?.players.get(socketId);
       if (!player?.isDisconnected || (player.disconnectedAt ?? currentRoom?.lastActivity) !== disconnectedAt) return;
 
-      const updatedRoom = await this.leaveRoom(roomId, socketId);
+      const updatedRoom = await this.leaveRoom(roomId, socketId, disconnectedAt);
       if (updatedRoom) this.publishRoom(updatedRoom);
       this.io?.emit('public_rooms_updated', await this.getPublicRooms());
     } catch (error) {
@@ -863,7 +911,9 @@ export class RoomManager {
         if (!room) return null;
         if (!isStartup && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(room.status)) return null;
         let touched = false;
-        const markTime = isStartup ? room.lastActivity : Date.now();
+        const now = Date.now();
+        const isAbandoned = now - room.lastActivity > 30 * 60_000;
+        const markTime = isStartup && isAbandoned ? room.lastActivity : now;
         for (const socketId of orphanedIds) {
           if (this.io?.sockets.sockets.has(socketId)) continue;
           const player = room.players.get(socketId);

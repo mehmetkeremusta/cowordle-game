@@ -85,12 +85,14 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
       : `CoWordle — ${modeLabel}`;
 
     const lines: string[] = [header];
-    if (currentPlayer && !isDaily) {
+    if (currentPlayer && !isDaily && rank > 0) {
+      const rankEntry = sortedPlayers[rank - 1];
+      const shownScore = rankEntry?.score ?? currentPlayer.score;
       const rankBadge = rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🎯';
       lines.push(
         isTr
-          ? `${rankBadge} ${rank}. sıra · ${currentPlayer.score}${scoreUnit}`
-          : `${rankBadge} Rank #${rank} · ${currentPlayer.score}${scoreUnit}`,
+          ? `${rankBadge} ${rank}. sıra · ${shownScore}${scoreUnit}`
+          : `${rankBadge} Rank #${rank} · ${shownScore}${scoreUnit}`,
       );
     }
 
@@ -169,12 +171,14 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
     void copyShareText();
   };
 
+  const scoreUnit = gameMode === 'WORD_RUSH' ? (isTr ? ' kelime' : ' words') : 'p';
+
   const podiumPlayer = (podiumEntry: ScoreEntry, rank: 1 | 2 | 3) => {
     const isWinner = rank === 1;
     const height = rank === 1 ? 130 : rank === 2 ? 90 : 70;
     const medalColor = rank === 1 ? '#FACC15' : rank === 2 ? '#94A3B8' : '#B45309';
     return (
-      <div style={{ flex: isWinner ? 1.2 : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: isWinner ? 2 : 1 }}>
+      <div style={{ flex: isWinner ? 1.2 : 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: isWinner ? 2 : 1 }}>
         {isWinner && <Crown size={28} color="#FACC15" aria-hidden="true" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />}
         <div style={{ position: 'relative' }}>
           <div style={isWinner ? { border: '3px solid #FACC15', borderRadius: '50%', padding: '2px' } : undefined}>
@@ -184,13 +188,13 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
             {isWinner ? <Sparkles size={16} color="#000" aria-hidden="true" /> : <Medal size={14} color={rank === 2 ? '#000' : '#FFF'} aria-hidden="true" />}
           </div>
         </div>
-        <span style={{ fontWeight: isWinner ? 800 : 700, fontSize: isWinner ? '1.1rem' : '0.95rem', color: podiumEntry.color, maxWidth: isWinner ? 120 : 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ fontWeight: isWinner ? 800 : 700, fontSize: isWinner ? '1.05rem' : '0.9rem', color: podiumEntry.color, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {podiumEntry.nickname} {podiumEntry.memberIds.includes(currentPlayerId) && t.you}
         </span>
         <div style={{ width: '100%', height, backgroundColor: 'var(--bg-card)', border: `1px solid ${medalColor}`, borderBottom: 'none', borderRadius: '12px 12px 0 0', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '10px 4px', textAlign: 'center' }}>
           {isWinner && <div style={{ fontSize: '0.85rem', color: '#FACC15', fontWeight: 900 }}>👑 {t.champion}</div>}
           {!isWinner && <div style={{ fontSize: '0.9rem', color: medalColor, fontWeight: 'bold' }}>{rank}.</div>}
-          <div style={{ fontSize: isWinner ? '1.4rem' : '1.15rem', fontWeight: 900, color: isWinner ? '#FACC15' : 'var(--text-primary)' }}>{podiumEntry.score}p</div>
+          <div style={{ fontSize: isWinner ? '1.35rem' : '1.1rem', fontWeight: 900, color: isWinner ? '#FACC15' : 'var(--text-primary)' }}>{podiumEntry.score}{scoreUnit}</div>
         </div>
       </div>
     );
@@ -280,11 +284,11 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '4px' }}>
         {isHost && !isDaily ? (
           <button type="button" className="btn btn-primary" onClick={onPlayAgain} style={{ padding: '16px', fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-            <Play size={20} aria-hidden="true" /><span>{t.playAgain}</span>
+            <Play size={20} aria-hidden="true" /><span>{isTr ? 'Yeni Maç Başlat' : 'Play Again'}</span>
           </button>
-        ) : (
+        ) : !isDaily ? (
           <div style={{ padding: '14px', backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', color: 'var(--text-muted)', textAlign: 'center' }}>{t.waitingHostNewMatch}</div>
-        )}
+        ) : null}
         <button type="button" className="btn btn-secondary" onClick={handleShare} style={{ padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
           <Share2 size={18} aria-hidden="true" /><span>{isTr ? 'Sonucu Paylaş' : 'Share Result'}</span>
         </button>

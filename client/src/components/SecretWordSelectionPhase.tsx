@@ -25,10 +25,14 @@ export const SecretWordSelectionPhase: React.FC<SecretWordSelectionPhaseProps> =
     setIsSubmitting(true);
     setError(null);
 
-    socket.emit('submit_secret_word', { roomId: room.id, word }, (response: { success: boolean; error?: string }) => {
+    socket.timeout(8000).emit('submit_secret_word', { roomId: room.id, word }, (timeoutErr: Error | null, response?: { success: boolean; error?: string }) => {
       setIsSubmitting(false);
-      if (response && response.error) {
-        setError(response.error);
+      if (timeoutErr || !response) {
+        setError(uiLanguage === 'TR' ? 'Bağlantı gecikti, tekrar deneyin.' : 'Connection timed out, please retry.');
+        return;
+      }
+      if (!response.success) {
+        setError(response.error || (uiLanguage === 'TR' ? 'Kelime gönderilemedi.' : 'Could not submit word.'));
       } else {
         sessionStorage.setItem(
           `cowordle_secret_${room.id}`,
@@ -113,8 +117,14 @@ export const SecretWordSelectionPhase: React.FC<SecretWordSelectionPhaseProps> =
               type="text"
               maxLength={5}
               value={word}
-              onChange={(e) => setWord(e.target.value.toLocaleLowerCase(room.language === 'TR' ? 'tr-TR' : 'en-US'))}
-              placeholder="5 harf..."
+              onChange={(e) => {
+                const upper = e.target.value.toLocaleUpperCase(room.language === 'TR' ? 'tr-TR' : 'en-US');
+                const cleaned = room.language === 'TR'
+                  ? upper.replace(/[^A-ZÇĞİÖŞÜ]/g, '')
+                  : upper.replace(/[^A-Z]/g, '');
+                setWord(cleaned.slice(0, 5));
+              }}
+              placeholder={uiLanguage === 'TR' ? '5 harf...' : '5 letters...'}
               style={{
                 width: '100%',
                 padding: '20px',
@@ -125,8 +135,7 @@ export const SecretWordSelectionPhase: React.FC<SecretWordSelectionPhaseProps> =
                 border: '2px solid var(--border-color)',
                 backgroundColor: 'var(--bg-main)',
                 color: 'var(--text-primary)',
-                outline: 'none',
-                textTransform: 'uppercase'
+                outline: 'none'
               }}
               autoFocus
             />

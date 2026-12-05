@@ -97,9 +97,10 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ roomId, players, uiLanguage })
               </div>
             ) : (
               messages.map(msg => {
-                const isMe = msg.playerId === socket.id;
+                const myNickname = socket.id ? players[socket.id]?.nickname : undefined;
+                const isMe = msg.playerId === socket.id || (Boolean(myNickname) && msg.nickname === myNickname);
                 const player = players[msg.playerId];
-                const playerName = player ? player.nickname : 'Gizemli Oyuncu';
+                const playerName = player?.nickname || msg.nickname || (uiLanguage === 'TR' ? 'Oyuncu' : 'Player');
                 const playerColor = player ? player.color : '#9ca3af';
 
                 return (

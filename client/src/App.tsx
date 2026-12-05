@@ -1,5 +1,5 @@
 import { trackDisconnect, trackGameStart } from './services/analytics';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { socket, measureLatency } from './services/socket';
 import { Loader2, Wifi, WifiOff, Zap } from 'lucide-react';
 import { Lobby } from './components/Lobby';
@@ -122,6 +122,9 @@ export const App: React.FC = () => {
             setViewMode('LOBBY');
             return;
           }
+          if (response.player.sessionToken) {
+            localStorage.setItem(`cowordle_session_${response.room.id}`, response.player.sessionToken);
+          }
           currentRoomRef.current = response.room;
           currentPlayerRef.current = response.player;
           setCurrentRoom(response.room);
@@ -208,10 +211,11 @@ export const App: React.FC = () => {
     setViewMode('LOBBY');
   };
 
-  const handleGameStart = () => {
-    if (currentRoom) trackGameStart(currentRoom.gameMode ?? 'CLASSIC', currentRoom.isPublic);
+  const handleGameStart = useCallback(() => {
+    const activeRoom = currentRoomRef.current;
+    if (activeRoom) trackGameStart(activeRoom.gameMode ?? 'CLASSIC', activeRoom.isPublic);
     setViewMode('GAME_MULTI');
-  };
+  }, []);
 
   const handleLogoClick = () => {
     if (currentRoom) socket.emit('leave_room', currentRoom.id);

@@ -63,6 +63,12 @@ export class RedisRoomStorage implements IRoomStorage {
     return data ? decodeRoom(data) : null;
   }
 
+  private assertExec(results: Array<[Error | null, unknown]> | null, label: string): void {
+    if (!results) throw new Error(`Redis transaction aborted (${label})`);
+    const failed = results.find(([error]) => error !== null);
+    if (failed?.[0]) throw failed[0];
+  }
+
   async saveRoom(roomId: string, room: Room): Promise<void> {
     const transaction = this.redis
       .multi()
@@ -73,16 +79,19 @@ export class RedisRoomStorage implements IRoomStorage {
     } else {
       transaction.srem(this.PUBLIC_INDEX_KEY, roomId);
     }
-    await transaction.exec();
+    this.assertExec(await transaction.exec(), 'saveRoom');
   }
 
   async deleteRoom(roomId: string): Promise<void> {
-    await this.redis
-      .multi()
-      .del(this.PREFIX + roomId)
-      .srem(this.INDEX_KEY, roomId)
-      .srem(this.PUBLIC_INDEX_KEY, roomId)
-      .exec();
+    this.assertExec(
+      await this.redis
+        .multi()
+        .del(this.PREFIX + roomId)
+        .srem(this.INDEX_KEY, roomId)
+        .srem(this.PUBLIC_INDEX_KEY, roomId)
+        .exec(),
+      'deleteRoom',
+    );
   }
 
   async getAllRooms(): Promise<Room[]> {
@@ -112,7 +121,7 @@ export class RedisRoomStorage implements IRoomStorage {
 
   async addPlayerToRoom(socketId: string, roomId: string): Promise<void> {
     const key = this.PLAYER_PREFIX + socketId;
-    await this.redis.multi().sadd(key, roomId).expire(key, 86_400).exec();
+    this.assertExec(await this.redis.multi().sadd(key, roomId).expire(key, 86_400).exec(), 'addPlayerToRoom');
   }
 
   async removePlayerFromRoom(socketId: string, roomId: string): Promise<void> {
@@ -134,12 +143,16 @@ export class RedisRoomStorage implements IRoomStorage {
         try {
           return await operation();
         } finally {
-          await this.redis.eval(
-            "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
-            1,
-            lockKey,
-            token,
-          );
+          try {
+            await this.redis.eval(
+              "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+              1,
+              lockKey,
+              token,
+            );
+          } catch (unlockError) {
+            console.error(`[RedisRoomStorage] Failed to release lock for ${roomId}:`, unlockError);
+          }
         }
       }
 

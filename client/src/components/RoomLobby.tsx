@@ -76,7 +76,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
 
   const handleSaveSettings = () => {
     setIsSavingSettings(true);
-    socket.emit('update_room_settings', {
+    socket.timeout(8000).emit('update_room_settings', {
       roomId: room.id,
       gameMode: draftMode,
       language: draftLanguage,
@@ -86,8 +86,12 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       difficulty: draftDifficulty,
       isTeamPlay: draftMode === 'CLASSIC' && draftTeamPlay,
       chatEnabled: draftChatEnabled,
-    }, (res: { success: boolean; error?: string }) => {
+    }, (timeoutErr: Error | null, res?: { success: boolean; error?: string }) => {
       setIsSavingSettings(false);
+      if (timeoutErr || !res) {
+        toast.error(isTr ? 'Sunucuya ulaşılamadı.' : 'Server timed out.');
+        return;
+      }
       if (res.success) {
         setShowSettings(false);
         toast.success(isTr ? 'Oda ayarları güncellendi!' : 'Room settings updated!');
@@ -164,9 +168,15 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
           {window.location.origin}/?room={room.id}
         </span>
         <button type="button" className="btn" style={{ padding: '6px 12px', fontSize: '0.85rem', flexShrink: 0 }} onClick={() => {
-          navigator.clipboard.writeText(`${window.location.origin}/?room=${room.id}`);
-          toast.success(isTr ? 'Davet linki kopyalandı!' : 'Invite link copied!');
-          trackShare('invite_link');
+          const url = `${window.location.origin}/?room=${room.id}`;
+          navigator.clipboard?.writeText(url)
+            .then(() => {
+              toast.success(isTr ? 'Davet linki kopyalandı!' : 'Invite link copied!');
+              trackShare('invite_link');
+            })
+            .catch(() => {
+              toast.error(isTr ? 'Link kopyalanamadı.' : 'Could not copy link.');
+            });
         }}>{isTr ? 'Kopyala' : 'Copy'}</button>
       </div>
 
@@ -205,6 +215,9 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
                           setDraftMode(mode);
                           if (mode === 'DUEL') setDraftGuesses(6);
                           if (mode === 'SURVIVAL' && draftDuration === 86400) setDraftDuration(90);
+                          if (mode !== 'WORD_RUSH' && ![60, 90, 120, 150, 86400].includes(draftDuration)) {
+                            setDraftDuration(90);
+                          }
                         }}
                         style={{ padding: '8px 6px', fontSize: '0.82rem', minWidth: 0 }}
                       >
