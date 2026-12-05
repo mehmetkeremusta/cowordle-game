@@ -80,7 +80,7 @@ export const setupSockets = (io: Server, storage: IRoomStorage = createRoomStora
             gameMode: GAME_MODES.includes(data?.gameMode as GameMode) ? data.gameMode as GameMode : 'CLASSIC',
             difficulty: data?.difficulty === 'HARDCORE' ? 'HARDCORE' : 'NORMAL',
             isTeamPlay: data?.isTeamPlay === true,
-            chatEnabled: data?.chatEnabled !== false,
+            chatEnabled: data?.chatEnabled === true,
           },
         );
         socket.join(created.room.id);

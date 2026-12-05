@@ -40,6 +40,7 @@ async function testRules() {
   }
   const match = await manager.quickMatch('QuickPlayer', 'quick-player', 'TR');
   check(match.room?.gameMode === 'CLASSIC' && match.room.roundDuration === 90 && match.room.maxGuesses === 6 && !match.room.isHardMode, 'Quick Match does not join a custom mode/rule room');
+  check(match.room?.chatEnabled === false, 'Default rooms disable chat unless opted in');
 
   const hardcore = await fixture('CLASSIC', 2, { difficulty: 'HARDCORE' });
   await start(hardcore.roomId, hardcore.ids[0]); await target(hardcore.roomId);

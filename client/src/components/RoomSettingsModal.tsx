@@ -47,7 +47,7 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
   const [gameMode, setGameMode] = useState<GameMode>(initialMode);
   const [difficulty, setDifficulty] = useState<Difficulty>('NORMAL');
   const [isTeamPlay, setIsTeamPlay] = useState(false);
-  const [chatEnabled, setChatEnabled] = useState(true);
+  const [chatEnabled, setChatEnabled] = useState(false);
   const [language, setLanguage] = useState<'TR' | 'EN'>(uiLanguage);
   const [roundDuration, setRoundDuration] = useState<RoomSettings['roundDuration']>(90);
   const [maxGuesses, setMaxGuesses] = useState<RoomSettings['maxGuesses']>(6);
@@ -61,10 +61,11 @@ export const RoomSettingsModal: React.FC<RoomSettingsModalProps> = ({
     setRoundDuration(90);
     setMaxGuesses(6);
     setIsHardMode(false);
-    setShowAdvanced(true);
+    setShowAdvanced(false);
     setGameMode(initialMode);
     setDifficulty('NORMAL');
     setIsTeamPlay(false);
+    setChatEnabled(false);
     closeButtonRef.current?.focus();
 
     const closeOnEscape = (event: KeyboardEvent) => {

@@ -132,7 +132,7 @@ export class RoomManager {
       gameMode,
       difficulty,
       isTeamPlay: canCustomize && gameMode === 'CLASSIC' && Boolean(options.isTeamPlay),
-      chatEnabled: options.chatEnabled !== false,
+      chatEnabled: canCustomize && options.chatEnabled === true,
       isHardMode,
       isDaily,
       status: 'LOBBY',
