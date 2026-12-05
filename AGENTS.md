@@ -4,6 +4,7 @@
 
 Kullanıcının açık talebiyle özellik azaltma kararı iptal edildi. Aşağıdaki tarihsel ilk-faz kısıtlarından farklı olarak **mevcut hiçbir özellik ayrıca onay alınmadan kaldırılmayacak veya Legacy'ye yönlendirilerek ana üründen saklanmayacak**.
 
+- **Ana Git Reposu:** `mehmetkeremusta/cowordle` (`origin-kerem`) ana repodur. Kullanıcı açıkça aksini istemedikçe tüm push işlemleri `origin-kerem` (`mehmetkeremusta/cowordle`) üzerine yapılır; `origin` (`ahmetfurkanyasarr/cowordle`) üzerine otomatik push yapılmaz.
 - Ana sitede CLASSIC, WORD_RUSH, SURVIVAL, RELAY_RACE, SECRET_WORD ve DUEL; Hard ve Hardcore seçenekleri; dört takım; açık/özel oda ayarları; 4–8 tahmin; desteklenen süreler ve süresiz oyun; günlük ortak oda; isteğe bağlı oda sohbeti korunur.
 - Quick Match standart Classic için kısa yoldur. Kullanıcının kurduğu açık odalar da özelleştirilebilir.
 - Klasik puanlama 100/75/50/25 değildir: 40 temel + tahmin bonusu + süre bonusu; çözemeyene benzersiz ipucu puanı. Tuzak kelime sahibinin özgün 0–100 / -50 metriği; Düello tur galibiyeti; Word Rush kelime sayısı; Survival hayatta kalma sırası korunur.
