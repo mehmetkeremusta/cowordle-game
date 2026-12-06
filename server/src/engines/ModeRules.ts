@@ -249,14 +249,18 @@ export class ModeRules {
     if (room.status !== 'PLAYING' || room.isDaily) return { changed: false, end: false };
     if (room.gameMode === 'SURVIVAL') {
       const participants = [...room.players.values()].filter(p => !p.isSpectator);
+      let eliminatedChanged = false;
       participants.forEach(p => {
         if (p.isEliminated) return;
         p.survivalExpiresAt ??= room.roundStartTime + (p.survivalTimeRemaining ?? room.roundDuration) * 1_000;
         p.survivalTimeRemaining = Math.max(0, Math.ceil((p.survivalExpiresAt - now) / 1_000));
         p.survivalTotalTime = Math.max(0, Math.floor((Math.min(now, p.survivalExpiresAt) - room.roundStartTime) / 1_000));
-        p.isEliminated = p.survivalTimeRemaining === 0;
+        if (p.survivalTimeRemaining === 0) {
+          p.isEliminated = true;
+          eliminatedChanged = true;
+        }
       });
-      return { changed: true, end: participants.filter(p => !p.isEliminated).length <= 1 };
+      return { changed: eliminatedChanged, end: participants.filter(p => !p.isEliminated).length <= 1 };
     }
     let changed = false;
     if (room.gameMode === 'RELAY_RACE' && room.teams) {

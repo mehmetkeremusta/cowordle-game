@@ -13,7 +13,7 @@ const ALLOWED_ROUND_DURATIONS = new Set([60, 90, 120, 150, UNLIMITED_DURATION]);
 const MIN_GUESSES = 4;
 const MAX_CUSTOM_GUESSES = 8;
 const DEFAULT_DISCONNECT_GRACE_MS = 120_000;
-const DISCONNECTED_SWEEP_INTERVAL_MS = 60_000;
+const DISCONNECTED_SWEEP_INTERVAL_MS = 180_000;
 const PLAYER_COLORS = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
 
 type JoinResult = { room: Room | null; player: Player | null; error?: string };
@@ -86,8 +86,7 @@ export class RoomManager {
   }
 
   async initialize(): Promise<void> {
-    await this.reconcileOrphanedPlayers(true);
-    const rooms = await this.storage.getAllRooms();
+    const rooms = await this.reconcileOrphanedPlayers(true);
     for (const room of rooms) {
       this.scheduleRoom(room);
       this.scheduleStoredDisconnects(room);
@@ -714,7 +713,14 @@ export class RoomManager {
   }
 
   private scheduleRoom(room: Room): void {
-    if (['PLAYING', 'WORD_SELECTION', 'ROUND_SELECTION'].includes(room.status) && !room.isDaily) {
+    const needsClock = ['WORD_SELECTION', 'ROUND_SELECTION'].includes(room.status)
+      || (room.status === 'PLAYING' && !room.isDaily && (
+        room.roundDuration !== UNLIMITED_DURATION
+        || room.gameMode === 'SURVIVAL'
+        || room.gameMode === 'RELAY_RACE'
+        || room.gameMode === 'DUEL'
+      ));
+    if (needsClock) {
       this.startTimer(room.id);
     } else this.clearRoundTimer(room.id);
     if (room.status !== 'ROUND_END') {
@@ -885,26 +891,42 @@ export class RoomManager {
     }
   }
 
-  async reconcileOrphanedPlayers(isStartup = false): Promise<void> {
-    if (!this.io) return;
-    const liveIds = new Set<string>(this.io.sockets.sockets.keys());
-    try {
-      const remoteSockets = await this.io.fetchSockets();
-      remoteSockets.forEach(socket => liveIds.add(socket.id));
-    } catch {
-      if (!isStartup) return;
-    }
+  async reconcileOrphanedPlayers(isStartup = false): Promise<Room[]> {
     const rooms = await this.storage.getAllRooms();
+    if (!this.io || rooms.length === 0) return rooms;
+
+    const liveIds = new Set<string>(this.io.sockets.sockets.keys());
+    const adapterName = this.io.sockets.adapter?.constructor?.name;
+    const isDistributedAdapter = Boolean(adapterName && adapterName !== 'Adapter');
+    if (isDistributedAdapter) {
+      try {
+        const remoteSockets = await this.io.fetchSockets();
+        remoteSockets.forEach(socket => liveIds.add(socket.id));
+      } catch {
+        if (!isStartup) return rooms;
+      }
+    }
+
     let changedAny = false;
+    const latestRooms: Room[] = [];
 
     for (const candidate of rooms) {
-      if (!isStartup && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(candidate.status)) continue;
-      if (!isStartup && Date.now() - candidate.lastActivity < 60_000) continue;
+      if (!isStartup && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(candidate.status)) {
+        latestRooms.push(candidate);
+        continue;
+      }
+      if (!isStartup && Date.now() - candidate.lastActivity < 60_000) {
+        latestRooms.push(candidate);
+        continue;
+      }
 
       const orphanedIds = Array.from(candidate.players.entries())
         .filter(([socketId, player]) => !player.isDisconnected && !liveIds.has(socketId))
         .map(([socketId]) => socketId);
-      if (orphanedIds.length === 0) continue;
+      if (orphanedIds.length === 0) {
+        latestRooms.push(candidate);
+        continue;
+      }
 
       const updated = await this.storage.withRoomLock(candidate.id, async () => {
         const room = await this.storage.getRoom(candidate.id);
@@ -930,19 +952,23 @@ export class RoomManager {
       if (updated) {
         changedAny = true;
         this.scheduleStoredDisconnects(updated);
+        latestRooms.push(updated);
+      } else {
+        latestRooms.push(candidate);
       }
     }
 
     if (changedAny) {
       this.io.emit('public_rooms_updated', await this.getPublicRooms());
     }
+
+    return latestRooms;
   }
 
   private startDisconnectedSweep(): void {
     if (this.disconnectedSweepTimer) return;
     this.disconnectedSweepTimer = setInterval(() => {
       void this.reconcileOrphanedPlayers(false)
-        .then(() => this.storage.getAllRooms())
         .then(rooms => rooms.forEach(room => this.scheduleStoredDisconnects(room)))
         .catch(error => console.error('[RoomManager] Disconnected-player sweep failed:', error));
     }, DISCONNECTED_SWEEP_INTERVAL_MS);

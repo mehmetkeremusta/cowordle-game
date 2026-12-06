@@ -4,6 +4,11 @@ import Redis from 'ioredis';
 import { randomUUID } from 'crypto';
 import { decodeRoom, encodeRoom } from './RoomCodec';
 
+export interface RedisRoomStorageOptions {
+  enableReadyCheck?: boolean;
+  maxRetriesPerRequest?: number;
+}
+
 export class RedisRoomStorage implements IRoomStorage {
   private redis: Redis;
   private closed = false;
@@ -13,12 +18,12 @@ export class RedisRoomStorage implements IRoomStorage {
   private readonly LOCK_PREFIX = 'cowordle:lock:';
   private readonly PLAYER_PREFIX = 'cowordle:player-rooms:';
 
-  constructor(redisUrl: string) {
+  constructor(redisUrl: string, options: RedisRoomStorageOptions = {}) {
     this.redis = new Redis(redisUrl, {
       lazyConnect: true,
-      enableReadyCheck: true,
+      enableReadyCheck: options.enableReadyCheck ?? true,
       connectTimeout: 10_000,
-      maxRetriesPerRequest: 2,
+      maxRetriesPerRequest: options.maxRetriesPerRequest ?? 2,
       retryStrategy: attempt => Math.min(attempt * 200, 2_000),
     });
     this.redis.on('error', error => {

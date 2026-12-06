@@ -1,5 +1,5 @@
 import { Room } from '../models/types';
-import { MemoryRoomStorage } from '../storage';
+import { CachedRedisRoomStorage, MemoryRoomStorage, RedisRoomStorage } from '../storage';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(`FAIL: ${message}`);
@@ -64,6 +64,79 @@ async function run(): Promise<void> {
   })));
   assert(maximumConcurrency === 1, 'Room lock serializes concurrent mutations');
   assert(completedOperations === 20, 'Room lock completes every queued mutation');
+
+  // Verify CachedRedisRoomStorage: startup hydration, zero-read Redis hits, write deduplication, and quota degradation.
+  const remoteRooms = new Map<string, Room>([[room.id, room]]);
+  let remoteReads = 0;
+  let remoteWrites = 0;
+  let remoteDeletes = 0;
+  let failRemote = false;
+
+  const fakeRedis = {
+    async connect() {
+      if (failRemote) throw new Error('ERR max requests limit exceeded');
+    },
+    isReady() {
+      return !failRemote;
+    },
+    async close() {
+      // no-op
+    },
+    async getAllRooms() {
+      remoteReads += 1;
+      if (failRemote) throw new Error('ERR max requests limit exceeded');
+      return Array.from(remoteRooms.values());
+    },
+    async saveRoom(roomId: string, nextRoom: Room) {
+      remoteWrites += 1;
+      if (failRemote) throw new Error('ERR max requests limit exceeded');
+      remoteRooms.set(roomId, nextRoom);
+    },
+    async deleteRoom(roomId: string) {
+      remoteDeletes += 1;
+      if (failRemote) throw new Error('ERR max requests limit exceeded');
+      remoteRooms.delete(roomId);
+    },
+  } as unknown as RedisRoomStorage;
+
+  const cached = new CachedRedisRoomStorage('redis://unused', 60_000, fakeRedis);
+  await cached.connect();
+  assert(remoteReads === 1, 'CachedRedisRoomStorage hydrates from Redis once on connect');
+  assert(cached.getPersistenceState() === 'connected', 'CachedRedisRoomStorage reports connected persistence');
+  assert((await cached.getPlayerRoomIds('socket-1'))[0] === room.id, 'CachedRedisRoomStorage rebuilds player index from hydrated rooms');
+
+  // Reads and locks must not hit Redis.
+  await cached.getRoom(room.id);
+  await cached.getAllRooms();
+  await cached.getPublicRooms();
+  await cached.withRoomLock(room.id, async () => cached.getRoom(room.id));
+  assert(remoteReads === 1, 'CachedRedisRoomStorage serves reads and locks from memory without Redis calls');
+
+  // Identical payload write should be deduplicated.
+  await cached.saveRoom(room.id, room);
+  assert(remoteWrites === 0, 'CachedRedisRoomStorage skips redundant Redis writes for unchanged room payloads');
+
+  // Changed payload writes once to Redis.
+  const updatedRoom: Room = { ...room, currentRound: 1 };
+  await cached.saveRoom(room.id, updatedRoom);
+  assert(remoteWrites === 1, 'CachedRedisRoomStorage persists changed room snapshots to Redis');
+
+  // Simulate Upstash quota exceeded: writes degrade cleanly to memory and stay in cooldown.
+  failRemote = true;
+  await cached.saveRoom(room.id, { ...updatedRoom, currentRound: 2 });
+  assert(cached.getPersistenceState() === 'degraded', 'CachedRedisRoomStorage degrades gracefully when Redis quota is exceeded');
+  assert((await cached.getRoom(room.id))?.currentRound === 2, 'Room state remains available in memory when Redis degrades');
+  const writesAfterFirstFailure = remoteWrites;
+  await cached.saveRoom(room.id, { ...updatedRoom, currentRound: 3 });
+  assert(remoteWrites === writesAfterFirstFailure, 'CachedRedisRoomStorage respects cooldown instead of hammering quota-exhausted Redis');
+
+  failRemote = false;
+  const deletingCache = new CachedRedisRoomStorage('redis://unused', 0, fakeRedis);
+  await deletingCache.connect();
+  await deletingCache.deleteRoom(room.id);
+  assert(remoteDeletes === 1 && (await deletingCache.getRoom(room.id)) === null, 'CachedRedisRoomStorage deletes rooms from both memory and Redis');
+  await cached.close();
+  await deletingCache.close();
 
   console.log('Storage tests passed.');
 }

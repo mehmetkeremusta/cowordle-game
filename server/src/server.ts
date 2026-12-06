@@ -7,7 +7,7 @@ import { Server } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { setupSockets } from './sockets';
 import { RoomManager } from './sockets/RoomManager';
-import { createRoomStorage, IRoomStorage } from './storage';
+import { CachedRedisRoomStorage, createRoomStorage, IRoomStorage } from './storage';
 
 dotenv.config();
 
@@ -19,6 +19,9 @@ const configuredOrigins = (process.env.ALLOWED_ORIGINS || process.env.CLIENT_ORI
   .filter(Boolean);
 const isProduction = process.env.NODE_ENV === 'production';
 const redisUrl = process.env.REDIS_URL?.trim();
+const storageMode = process.env.STORAGE_MODE?.trim().toLowerCase();
+const enableRedisAdapter = process.env.ENABLE_REDIS_ADAPTER === 'true' || process.env.MULTI_INSTANCE === 'true';
+const useRedis = Boolean(redisUrl) && storageMode !== 'memory';
 
 if (!Number.isInteger(PORT) || PORT <= 0) {
   throw new Error('PORT must be a positive integer.');
@@ -56,7 +59,10 @@ const io = new Server(server, {
   cors: corsOptions,
   maxHttpBufferSize: 10_000,
 });
-const roomStorage: IRoomStorage = createRoomStorage(redisUrl);
+const roomStorage: IRoomStorage = createRoomStorage(redisUrl, {
+  multiInstance: enableRedisAdapter,
+  storageMode,
+});
 
 let roomManager: RoomManager | null = null;
 let redisPubClient: Redis | null = null;
@@ -65,8 +71,16 @@ let acceptingTraffic = false;
 let shuttingDown = false;
 
 function adapterIsReady(): boolean {
-  if (!redisUrl) return true;
+  if (!useRedis || !enableRedisAdapter) return true;
   return redisPubClient?.status === 'ready' && redisSubClient?.status === 'ready';
+}
+
+function getRedisStatus(): 'connected' | 'degraded' | 'disabled' {
+  if (!useRedis) return 'disabled';
+  if (roomStorage instanceof CachedRedisRoomStorage) {
+    return roomStorage.getPersistenceState() === 'connected' ? 'connected' : 'degraded';
+  }
+  return roomStorage.isReady() ? 'connected' : 'degraded';
 }
 
 app.get('/health', (_request: Request, response: Response) => {
@@ -75,7 +89,9 @@ app.get('/health', (_request: Request, response: Response) => {
     status: healthy ? 'ok' : 'unavailable',
     timestamp: new Date().toISOString(),
     service: 'pisa-wordle-server',
-    storage: redisUrl ? 'redis' : 'memory',
+    storage: useRedis ? 'redis' : 'memory',
+    redisMode: !useRedis ? 'disabled' : enableRedisAdapter ? 'distributed' : 'cached',
+    redisStatus: getRedisStatus(),
     uptime: process.uptime(),
   });
 });
@@ -104,20 +120,22 @@ async function listen(): Promise<void> {
 }
 
 async function bootstrap(): Promise<void> {
-  if (isProduction && !redisUrl) {
-    throw new Error('REDIS_URL is required when NODE_ENV=production.');
+  if (isProduction && !useRedis && storageMode !== 'memory') {
+    throw new Error('REDIS_URL is required when NODE_ENV=production unless STORAGE_MODE=memory.');
   }
 
   await roomStorage.connect();
 
-  if (redisUrl) {
+  if (useRedis && redisUrl && enableRedisAdapter) {
     redisPubClient = createAdapterClient(redisUrl, 'pub');
     redisSubClient = createAdapterClient(redisUrl, 'sub');
     await Promise.all([redisPubClient.connect(), redisSubClient.connect()]);
     io.adapter(createAdapter(redisPubClient, redisSubClient));
-    console.log('[Socket.io] Redis adapter configured for shared room state');
+    console.log('[Socket.io] Redis adapter configured for multi-instance room state');
+  } else if (useRedis) {
+    console.log('[Socket.io] Single-instance mode: using cached Redis snapshots without Pub/Sub adapter');
   } else {
-    console.log('[Socket.io] Using in-memory storage for local development');
+    console.log('[Socket.io] Using in-memory storage');
   }
 
   roomManager = setupSockets(io, roomStorage);
