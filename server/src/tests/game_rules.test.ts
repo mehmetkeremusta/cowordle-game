@@ -123,6 +123,70 @@ async function run(): Promise<void> {
     'Hard mode rejects a guess that moves a previously confirmed letter',
   );
 
+  // Strict hard mode: yellow cannot stay in the same column, gray is forbidden, and duplicates stay solvable.
+  const strictHard = await manager.createRoom('Strict Host', 'strict-host', false, 'TR', false, {
+    isHardMode: true,
+  });
+  await manager.startRound(strictHard.room.id, 'strict-host');
+  const strictRoom = await storage.getRoom(strictHard.room.id);
+  if (!strictRoom) throw new Error('FAIL: Strict hard-mode room missing');
+  strictRoom.targetWord = 'KALEM';
+  await storage.saveRoom(strictRoom.id, strictRoom);
+
+  const firstYellowGuess = await manager.processGuess(strictHard.room.id, 'strict-host', 'MERAK', 0);
+  assert(firstYellowGuess.success === true, 'Strict hard mode accepts initial guess MERAK against KALEM');
+
+  const yellowSameSpot = await manager.processGuess(strictHard.room.id, 'strict-host', 'MASAL', 1);
+  assert(
+    yellowSameSpot.success === false && Boolean(yellowSameSpot.error?.includes('sarı harf aynı yerde kullanılamaz')),
+    'Strict hard mode rejects reusing a yellow letter in the exact same column',
+  );
+
+  const grayRoom = await manager.createRoom('Gray Host', 'gray-host', false, 'TR', false, {
+    isHardMode: true,
+  });
+  await manager.startRound(grayRoom.room.id, 'gray-host');
+  const graySnap = await storage.getRoom(grayRoom.room.id);
+  if (!graySnap) throw new Error('FAIL: Gray hard-mode room missing');
+  graySnap.targetWord = 'KALEM';
+  await storage.saveRoom(graySnap.id, graySnap);
+
+  await manager.processGuess(grayRoom.room.id, 'gray-host', 'KAVUN', 0);
+  const grayUsed = await manager.processGuess(grayRoom.room.id, 'gray-host', 'KAZAN', 1);
+  assert(
+    grayUsed.success === false && Boolean(grayUsed.error?.includes('elendi')),
+    'Strict hard mode rejects reusing an eliminated gray letter',
+  );
+
+  const dupRoom = await manager.createRoom('Dup Host', 'dup-host', false, 'TR', false, {
+    isHardMode: true,
+  });
+  await manager.startRound(dupRoom.room.id, 'dup-host');
+  const dupSnap = await storage.getRoom(dupRoom.room.id);
+  if (!dupSnap) throw new Error('FAIL: Duplicate hard-mode room missing');
+  dupSnap.targetWord = 'KALEM';
+  await storage.saveRoom(dupSnap.id, dupSnap);
+
+  // ARABA against KALEM: A(yellow@0), R(gray), A(gray@2), B(gray), A(gray@4) -> target has exactly 1 A.
+  await manager.processGuess(dupRoom.room.id, 'dup-host', 'ARABA', 0);
+  const tooManyA = await manager.processGuess(dupRoom.room.id, 'dup-host', 'MASAL', 1);
+  assert(
+    tooManyA.success === false && Boolean(tooManyA.error?.includes('en fazla 1 kez')),
+    'Strict hard mode enforces exact letter cap when a duplicate letter is both yellow and gray',
+  );
+  const absentSpotA = targetWords.find(w => w[2] === 'A' && !w.includes('R') && !w.includes('B') && [...w].filter(c => c === 'A').length === 1);
+  if (!absentSpotA) throw new Error('FAIL: Absent-position duplicate test word not found');
+  const placedAtAbsentSpot = await manager.processGuess(dupRoom.room.id, 'dup-host', absentSpotA, 1);
+  assert(
+    placedAtAbsentSpot.success === false && Boolean(placedAtAbsentSpot.error?.startsWith('Zor mod:')),
+    'Strict hard mode rejects placing a partially-gray duplicate letter into its gray column',
+  );
+  const validSolveAfterDup = await manager.processGuess(dupRoom.room.id, 'dup-host', 'KALEM', 1);
+  assert(
+    validSolveAfterDup.success === true && validSolveAfterDup.validation?.isSolved === true,
+    'Strict hard mode still allows the valid solution when a letter was both yellow and gray',
+  );
+
   manager.shutdown();
 
   console.log('Game rule tests passed.');

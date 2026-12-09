@@ -386,21 +386,94 @@ export class ModeRules {
   }
 
   private validateHard(history: GuessHistory, guess: string, language: 'TR' | 'EN'): string | null {
-    const required = new Map<string, number>();
+    const requiredMin = new Map<string, number>();
+    const allowedMax = new Map<string, number>();
+    const bannedYellowAt: Set<string>[] = Array.from({ length: 5 }, () => new Set<string>());
+    const bannedAbsentAt: Set<string>[] = Array.from({ length: 5 }, () => new Set<string>());
+
     for (let row = 0; row < history.attemptsCount; row += 1) {
-      const counts = new Map<string, number>();
+      const matchedCounts = new Map<string, number>();
+      const absentLetters = new Set<string>();
+
       for (let column = 0; column < 5; column += 1) {
         const letter = history.guessedWords[row]?.[column];
         const color = history.matrix[row]?.[column];
-        if (!letter || (color !== 'correct' && color !== 'present')) continue;
-        if (color === 'correct' && guess[column] !== letter) return language === 'TR' ? 'Zor mod: ' + (column + 1) + '. harf ' + letter + ' olmalı.' : 'Hard mode: letter ' + (column + 1) + ' must be ' + letter + '.';
-        counts.set(letter, (counts.get(letter) ?? 0) + 1);
+        if (!letter || color === 'empty') continue;
+
+        if (color === 'correct') {
+          if (guess[column] !== letter) {
+            return language === 'TR'
+              ? `Zor mod: ${column + 1}. harf ${letter} olmalı.`
+              : `Hard mode: letter ${column + 1} must be ${letter}.`;
+          }
+          matchedCounts.set(letter, (matchedCounts.get(letter) ?? 0) + 1);
+        } else if (color === 'present') {
+          bannedYellowAt[column].add(letter);
+          matchedCounts.set(letter, (matchedCounts.get(letter) ?? 0) + 1);
+        } else if (color === 'absent') {
+          absentLetters.add(letter);
+          bannedAbsentAt[column].add(letter);
+        }
       }
-      counts.forEach((count, letter) => required.set(letter, Math.max(required.get(letter) ?? 0, count)));
+
+      matchedCounts.forEach((count, letter) => {
+        requiredMin.set(letter, Math.max(requiredMin.get(letter) ?? 0, count));
+      });
+      absentLetters.forEach(letter => {
+        const exactCount = matchedCounts.get(letter) ?? 0;
+        allowedMax.set(letter, Math.min(allowedMax.get(letter) ?? exactCount, exactCount));
+      });
     }
-    for (const [letter, count] of required) {
-      if ([...guess].filter(c => c === letter).length < count) return language === 'TR' ? 'Zor mod: ' + letter + ' harfini kullanmalısın.' : 'Hard mode: your guess must contain ' + letter + '.';
+
+    for (let column = 0; column < 5; column += 1) {
+      const letter = guess[column];
+      if (letter && bannedYellowAt[column].has(letter)) {
+        return language === 'TR'
+          ? `Zor mod: ${column + 1}. harf ${letter} olamaz (sarı harf aynı yerde kullanılamaz).`
+          : `Hard mode: letter ${column + 1} cannot be ${letter} (yellow letter must move).`;
+      }
     }
+
+    const guessCounts = new Map<string, number>();
+    for (const letter of guess) {
+      guessCounts.set(letter, (guessCounts.get(letter) ?? 0) + 1);
+    }
+
+    for (const [letter, minCount] of requiredMin) {
+      if ((guessCounts.get(letter) ?? 0) < minCount) {
+        return language === 'TR'
+          ? (minCount > 1
+              ? `Zor mod: ${letter} harfini en az ${minCount} kez kullanmalısın.`
+              : `Zor mod: ${letter} harfini kullanmalısın.`)
+          : (minCount > 1
+              ? `Hard mode: your guess must contain ${letter} at least ${minCount} times.`
+              : `Hard mode: your guess must contain ${letter}.`);
+      }
+    }
+
+    for (const [letter, maxCount] of allowedMax) {
+      const used = guessCounts.get(letter) ?? 0;
+      if (used > maxCount) {
+        if (maxCount === 0) {
+          return language === 'TR'
+            ? `Zor mod: ${letter} harfi elendi, tekrar kullanılamaz.`
+            : `Hard mode: eliminated letter ${letter} cannot be used.`;
+        }
+        return language === 'TR'
+          ? `Zor mod: ${letter} harfi en fazla ${maxCount} kez kullanılabilir.`
+          : `Hard mode: letter ${letter} can be used at most ${maxCount} time(s).`;
+      }
+    }
+
+    for (let column = 0; column < 5; column += 1) {
+      const letter = guess[column];
+      if (letter && bannedAbsentAt[column].has(letter)) {
+        return language === 'TR'
+          ? `Zor mod: ${column + 1}. harf ${letter} olamaz.`
+          : `Hard mode: letter ${column + 1} cannot be ${letter}.`;
+      }
+    }
+
     return null;
   }
 

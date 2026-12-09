@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter, Zap, Flame, Ghost, Gauge, Shuffle, Sparkles, Swords, Gamepad2 } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter, Zap, Flame, Ghost, Gauge, Shuffle, Sparkles, Swords, Gamepad2, AlertCircle } from 'lucide-react';
 import Avatar from 'boring-avatars';
 import { translations, Language } from '../utils/translations';
 import { RoomSettingsModal, RoomSettings } from './RoomSettingsModal';
@@ -52,6 +52,12 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
+  const [joinError, setJoinError] = useState('');
+  const [joinErrorSeq, setJoinErrorSeq] = useState(0);
+  const [isJoiningByCode, setIsJoiningByCode] = useState(false);
+  const joinInputRef = useRef<HTMLInputElement>(null);
+  const joinErrorRef = useRef<HTMLDivElement>(null);
+  const joinErrorId = useId();
   const [initialMode, setInitialMode] = useState<GameMode>('CLASSIC');
   const [modeFilter, setModeFilter] = useState<GameMode | 'ALL'>('ALL');
   const [durationFilter, setDurationFilter] = useState('ALL');
@@ -101,8 +107,14 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     }
   };
 
+  useEffect(() => {
+    setError('');
+    setJoinError('');
+  }, [viewMode]);
+
   const handleOpenModal = (isPublic: boolean) => {
     setError('');
+    setJoinError('');
     setInitialMode('CLASSIC');
     setModalState({ isOpen: true, isPublic });
   };
@@ -162,30 +174,61 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     });
   };
 
-  const handleJoinRoom = (roomId: string) => {
+  const reportJoinCodeError = (msg: string) => {
+    setJoinError(msg);
+    setJoinErrorSeq(seq => seq + 1);
+    requestAnimationFrame(() => {
+      joinInputRef.current?.focus();
+      joinErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  };
+
+  const handleJoinRoom = (roomId: string, source: 'code' | 'list' = 'code') => {
+    const setTargetError = (msg: string) => {
+      if (source === 'code') {
+        reportJoinCodeError(msg);
+      } else {
+        setError(msg);
+      }
+    };
+
     const normalizedRoomId = roomId.trim().toUpperCase();
     if (!normalizedRoomId) {
-      setError(t.errInvalidCode);
+      setTargetError(t.errInvalidCode);
       return;
     }
     setError('');
+    setJoinError('');
+    if (source === 'code') setIsJoiningByCode(true);
 
     // Check room first before joining
-    socket.emit('check_room', normalizedRoomId, (checkRes: CheckRoomResponse) => {
+    socket.timeout(8000).emit('check_room', normalizedRoomId, (checkTimeoutErr: Error | null, checkRes?: CheckRoomResponse) => {
+      if (checkTimeoutErr || !checkRes) {
+        if (source === 'code') setIsJoiningByCode(false);
+        setTargetError(uiLanguage === 'TR' ? 'Sunucuya ulaşılamadı. Lütfen tekrar deneyin.' : 'Could not reach server. Please retry.');
+        return;
+      }
       if (!checkRes.exists) {
-        setError(t.errJoinFailed);
+        if (source === 'code') setIsJoiningByCode(false);
+        setTargetError(t.errRoomNotFound);
         return;
       }
       if (checkRes.language && checkRes.language !== uiLanguage) {
         const warningMsg = t.langWarning.replace('{roomLang}', checkRes.language);
         if (!window.confirm(warningMsg)) {
+          if (source === 'code') setIsJoiningByCode(false);
           return;
         }
       }
 
       const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
       const sessionToken = localStorage.getItem(`cowordle_session_${normalizedRoomId}`) || undefined;
-      socket.emit('join_room', { roomId: normalizedRoomId, nickname: currentNickname.trim(), sessionToken }, (response: RoomResponse) => {
+      socket.timeout(8000).emit('join_room', { roomId: normalizedRoomId, nickname: currentNickname.trim(), sessionToken }, (joinTimeoutErr: Error | null, response?: RoomResponse) => {
+        if (source === 'code') setIsJoiningByCode(false);
+        if (joinTimeoutErr || !response) {
+          setTargetError(uiLanguage === 'TR' ? 'Sunucuya ulaşılamadı. Lütfen tekrar deneyin.' : 'Could not reach server. Please retry.');
+          return;
+        }
         if (response.success) {
           persistSession(response.room.id, response.player);
           const url = new URL(window.location.href);
@@ -195,7 +238,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
           }
           onJoinRoom(response.room, response.player);
         } else {
-          setError(response.error || t.errJoinFailed);
+          setTargetError(response.error || t.errJoinFailed);
         }
       });
     });
@@ -619,7 +662,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                     type="button"
                     className="btn btn-primary"
                     style={{ padding: '10px 18px', fontSize: '0.92rem', fontWeight: 'bold', flexShrink: 0 }}
-                    onClick={() => requireNickname(() => handleJoinRoom(room.id))}
+                    onClick={() => requireNickname(() => handleJoinRoom(room.id, 'list'))}
                     disabled={room.playersCount >= room.maxPlayers}
                   >
                     {room.playersCount >= room.maxPlayers ? 'Dolu' : t.join}
@@ -631,25 +674,37 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
         </div>
 
         {/* Koda Göre Katıl (Hızlı Giriş) */}
-        <div style={{ textAlign: 'left', marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--border-card)' }}>
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            requireNickname(() => handleJoinRoom(joinCode, 'code'));
+          }}
+          style={{ textAlign: 'left', marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--border-card)' }}
+        >
           <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '1rem', color: 'var(--text-secondary)' }}>
             <Plus size={18} aria-hidden="true" />
             <span>{t.joinByCode}</span>
           </h3>
           <div style={{ display: 'flex', gap: '10px', width: '100%', minWidth: 0 }}>
             <input 
+              ref={joinInputRef}
               type="text" 
               value={joinCode}
+              aria-label={t.joinByCode}
+              aria-invalid={joinError ? 'true' : 'false'}
+              aria-describedby={joinError ? joinErrorId : undefined}
               onChange={(e) => {
                 let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
                 if (val.length > 3) {
                   val = val.slice(0, 3) + '-' + val.slice(3, 9);
                 }
                 setJoinCode(val);
+                if (joinError) setJoinError('');
               }}
               placeholder={t.joinByCodePlaceholder}
               maxLength={10}
-              className="custom-input"
+              className={`custom-input${joinError ? ' custom-input-invalid' : ''}`}
               style={{
                 flex: 1,
                 minWidth: 0,
@@ -663,15 +718,21 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
               }}
             />
             <button 
-              type="button"
+              type="submit"
               className="btn btn-primary"
+              disabled={isJoiningByCode}
               style={{ padding: '12px 20px', fontSize: '1rem', flexShrink: 0 }}
-              onClick={() => requireNickname(() => handleJoinRoom(joinCode))}
             >
               {t.join}
             </button>
           </div>
-        </div>
+          {joinError && (
+            <div key={joinErrorSeq} ref={joinErrorRef} id={joinErrorId} className="join-code-error animate-shake">
+              <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <span>{joinError}</span>
+            </div>
+          )}
+        </form>
 
       </div>
     );
@@ -931,47 +992,65 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       </div>
 
       {/* Koda Göre Katıl */}
-      <div style={{ textAlign: 'left', marginBottom: '32px' }}>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          requireNickname(() => handleJoinRoom(joinCode, 'code'));
+        }}
+        style={{ textAlign: 'left', marginBottom: '32px' }}
+      >
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-          <Plus size={20} />
+          <Plus size={20} aria-hidden="true" />
           <span>{t.joinByCode}</span>
         </h3>
         <div style={{ display: 'flex', gap: '10px', width: '100%', minWidth: 0 }}>
           <input 
+            ref={joinInputRef}
             type="text" 
             value={joinCode}
+            aria-label={t.joinByCode}
+            aria-invalid={joinError ? 'true' : 'false'}
+            aria-describedby={joinError ? joinErrorId : undefined}
             onChange={(e) => {
               let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
               if (val.length > 3) {
                 val = val.slice(0, 3) + '-' + val.slice(3, 9);
               }
               setJoinCode(val);
+              if (joinError) setJoinError('');
             }}
             placeholder={t.joinByCodePlaceholder}
             maxLength={10}
-              className="custom-input"
-              style={{
-                flex: 1,
-                minWidth: 0,
-                width: '100%',
-                boxSizing: 'border-box',
-                padding: '12px 14px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '1.05rem',
-                textTransform: 'uppercase',
-                textAlign: 'center'
-              }}
-            />
-            <button 
-              type="button"
-              className="btn btn-primary"
-              style={{ padding: '12px 20px', fontSize: '1rem', flexShrink: 0 }}
-              onClick={() => requireNickname(() => handleJoinRoom(joinCode))}
+            className={`custom-input${joinError ? ' custom-input-invalid' : ''}`}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              width: '100%',
+              boxSizing: 'border-box',
+              padding: '12px 14px',
+              borderRadius: 'var(--radius-md)',
+              fontSize: '1.05rem',
+              textTransform: 'uppercase',
+              textAlign: 'center'
+            }}
+          />
+          <button 
+            type="submit"
+            className="btn btn-primary"
+            disabled={isJoiningByCode}
+            style={{ padding: '12px 20px', fontSize: '1rem', flexShrink: 0 }}
           >
             {t.join}
           </button>
         </div>
-      </div>
+        {joinError && (
+          <div key={joinErrorSeq} ref={joinErrorRef} id={joinErrorId} className="join-code-error animate-shake">
+            <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span>{joinError}</span>
+          </div>
+        )}
+      </form>
     </div>
   );
 };
