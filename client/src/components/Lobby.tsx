@@ -11,6 +11,31 @@ import { GameMode, Player, Room } from '../types';
 import { GAME_MODES, MODE_LABELS } from '../utils/gameModes';
 
 const PALETTE = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
+const ROOM_PREFIX = 'WDL-';
+
+const formatJoinCode = (raw: string): string => {
+  const upper = raw.toUpperCase().trim();
+  const urlMatch = upper.match(/ROOM=(?:WDL-)?([A-Z0-9]{1,6})/);
+  if (urlMatch) return `${ROOM_PREFIX}${urlMatch[1]}`;
+
+  const doublePrefix = upper.match(/^WDL-?\s*WDL-([A-Z0-9]*)$/);
+  if (doublePrefix) return `${ROOM_PREFIX}${doublePrefix[1].slice(0, 6)}`;
+
+  if (upper.startsWith(ROOM_PREFIX)) {
+    const suffix = upper.slice(ROOM_PREFIX.length).replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    return `${ROOM_PREFIX}${suffix}`;
+  }
+
+  if (upper === '' || upper === 'W' || upper === 'WD' || upper === 'WDL') {
+    return ROOM_PREFIX;
+  }
+
+  const cleaned = upper.replace(/[^A-Z0-9]/g, '');
+  const suffix = cleaned.startsWith('WDL') && cleaned.length > 3
+    ? cleaned.slice(3, 9)
+    : cleaned.slice(0, 6);
+  return `${ROOM_PREFIX}${suffix}`;
+};
 
 interface LobbyProps {
   onJoinRoom: (room: Room, player: Player) => void;
@@ -50,7 +75,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const [isCreating, setIsCreating] = useState(false);
   const [isQuickMatching, setIsQuickMatching] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [joinCode, setJoinCode] = useState('');
+  const [joinCode, setJoinCode] = useState(ROOM_PREFIX);
   const [error, setError] = useState('');
   const [joinError, setJoinError] = useState('');
   const [joinErrorSeq, setJoinErrorSeq] = useState(0);
@@ -174,11 +199,49 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     });
   };
 
+  const keepCaretAfterPrefix = (el: HTMLInputElement) => {
+    const start = el.selectionStart ?? ROOM_PREFIX.length;
+    const end = el.selectionEnd ?? ROOM_PREFIX.length;
+    if (start < ROOM_PREFIX.length) {
+      el.setSelectionRange(ROOM_PREFIX.length, Math.max(ROOM_PREFIX.length, end));
+    }
+  };
+
+  const handleJoinCodeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const el = e.currentTarget;
+    const start = el.selectionStart ?? ROOM_PREFIX.length;
+    const end = el.selectionEnd ?? ROOM_PREFIX.length;
+    if (e.key === 'Home') {
+      e.preventDefault();
+      el.setSelectionRange(ROOM_PREFIX.length, e.shiftKey ? end : ROOM_PREFIX.length);
+    } else if (e.key === 'ArrowLeft' && start <= ROOM_PREFIX.length && end <= ROOM_PREFIX.length) {
+      e.preventDefault();
+      el.setSelectionRange(ROOM_PREFIX.length, ROOM_PREFIX.length);
+    } else if (e.key === 'Backspace' && start <= ROOM_PREFIX.length && end <= ROOM_PREFIX.length) {
+      e.preventDefault();
+    }
+  };
+
+  const handleJoinCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = formatJoinCode(e.target.value);
+    setJoinCode(next);
+    if (joinError) setJoinError('');
+    if (next === ROOM_PREFIX) {
+      requestAnimationFrame(() => {
+        joinInputRef.current?.setSelectionRange(ROOM_PREFIX.length, ROOM_PREFIX.length);
+      });
+    }
+  };
+
   const reportJoinCodeError = (msg: string) => {
     setJoinError(msg);
     setJoinErrorSeq(seq => seq + 1);
     requestAnimationFrame(() => {
-      joinInputRef.current?.focus();
+      const input = joinInputRef.current;
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
       joinErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   };
@@ -193,7 +256,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     };
 
     const normalizedRoomId = roomId.trim().toUpperCase();
-    if (!normalizedRoomId) {
+    if (!normalizedRoomId || normalizedRoomId === ROOM_PREFIX) {
       setTargetError(t.errInvalidCode);
       return;
     }
@@ -279,7 +342,7 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
     deepLinkHandled.current = true;
     url.searchParams.delete('room');
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-    setJoinCode(roomCode);
+    setJoinCode(formatJoinCode(roomCode));
     requireNickname(() => handleJoinRoom(roomCode));
   }, []);
 
@@ -694,16 +757,14 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
               aria-label={t.joinByCode}
               aria-invalid={joinError ? 'true' : 'false'}
               aria-describedby={joinError ? joinErrorId : undefined}
-              onChange={(e) => {
-                let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                if (val.length > 3) {
-                  val = val.slice(0, 3) + '-' + val.slice(3, 9);
-                }
-                setJoinCode(val);
-                if (joinError) setJoinError('');
-              }}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              onFocus={(e) => keepCaretAfterPrefix(e.currentTarget)}
+              onClick={(e) => keepCaretAfterPrefix(e.currentTarget)}
+              onKeyDown={handleJoinCodeKeyDown}
+              onChange={handleJoinCodeChange}
               placeholder={t.joinByCodePlaceholder}
-              maxLength={10}
               className={`custom-input${joinError ? ' custom-input-invalid' : ''}`}
               style={{
                 flex: 1,
@@ -1012,16 +1073,14 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
             aria-label={t.joinByCode}
             aria-invalid={joinError ? 'true' : 'false'}
             aria-describedby={joinError ? joinErrorId : undefined}
-            onChange={(e) => {
-              let val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-              if (val.length > 3) {
-                val = val.slice(0, 3) + '-' + val.slice(3, 9);
-              }
-              setJoinCode(val);
-              if (joinError) setJoinError('');
-            }}
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            onFocus={(e) => keepCaretAfterPrefix(e.currentTarget)}
+            onClick={(e) => keepCaretAfterPrefix(e.currentTarget)}
+            onKeyDown={handleJoinCodeKeyDown}
+            onChange={handleJoinCodeChange}
             placeholder={t.joinByCodePlaceholder}
-            maxLength={10}
             className={`custom-input${joinError ? ' custom-input-invalid' : ''}`}
             style={{
               flex: 1,
