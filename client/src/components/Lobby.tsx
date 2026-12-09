@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef, useId } from 'react';
+import React, { useState, useEffect, useRef, useId, useMemo } from 'react';
 import { socket } from '../services/socket';
-import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter, Zap, Flame, Ghost, Gauge, Shuffle, Sparkles, Swords, Gamepad2, AlertCircle } from 'lucide-react';
+import { Users, Plus, Globe, Lock, Timer, ArrowLeft, RefreshCw, ChevronRight, Filter, Zap, Flame, Ghost, Gauge, Shuffle, Sparkles, Swords, Gamepad2, AlertCircle, CheckCircle2, Copy } from 'lucide-react';
 import Avatar from 'boring-avatars';
+import toast from 'react-hot-toast';
 import { translations, Language } from '../utils/translations';
 import { RoomSettingsModal, RoomSettings } from './RoomSettingsModal';
 import { NicknameModal } from './NicknameModal';
 import { trackMatchFound } from '../services/analytics';
+import { formatCountdownToNextUtcDay, formatDailyShareText, getUtcDateKey, loadDailyState } from '../utils/daily';
 import { GameMode, Player, Room } from '../types';
 
 import { GAME_MODES, MODE_LABELS } from '../utils/gameModes';
@@ -62,7 +64,7 @@ type RoomResponse =
   | { success: true; room: Room; player: Player }
   | { success: false; error?: string };
 type CheckRoomResponse =
-  | { exists: true; language: 'EN' | 'TR'; isFull: boolean; status: Room['status'] }
+  | { exists: true; language: 'EN' | 'TR'; isFull: boolean; status: Room['status']; isDaily?: boolean }
   | { exists: false };
 
 export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
@@ -91,6 +93,33 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   const [showNickModal, setShowNickModal] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const deepLinkHandled = useRef(false);
+  const [dailyDateKey, setDailyDateKey] = useState(() => getUtcDateKey());
+  const [dailySyncTick, setDailySyncTick] = useState(0);
+  const [dailyCountdown, setDailyCountdown] = useState(() => formatCountdownToNextUtcDay(uiLanguage));
+  const dailyState = useMemo(() => loadDailyState(uiLanguage), [uiLanguage, dailyDateKey, dailySyncTick]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith('cowordle_daily_v1_')) {
+        setDailySyncTick(tick => tick + 1);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  useEffect(() => {
+    setDailyCountdown(formatCountdownToNextUtcDay(uiLanguage));
+    if (!dailyState?.completed) return;
+    const timer = setInterval(() => {
+      const nextKey = getUtcDateKey();
+      if (nextKey !== dailyDateKey) {
+        setDailyDateKey(nextKey);
+      }
+      setDailyCountdown(formatCountdownToNextUtcDay(uiLanguage));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [dailyState?.completed, dailyDateKey, uiLanguage]);
 
   const persistSession = (roomId: string, player: { sessionToken?: string }) => {
     if (player.sessionToken) localStorage.setItem(`cowordle_session_${roomId}`, player.sessionToken);
@@ -176,6 +205,11 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
   };
 
   const handleCreateDailyRoom = () => {
+    const existingDaily = loadDailyState(uiLanguage);
+    if (existingDaily?.completed) {
+      setDailyDateKey(getUtcDateKey());
+      return;
+    }
     setError('');
     setIsCreating(true);
     const currentNickname = localStorage.getItem('wordle_nickname') || nickname;
@@ -183,7 +217,8 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       nickname: currentNickname.trim(), 
       isPublic: false, 
       language: uiLanguage, 
-      isDaily: true
+      isDaily: true,
+      savedGuesses: existingDaily && existingDaily.guesses.length > 0 ? existingDaily.guesses : undefined,
     }, (timeoutErr: Error | null, response?: RoomResponse) => {
       setIsCreating(false);
       if (timeoutErr || !response) {
@@ -274,6 +309,15 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       if (!checkRes.exists) {
         if (source === 'code') setIsJoiningByCode(false);
         setTargetError(t.errRoomNotFound);
+        return;
+      }
+      if (checkRes.isDaily && loadDailyState(checkRes.language)?.completed) {
+        if (source === 'code') setIsJoiningByCode(false);
+        setTargetError(
+          uiLanguage === 'TR'
+            ? "Bugünün kelimesini zaten tamamladın. Yeni kelime UTC 00:00'da!"
+            : "You already completed today's Daily Word. Next word at UTC 00:00!",
+        );
         return;
       }
       if (checkRes.language && checkRes.language !== uiLanguage) {
@@ -919,32 +963,93 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
       </button>
 
       {/* Günün Kelimesi Kartı */}
-      <button 
-        className="btn room-create-btn"
-        style={{ 
-          width: '100%',
-          marginBottom: '24px',
-          padding: '24px 20px', 
-          display: 'flex', 
-          flexDirection: 'column', 
-          alignItems: 'center', 
-          gap: '12px',
-        }}
-        onClick={() => requireNickname(() => handleCreateDailyRoom())}
-        disabled={isCreating}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Timer size={32} />
-          <span style={{ fontSize: '1.4rem', fontWeight: 'bold' }}>
-            {uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'}
+      {dailyState?.completed ? (
+        <div
+          className="room-create-btn"
+          style={{
+            width: '100%',
+            marginBottom: '24px',
+            padding: '22px 20px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '10px',
+            borderColor: dailyState.solved ? 'var(--color-correct)' : 'var(--border-card)',
+            background: dailyState.solved
+              ? 'color-mix(in srgb, var(--color-correct) 10%, var(--bg-tile-empty))'
+              : 'var(--bg-tile-empty)',
+            cursor: 'default',
+            transform: 'none',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <CheckCircle2 size={28} color="var(--color-correct)" aria-hidden="true" />
+            <span style={{ fontSize: '1.35rem', fontWeight: 'bold' }}>
+              {uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'}
+            </span>
+            <span className={`badge ${dailyState.solved ? 'badge-success' : 'badge-info'}`}>
+              {dailyState.solved
+                ? (uiLanguage === 'TR'
+                    ? `Çözüldü • ${dailyState.attempts}/${dailyState.maxGuesses}`
+                    : `Solved • ${dailyState.attempts}/${dailyState.maxGuesses}`)
+                : (uiLanguage === 'TR'
+                    ? `Tamamlandı • X/${dailyState.maxGuesses}`
+                    : `Completed • X/${dailyState.maxGuesses}`)}
+            </span>
+          </div>
+          <span style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+            {uiLanguage === 'TR'
+              ? `Bugünkü hakkını kullandın. Yeni kelime: ${dailyCountdown}`
+              : `Completed for today. Next word in: ${dailyCountdown}`}
           </span>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ padding: '8px 16px', fontSize: '0.88rem', marginTop: '4px' }}
+            onClick={() => {
+              const text = formatDailyShareText(dailyState, uiLanguage);
+              navigator.clipboard?.writeText(text)
+                .then(() => toast.success(t.copiedToClipboard || (uiLanguage === 'TR' ? 'Panoya kopyalandı!' : 'Copied!')))
+                .catch(() => toast.error(uiLanguage === 'TR' ? 'Kopyalama başarısız.' : 'Copy failed.'));
+            }}
+          >
+            <Copy size={15} aria-hidden="true" />
+            <span>{uiLanguage === 'TR' ? 'Sonucu Kopyala' : 'Copy Result'}</span>
+          </button>
         </div>
-        <span style={{ fontSize: '0.95rem', opacity: 0.8, fontWeight: 'normal' }}>
-          {uiLanguage === 'TR' 
-            ? 'Bugünün özel kelimesini zaman baskısı olmadan çöz.'
-            : 'Solve today\'s special word at your own pace.'}
-        </span>
-      </button>
+      ) : (
+        <button 
+          type="button"
+          className="btn room-create-btn"
+          style={{ 
+            width: '100%',
+            marginBottom: '24px',
+            padding: '24px 20px', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            alignItems: 'center', 
+            gap: '12px',
+          }}
+          onClick={() => requireNickname(() => handleCreateDailyRoom())}
+          disabled={isCreating}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Timer size={32} aria-hidden="true" />
+            <span style={{ fontSize: '1.4rem', fontWeight: 'bold' }}>
+              {uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'}
+            </span>
+          </div>
+          <span style={{ fontSize: '0.95rem', opacity: 0.8, fontWeight: 'normal' }}>
+            {dailyState && dailyState.guesses.length > 0
+              ? (uiLanguage === 'TR'
+                  ? `Kaldığın yerden devam et (${dailyState.guesses.length}/${dailyState.maxGuesses} tahmin).`
+                  : `Resume where you left off (${dailyState.guesses.length}/${dailyState.maxGuesses} guesses).`)
+              : (uiLanguage === 'TR'
+                  ? 'Bugünün özel kelimesini zaman baskısı olmadan çöz.'
+                  : 'Solve today\'s special word at your own pace.')}
+          </span>
+        </button>
+      )}
 
       {/* Oda Kurma Kartları */}
       <div className="room-create-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px' }}>

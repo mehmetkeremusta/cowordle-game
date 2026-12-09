@@ -24,6 +24,7 @@ interface CreateRoomRequest {
   difficulty?: unknown;
   isTeamPlay?: unknown;
   chatEnabled?: unknown;
+  savedGuesses?: unknown;
 }
 
 interface JoinRoomRequest {
@@ -113,6 +114,19 @@ export const setupSockets = (io: Server, storage: IRoomStorage = createRoomStora
       if (isDaily) {
         const started = await roomManager.startRound(created.room.id, socket.id);
         if (started.room) responseRoom = started.room;
+        if (Array.isArray(data?.savedGuesses)) {
+          const priorGuesses = data.savedGuesses
+            .filter((entry): entry is string => typeof entry === 'string')
+            .slice(0, responseRoom.maxGuesses);
+          for (let row = 0; row < priorGuesses.length; row += 1) {
+            const validated = InputValidator.validateGuessWord(priorGuesses[row], responseRoom.language);
+            if (!validated.isValid) break;
+            const replayed = await roomManager.processGuess(created.room.id, socket.id, validated.normalized, row);
+            if (!replayed.success || !replayed.room) break;
+            responseRoom = replayed.room;
+            if (replayed.validation?.isSolved) break;
+          }
+        }
       }
 
       const serialized = roomManager.serializeRoom(responseRoom, socket.id);
@@ -155,7 +169,7 @@ export const setupSockets = (io: Server, storage: IRoomStorage = createRoomStora
       if (!roomId.isValid) return respond(callback, { exists: false });
       const room = await roomManager.getRoom(roomId.roomId);
       respond(callback, room
-        ? { exists: true, language: room.language, isFull: room.players.size >= (room.gameMode === 'DUEL' ? 2 : 8), status: room.status }
+        ? { exists: true, language: room.language, isFull: room.players.size >= (room.gameMode === 'DUEL' ? 2 : 8), status: room.status, isDaily: Boolean(room.isDaily) }
         : { exists: false });
     });
 

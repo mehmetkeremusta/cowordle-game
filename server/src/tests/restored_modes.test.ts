@@ -340,6 +340,22 @@ async function networkTests() {
       check((await message).message === 'Hello friends', 'Chat reaches the other room member');
       host.emit('leave_room', id); guest.emit('leave_room', id);
     }
+    RateLimiter.getInstance().reset();
+    const resumedDaily = await emit(host, 'create_room', {
+      nickname: 'DailyResumeHost',
+      isPublic: false,
+      language: 'TR',
+      isDaily: true,
+      savedGuesses: ['KALEM', 'KELAM'],
+    });
+    check(resumedDaily.success && resumedDaily.room?.isDaily === true, 'Daily socket create returns an active daily room');
+    const dailyPlayerSnap = resumedDaily.room?.players[hostId];
+    check((dailyPlayerSnap?.attemptsCount ?? 0) >= 1 && dailyPlayerSnap?.guessedWords?.[0] === 'KALEM', 'Daily create_room replays savedGuesses to prevent attempt resets');
+    const dailyCheck = await new Promise<{ exists: boolean; isDaily?: boolean }>((resolve, reject) =>
+      guest.timeout(3000).emit('check_room', resumedDaily.room!.id, (err: Error | null, reply: { exists: boolean; isDaily?: boolean }) => err ? reject(err) : resolve(reply)),
+    );
+    check(dailyCheck.exists && dailyCheck.isDaily === true, 'check_room exposes isDaily flag for daily rooms');
+    host.emit('leave_room', resumedDaily.room!.id);
   } finally {
     clients.forEach(socket => socket.close());
     networkManager.shutdown();

@@ -17,6 +17,7 @@ import { SecretWordSelectionPhase } from './SecretWordSelectionPhase';
 import { RoundSelectionPhase } from './RoundSelectionPhase';
 import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
+import { formatCountdownToNextUtcDay, formatDailyShareText, getUtcDateKey, saveDailyState } from '../utils/daily';
 
 interface MultiplayerGameProps {
   room: Room;
@@ -41,6 +42,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const [reactions, setReactions] = useState<{ [playerId: string]: { emoji: string; id: string } }>({});
   const [showScores, setShowScores] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [dailyCountdown, setDailyCountdown] = useState(() => formatCountdownToNextUtcDay((localStorage.getItem('wordle_language') as Language) || 'TR'));
 
 
   const uiLanguage = (localStorage.getItem('wordle_language') as Language) || 'TR';
@@ -186,6 +188,38 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   }, [room?.status, room?.gameMode, room?.duelState?.turnExpiresAt, activeRelayTeam?.turnExpiresAt, player.id]);
 
   const hasSolved = room.gameMode === 'RELAY_RACE' ? Boolean(activeRelayTeam?.hasSolved) : Boolean(myPlayer?.hasSolved);
+  const isDailyFinished = Boolean(
+    room.isDaily && (myPlayer?.hasSolved || (myPlayer?.attemptsCount ?? 0) >= (room.maxGuesses || 6))
+  );
+
+  // Persist Daily Word progress & completion so each UTC day can only be solved once.
+  useEffect(() => {
+    if (!room.isDaily || !myPlayer || guesses.length === 0 || guessesColors.length !== guesses.length) return;
+    const maxGuesses = room.maxGuesses || 6;
+    const completed = Boolean(myPlayer.hasSolved || guesses.length >= maxGuesses);
+    const word = myPlayer.hasSolved ? guesses[guesses.length - 1] : (revealedWord || undefined);
+    saveDailyState({
+      dateKey: getUtcDateKey(),
+      language: room.language,
+      completed,
+      solved: Boolean(myPlayer.hasSolved),
+      attempts: guesses.length,
+      maxGuesses,
+      guesses: [...guesses],
+      grid: guessesColors.map(row => [...row]),
+      word,
+      updatedAt: Date.now(),
+    });
+  }, [room.isDaily, room.language, room.maxGuesses, myPlayer?.hasSolved, guesses, guessesColors, revealedWord]);
+
+  useEffect(() => {
+    if (!isDailyFinished) return;
+    setDailyCountdown(formatCountdownToNextUtcDay(uiLanguage));
+    const timer = setInterval(() => {
+      setDailyCountdown(formatCountdownToNextUtcDay(uiLanguage));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isDailyFinished, uiLanguage]);
 
   useEffect(() => {
     if (hasSolved) {
@@ -781,17 +815,23 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                       <strong style={{ color: 'var(--color-correct)', letterSpacing: '2px' }}>{revealedWord}</strong>
                     </p>
                   )}
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                    {uiLanguage === 'TR' ? `Yeni günün kelimesi: ${dailyCountdown}` : `Next daily word in: ${dailyCountdown}`}
+                  </p>
                   <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="btn btn-primary"
                       onClick={() => {
-                        const grid = guessesColors
-                          .filter(row => row.some(c => c !== 'empty'))
-                          .map(row => row.map(c => (c === 'correct' ? '🟩' : c === 'present' ? '🟨' : '⬛')).join(''))
-                          .join('\n');
-                        const score = `${currentPlayer?.hasSolved ? currentPlayer.attemptsCount : 'X'}/${room.maxGuesses || 6}`;
-                        const text = `CoWordle — ${uiLanguage === 'TR' ? 'Günün Kelimesi' : 'Daily Word'} (${score})\n\n${grid}\n\n${window.location.origin}`;
+                        const text = formatDailyShareText(
+                          {
+                            solved: Boolean(currentPlayer?.hasSolved),
+                            attempts: currentPlayer?.attemptsCount ?? guesses.length,
+                            maxGuesses: room.maxGuesses || 6,
+                            grid: guessesColors,
+                          },
+                          uiLanguage,
+                        );
                         navigator.clipboard?.writeText(text)
                           .then(() => toast.success(t.copiedToClipboard || (uiLanguage === 'TR' ? 'Panoya kopyalandı!' : 'Copied!')))
                           .catch(() => toast.error(uiLanguage === 'TR' ? 'Kopyalama başarısız.' : 'Copy failed.'));
