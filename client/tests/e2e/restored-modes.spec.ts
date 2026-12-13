@@ -46,7 +46,7 @@ test('Hardcore shows counts, permits annotations, preserves them through reconne
   const id = await create(page, 'CLASSIC', 'HARDCORE');
   const other = await guest(browser, id);
   try {
-    await page.getByRole('button', { name: /Oyunu Başlat/ }).click();
+    await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
     await expect(page.locator('.board-row')).toHaveCount(6);
     await guess(page, 'KELAM');
     await expect(page.getByTestId('hardcore-counts')).toHaveAttribute('aria-label', 'Green: 3, Yellow: 2, Gray: 0');
@@ -72,7 +72,7 @@ test('Hard rejects an invalid hint reuse and keeps the next row empty', async ({
   const id = await create(page, 'CLASSIC', 'HARD');
   const other = await guest(browser, id);
   try {
-    await page.getByRole('button', { name: /Oyunu Başlat/ }).click();
+    await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
     await expect(page.locator('.board-row')).toHaveCount(6);
     await guess(page, 'KELAM');
     await expect(page.locator('.panel-center .board-row').first()).toContainText('K');
@@ -88,7 +88,7 @@ for (const mode of ['WORD_RUSH', 'SURVIVAL'] as const) {
     const id = await create(page, mode);
     const other = await guest(browser, id);
     try {
-      await page.getByRole('button', { name: /Oyunu Başlat/ }).click();
+      await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
       await expect(page.locator('.board-row')).toHaveCount(6);
       await guess(page, 'KALEM');
       await expect(page.locator('.panel-center .board-row').first()).toHaveText('');
@@ -104,7 +104,7 @@ test('Duel shares guesses, changes turns and shows the round win', async ({ page
   const id = await create(page, 'DUEL');
   const other = await guest(browser, id);
   try {
-    await page.getByRole('button', { name: /Oyunu Başlat/ }).click();
+    await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
     await expect(page.locator('.board-row')).toHaveCount(6);
     await guess(page, 'KELAM');
     await expect(other.page.locator('.panel-center .board-row').first()).toHaveText('KELAM');
@@ -121,7 +121,7 @@ test('Relay restores all team selectors and synchronizes a teammate board', asyn
     await expect(page.getByRole('heading', { name: 'Yeşil Takım' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Sarı Takım' })).toBeVisible();
     await page.getByRole('combobox', { name: 'Takım: GuestPlayer', exact: true }).selectOption('RED');
-    await page.getByRole('button', { name: /Oyunu Başlat/ }).click();
+    await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
     await expect(page.locator('.board-row')).toHaveCount(6);
     await guess(page, 'KELAM');
     await expect(other.page.locator('.panel-center .board-row').first()).toHaveText('KELAM');
@@ -136,7 +136,7 @@ test('Secret Word plays both selection phases and the setter never sees a guessi
   const id = await create(page, 'SECRET_WORD');
   const other = await guest(browser, id);
   try {
-    await page.getByRole('button', { name: /Oyunu Başlat/ }).click();
+    await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
     await expect(page.getByRole('heading', { name: 'Tuzak Kelimeni Belirle!' })).toBeVisible();
     for (const target of [page, other.page]) {
       await target.locator('form input').fill('KALEM');
@@ -156,7 +156,7 @@ test('Chat sends a message without typing it into the board', async ({ page, bro
   const id = await create(page);
   const other = await guest(browser, id);
   try {
-    await page.getByRole('button', { name: /Oyunu Başlat/ }).click();
+    await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
     await expect(page.locator('.board-row')).toHaveCount(6);
     await page.getByRole('button', { name: 'Sohbeti aç' }).click();
     await page.getByPlaceholder('Mesaj yaz...').fill('Merhaba arkadaşlar');

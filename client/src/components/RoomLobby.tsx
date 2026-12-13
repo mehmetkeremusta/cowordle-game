@@ -135,6 +135,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
   const guests = players.filter(p => !p.isHost && !p.isDisconnected);
   const readyGuestsCount = guests.filter(p => p.isReady).length;
   const allGuestsReady = guests.length > 0 && readyGuestsCount === guests.length;
+  const hasUnreadyGuests = guests.length > 0 && !allGuestsReady;
 
   return (
     <div
@@ -400,19 +401,29 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
 
       {isHost ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: allGuestsReady ? 'var(--color-correct)' : 'var(--text-secondary)' }}>
-            {guests.length > 0
-              ? (isTr ? `Hazır oyuncular: ${readyGuestsCount}/${guests.length}` : `Ready players: ${readyGuestsCount}/${guests.length}`)
-              : (isTr ? 'Katılan oyuncuların hazır durumu burada görünür.' : 'Joining players can mark themselves ready here.')}
+          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: allGuestsReady ? 'var(--color-correct)' : hasUnreadyGuests ? 'var(--color-present)' : 'var(--text-secondary)' }}>
+            {allGuestsReady
+              ? (isTr ? `Herkes hazır! (${readyGuestsCount}/${guests.length})` : `Everyone is ready! (${readyGuestsCount}/${guests.length})`)
+              : hasUnreadyGuests
+                ? (isTr ? `Hazır oyuncular: ${readyGuestsCount}/${guests.length} — Herkes hazır değil.` : `Ready players: ${readyGuestsCount}/${guests.length} — Not everyone is ready.`)
+                : (isTr ? 'Katılan oyuncuların hazır durumu burada görünür.' : 'Joining players can mark themselves ready here.')}
           </div>
           <button
             type="button"
             className="btn btn-primary"
-            style={{ width: '100%', padding: '16px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}
+            style={{
+              width: '100%',
+              padding: '16px',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: '8px',
+              ...(hasUnreadyGuests ? { backgroundColor: 'var(--color-present)', color: '#111827' } : {}),
+            }}
             onClick={handleStartGame}
           >
             <Play size={20} aria-hidden="true" />
-            <span>{t.startGame}</span>
+            <span>{hasUnreadyGuests ? t.forceStartGame : t.startGame}</span>
           </button>
         </div>
       ) : (
