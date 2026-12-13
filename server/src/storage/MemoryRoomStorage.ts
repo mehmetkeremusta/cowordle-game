@@ -37,7 +37,7 @@ export class MemoryRoomStorage implements IRoomStorage {
   }
 
   async getPublicRooms(): Promise<Room[]> {
-    return (await this.getAllRooms()).filter(room => room.isPublic && (room.status === 'LOBBY' || room.status === 'GAME_OVER'));
+    return (await this.getAllRooms()).filter(room => room.isPublic);
   }
 
   async addPlayerToRoom(socketId: string, roomId: string): Promise<void> {

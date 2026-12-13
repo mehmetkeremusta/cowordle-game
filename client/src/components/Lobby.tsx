@@ -54,6 +54,7 @@ interface PublicRoom {
   maxGuesses: number;
   isHardMode: boolean;
   currentRound: number;
+  totalRounds?: number;
   gameMode: GameMode;
   difficulty?: 'NORMAL' | 'HARDCORE';
 }
@@ -754,6 +755,15 @@ export const Lobby: React.FC<LobbyProps> = ({ onJoinRoom, uiLanguage }) => {
                         {room.language}
                       </span>
                       <span className="badge badge-info">{MODE_LABELS[uiLanguage][room.gameMode ?? 'CLASSIC']}</span>
+                      {(room.status === 'PLAYING' || room.status === 'ROUND_END') && (
+                        <span className="badge badge-success">
+                          {room.gameMode === 'WORD_RUSH'
+                            ? (uiLanguage === 'TR' ? 'Oyunda' : 'Live')
+                            : (uiLanguage === 'TR'
+                                ? `Oyunda • Tur ${room.currentRound}/${room.totalRounds ?? 5}`
+                                : `Live • R${room.currentRound}/${room.totalRounds ?? 5}`)}
+                        </span>
+                      )}
                       {room.isHardMode && <span className="badge badge-warning">{uiLanguage === 'TR' ? 'Zor' : 'Hard'}</span>}
                       {room.difficulty === 'HARDCORE' && <span className="badge badge-danger">Hardcore</span>}
                     </div>

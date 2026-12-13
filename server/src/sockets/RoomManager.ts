@@ -15,6 +15,7 @@ const MAX_CUSTOM_GUESSES = 8;
 const DEFAULT_DISCONNECT_GRACE_MS = 120_000;
 const DISCONNECTED_SWEEP_INTERVAL_MS = 180_000;
 const PLAYER_COLORS = ['#F43F5E', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#06B6D4', '#EC4899', '#EAB308'];
+const LATE_JOIN_ALLOWED_MODES = new Set<GameMode>(['CLASSIC', 'WORD_RUSH', 'RELAY_RACE']);
 
 type JoinResult = { room: Room | null; player: Player | null; error?: string };
 type StartResult = { room: Room | null; error?: string };
@@ -198,6 +199,10 @@ export class RoomManager {
       const capacity = room.gameMode === 'DUEL' ? 2 : MAX_PLAYERS;
       if (room.players.size >= capacity) return { room: null, player: null, error: 'Oda dolu (' + capacity + '/' + capacity + ').' };
 
+      if (!this.isRoomOpenForNewPlayer(room)) {
+        return { room: null, player: null, error: 'Bu modda oyun başladıktan sonra odaya katılınamaz.' };
+      }
+
       const duplicateNickname = Array.from(room.players.values()).some(
         player => normalizeNickname(player.nickname) === normalizeNickname(nickname),
       );
@@ -207,10 +212,25 @@ export class RoomManager {
 
       const color = room.availableColors.shift() ?? PLAYER_COLORS[room.players.size % PLAYER_COLORS.length];
       const player = this.createPlayer(socketId, nickname, false, color, room.maxGuesses);
-      player.isSpectator = !room.isDaily && !['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(room.status);
+      player.isSpectator = false;
+      if (room.gameMode === 'WORD_RUSH' && room.status === 'PLAYING') {
+        player.currentWordIndex = 0;
+        player.wordRushScore = 0;
+        player.wordRushTotalGuesses = 0;
+        player.lastWordRushSolveTime = 0;
+      }
       if (room.isTeamPlay || room.gameMode === 'RELAY_RACE') {
         const counts = TEAM_NAMES.map(team => [...room.players.values()].filter(p => p.team === team).length);
         player.team = TEAM_NAMES[counts.indexOf(Math.min(...counts))];
+        const teamState = room.teams?.[player.team];
+        if (teamState && !teamState.players.includes(socketId)) {
+          teamState.players.push(socketId);
+          if (room.gameMode === 'RELAY_RACE' && room.status === 'PLAYING'
+            && !teamState.currentTurnPlayerId && !teamState.hasSolved && teamState.attemptsCount < room.maxGuesses) {
+            teamState.currentTurnPlayerId = socketId;
+            teamState.turnExpiresAt = Date.now() + 15_000;
+          }
+        }
       }
       room.players.set(socketId, player);
       room.lastActivity = Date.now();
@@ -251,6 +271,12 @@ export class RoomManager {
     return room;
   }
 
+  private isRoomOpenForNewPlayer(room: Room): boolean {
+    if (room.isDaily) return true;
+    if (['LOBBY', 'GAME_OVER', 'MATCH_END'].includes(room.status)) return true;
+    return LATE_JOIN_ALLOWED_MODES.has(room.gameMode);
+  }
+
   async getPublicRooms(): Promise<Array<Record<string, unknown>>> {
     const rooms = await this.storage.getPublicRooms();
     return rooms
@@ -259,7 +285,9 @@ export class RoomManager {
         const activePlayersCount = Array.from(room.players.values()).filter(player => !player.isDisconnected).length;
         return { room, maxPlayers, activePlayersCount };
       })
-      .filter(({ room, maxPlayers, activePlayersCount }) => activePlayersCount > 0 && room.players.size < maxPlayers)
+      .filter(({ room, maxPlayers, activePlayersCount }) =>
+        activePlayersCount > 0 && room.players.size < maxPlayers && this.isRoomOpenForNewPlayer(room),
+      )
       .map(({ room, maxPlayers, activePlayersCount }) => ({
         id: room.id,
         language: room.language,
@@ -274,6 +302,7 @@ export class RoomManager {
         maxGuesses: room.maxGuesses,
         isHardMode: room.isHardMode,
         currentRound: room.currentRound,
+        totalRounds: room.totalRounds ?? (['WORD_RUSH', 'SURVIVAL'].includes(room.gameMode) ? 1 : TOTAL_ROUNDS),
       }));
   }
 
@@ -737,6 +766,8 @@ export class RoomManager {
         if (result.room) {
           this.publishRoom(result.room);
           this.io?.to(room.id).emit('game_started');
+          void this.getPublicRooms().then(rooms => this.io?.emit('public_rooms_updated', rooms))
+            .catch(error => console.error('[RoomManager] Public list failed:', error));
         }
       }).catch(error => console.error('[RoomManager] Next round failed:', error));
     }, Math.max(0, (room.nextRoundStartTime ?? Date.now() + 10_000) - Date.now()));

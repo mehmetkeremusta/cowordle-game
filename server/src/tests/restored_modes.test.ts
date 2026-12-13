@@ -263,6 +263,39 @@ async function testRules() {
   check(dailyJoin.player && !dailyJoin.player.isSpectator && dailyJoin.room?.status === 'PLAYING', 'Daily co-op remains joinable after host finishes');
   check((await snapshot(daily.room.id)).players.get('daily-host')!.score === 0, 'Daily co-op has no point/time competition');
 
+  // Public room visibility & active mid-game join rules
+  const liveClassic = await fixture('CLASSIC', 2);
+  await start(liveClassic.roomId, liveClassic.ids[0]); await target(liveClassic.roomId);
+  check((await manager.getPublicRooms()).some(r => r.id === liveClassic.roomId && r.status === 'PLAYING'), 'Started public CLASSIC room remains visible in public rooms');
+  const lateClassic = await manager.joinRoom(liveClassic.roomId, 'LateClassic', 'late-classic');
+  check(Boolean(lateClassic.player) && lateClassic.player!.score === 0 && !lateClassic.player!.isSpectator, 'Late joiner enters active CLASSIC room with 0 points as an active player');
+  check((await manager.processGuess(liveClassic.roomId, 'late-classic', 'KALEM', 0)).success, 'Late CLASSIC joiner can immediately submit guesses in the active round');
+
+  const liveRush = await fixture('WORD_RUSH', 1);
+  const liveRushStart = await start(liveRush.roomId, liveRush.ids[0]);
+  check((await manager.getPublicRooms()).some(r => r.id === liveRush.roomId && r.status === 'PLAYING'), 'Started public WORD_RUSH room remains visible in public rooms');
+  const lateRush = await manager.joinRoom(liveRush.roomId, 'LateRush', 'late-rush');
+  check(Boolean(lateRush.player) && lateRush.player!.score === 0 && !lateRush.player!.isSpectator, 'Late joiner enters active WORD_RUSH room with 0 points');
+  check((await manager.processGuess(liveRush.roomId, 'late-rush', liveRushStart.targetWords![0], 0)).success, 'Late WORD_RUSH joiner can solve words immediately');
+
+  const liveRelay = await fixture('RELAY_RACE', 2);
+  await start(liveRelay.roomId, liveRelay.ids[0]); await target(liveRelay.roomId);
+  check((await manager.getPublicRooms()).some(r => r.id === liveRelay.roomId && r.status === 'PLAYING'), 'Started public RELAY_RACE room remains visible in public rooms');
+  const lateRelay = await manager.joinRoom(liveRelay.roomId, 'LateRelay', 'late-relay');
+  check(Boolean(lateRelay.player) && !lateRelay.player!.isSpectator && Boolean(lateRelay.player!.team), 'Late RELAY_RACE joiner is assigned to a team as an active player');
+  check(lateRelay.room?.teams?.[lateRelay.player!.team!]?.players.includes('late-relay'), 'Late RELAY_RACE joiner is registered on their team roster');
+  check((await manager.processGuess(liveRelay.roomId, 'late-relay', 'KALEM', 0)).success, 'Late RELAY_RACE joiner can play on their newly active team');
+
+  const liveSurvival = await fixture('SURVIVAL', 2);
+  await start(liveSurvival.roomId, liveSurvival.ids[0]);
+  check(!(await manager.getPublicRooms()).some(r => r.id === liveSurvival.roomId), 'Started SURVIVAL room is hidden from public rooms');
+  check(!(await manager.joinRoom(liveSurvival.roomId, 'LateSurvival', 'late-survival')).player, 'Started SURVIVAL room rejects new mid-game players');
+
+  const liveSecret = await fixture('SECRET_WORD', 2);
+  await start(liveSecret.roomId, liveSecret.ids[0]);
+  check(!(await manager.getPublicRooms()).some(r => r.id === liveSecret.roomId), 'Started SECRET_WORD room is hidden from public rooms');
+  check(!(await manager.joinRoom(liveSecret.roomId, 'LateSecret', 'late-secret')).player, 'Started SECRET_WORD room rejects new mid-game players');
+
   const concurrent = await fixture('CLASSIC', 1);
   await start(concurrent.roomId, concurrent.ids[0]); await target(concurrent.roomId);
   const secondManager = new RoomManager(storage);
