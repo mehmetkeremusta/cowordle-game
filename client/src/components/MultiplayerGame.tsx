@@ -15,8 +15,9 @@ import toast from 'react-hot-toast';
 import { ChatBox } from './ChatBox';
 import { SecretWordSelectionPhase } from './SecretWordSelectionPhase';
 import { RoundSelectionPhase } from './RoundSelectionPhase';
-import Avatar from 'boring-avatars';
-import { getAvatarColors } from '../utils/colors';
+import { RelayTurnBanner } from './RelayTurnBanner';
+import { RelayTeams } from './RelayTeams';
+import { TEAM_COLORS, TEAM_NAMES, teamLabel } from '../utils/gameModes';
 import { formatCountdownToNextUtcDay, formatDailyShareText, getUtcDateKey, saveDailyState } from '../utils/daily';
 
 interface MultiplayerGameProps {
@@ -454,6 +455,15 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
     timeRemaining = myPlayer.survivalTimeRemaining;
   }
   const isTimeCritical = timeRemaining <= 15;
+  const isTeamMatch = Boolean(room.isTeamPlay) || room.gameMode === 'RELAY_RACE';
+  const myTeam = isTeamMatch ? currentPlayer?.team : undefined;
+  const relayFinished = Boolean(activeRelayTeam && (activeRelayTeam.hasSolved || activeRelayTeam.attemptsCount >= (room.maxGuesses || 6)));
+  const isWaitingForTurn = Boolean(activeRelayTeam) && (relayFinished || activeRelayTeam?.currentTurnPlayerId !== player.id);
+  const opponentGroups = room.isTeamPlay
+    ? TEAM_NAMES.map(name => ({ name, members: opponents.filter((p: Player) => p.team === name) }))
+      .filter(group => group.members.length > 0)
+      .sort((a, b) => Number(b.name === myTeam) - Number(a.name === myTeam))
+    : [];
 
   return (
     <div className={`game-layout ${room.difficulty === 'HARDCORE' ? 'hardcore-mode' : ''}`} style={{ display: 'flex', gap: '32px', width: '100%', maxWidth: '1200px', margin: '0 auto', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -474,7 +484,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
       <div className="panel-center" style={{ flex: '1', minWidth: '320px', maxWidth: '520px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
 
         {/* Üst Bilgi Barı: Oyuncu, Tur & 90s Canlı Zamanlayıcı */}
-        <div className="game-header" style={{
+        <div className={`game-header ${room.gameMode === 'RELAY_RACE' ? 'relay-header' : ''}`} style={{
           display: 'flex',
           justifyContent: 'space-between',
           width: '100%',
@@ -513,28 +523,9 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 <span className="badge badge-warning" style={{ fontSize: '0.75rem', padding: '2px 6px' }}>{uiLanguage === 'TR' ? 'Zor Mod' : 'Hard Mode'}</span>
               )}
 
-              {room.gameMode === 'RELAY_RACE' && room.teams && currentPlayer?.team && (() => {
-                const teamState = room.teams[currentPlayer.team];
-                const teamDone = teamState.hasSolved || teamState.attemptsCount >= (room.maxGuesses || 6);
-                const myTurn = !teamDone && teamState.currentTurnPlayerId === player.id;
-                return (
-                  <span style={{
-                    backgroundColor: teamState.hasSolved || myTurn ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255, 255, 255, 0.1)',
-                    color: teamState.hasSolved || myTurn ? 'var(--color-correct)' : 'var(--text-muted)',
-                    padding: '2px 8px',
-                    borderRadius: '4px',
-                    fontWeight: 'bold'
-                  }}>
-                    {teamState.hasSolved
-                      ? (uiLanguage === 'TR' ? 'Takımınız Bildi!' : 'Team Solved!')
-                      : teamDone
-                        ? (uiLanguage === 'TR' ? 'Tahmin Hakkı Bitti' : 'Out of Guesses')
-                        : myTurn
-                          ? (uiLanguage === 'TR' ? `SIRA SİZDE! (${relayTurnRemaining}s)` : `YOUR TURN! (${relayTurnRemaining}s)`)
-                          : (uiLanguage === 'TR' ? `Takım Arkadaşınızın Sırası (${relayTurnRemaining}s)` : `Teammate's Turn (${relayTurnRemaining}s)`)}
-                  </span>
-                );
-              })()}
+              {myTeam && (
+                <span className="team-chip" style={{ '--team': TEAM_COLORS[myTeam] } as React.CSSProperties}>{teamLabel(myTeam, uiLanguage)}</span>
+              )}
 
               {room.gameMode === 'DUEL' && room.duelState && (
                 <span style={{
@@ -666,6 +657,10 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               </div>
             )}
 
+            {room.status === 'PLAYING' && activeRelayTeam && myTeam && (
+              <RelayTurnBanner room={room} team={activeRelayTeam} teamName={myTeam} playerId={player.id} remaining={relayTurnRemaining} language={uiLanguage} />
+            )}
+
             {room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === player.id ? (
               <div style={{
                 textAlign: 'center',
@@ -728,7 +723,8 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                 </div>
               </div>
             ) : (
-              <div style={{ position: 'relative' }}>
+              <div className={activeRelayTeam ? `relay-board ${isWaitingForTurn ? '' : 'is-my-turn'}` : undefined}
+                style={{ position: 'relative', ...(myTeam ? { '--team': TEAM_COLORS[myTeam] } : {}) } as React.CSSProperties}>
                 <Board
                   guesses={guesses}
                   currentGuess={currentGuess}
@@ -737,7 +733,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                   evaluateGuess={evaluateGuessForBoard}
                   maxGuesses={room.maxGuesses || 6}
                   wordLength={WORD_LENGTH}
-                  activeTileIndex={activeTileIndex}
+                  activeTileIndex={isWaitingForTurn ? undefined : activeTileIndex}
                   onTileClick={setActiveTileIndex}
                   isHardcore={room.difficulty === 'HARDCORE'}
                   hardcoreCounts={guessesCounts}
@@ -845,13 +841,15 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                   </div>
                 </div>
               ) : isWordSetter ? null : (
-                <Keyboard
-                  onKeyPress={handleKeyPress}
-                  guesses={guesses}
-                  solution={revealedWord || ''}
-                  evaluateGuess={evaluateGuessForBoard}
-                  language={effectiveLang}
-                />
+                <div className={isWaitingForTurn ? 'keyboard-waiting' : undefined} style={{ width: '100%' }} aria-disabled={isWaitingForTurn || undefined}>
+                  <Keyboard
+                    onKeyPress={handleKeyPress}
+                    guesses={guesses}
+                    solution={revealedWord || ''}
+                    evaluateGuess={evaluateGuessForBoard}
+                    language={effectiveLang}
+                  />
+                </div>
               )}
             </div>
           </>
@@ -881,92 +879,23 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
               alignItems: 'center',
               gap: '8px'
             }}>
-              <Users size={20} color="#F43F5E" /> Takımlar
+              <Users size={20} color="#F43F5E" /> {uiLanguage === 'TR' ? 'Takımlar' : 'Teams'}
             </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              {Object.keys(room.teams).filter(teamName => room.teams![teamName as keyof typeof room.teams].players && room.teams![teamName as keyof typeof room.teams].players.length > 0).map(teamName => {
-                const teamState = room.teams![teamName as keyof typeof room.teams];
-                const teamPlayers = Object.values(room.players).filter((p: Player) => p.team === teamName);
-
-                let teamColor = '#ef4444';
-                let teamBg = 'rgba(239, 68, 68, 0.1)';
-                let teamLabel = 'Takım';
-
-                if (teamName === 'RED') { teamColor = '#ef4444'; teamBg = 'rgba(239, 68, 68, 0.1)'; teamLabel = 'Kırmızı Takım'; }
-                if (teamName === 'BLUE') { teamColor = '#3b82f6'; teamBg = 'rgba(59, 130, 246, 0.1)'; teamLabel = 'Mavi Takım'; }
-                if (teamName === 'GREEN') { teamColor = '#22c55e'; teamBg = 'rgba(34, 197, 94, 0.1)'; teamLabel = 'Yeşil Takım'; }
-                if (teamName === 'YELLOW') { teamColor = '#eab308'; teamBg = 'rgba(234, 179, 8, 0.1)'; teamLabel = 'Sarı Takım'; }
-
-                return (
-                  <div key={teamName} style={{
-                    backgroundColor: teamBg,
-                    border: `1px solid ${teamColor}40`,
-                    borderRadius: '4px',
-                    padding: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '12px'
-                  }}>
-                    <h4 style={{ color: teamColor, margin: 0 }}>{teamLabel}</h4>
-
-                    {/* Ortak Tahta */}
-                    <div style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '4px',
-                      backgroundColor: 'var(--bg-tile-empty)',
-                      padding: '8px',
-                      borderRadius: '4px',
-                    }}>
-                      {teamState.board.map((row: TileColor[], rIdx: number) => (
-                        <div key={rIdx} style={{ display: 'flex', gap: '4px' }}>
-                          {row.map((color: string, cIdx: number) => (
-                            <div key={cIdx} style={{
-                              width: '16px',
-                              height: '16px',
-                              backgroundColor: color === 'correct' ? 'var(--color-correct)' :
-                                             color === 'present' ? 'var(--color-present)' :
-                                             color === 'absent' ? 'var(--color-absent)' : 'var(--bg-primary)',
-                              border: color === 'empty' ? '1px solid var(--border-color)' : 'none',
-                              borderRadius: '4px',
-                            }} />
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Takım Oyuncuları */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
-                      {teamPlayers.map((p: Player) => {
-                        const isCurrentTurn = teamState.currentTurnPlayerId === p.id;
-                        return (
-                          <div key={p.id} style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            gap: '4px',
-                            opacity: isCurrentTurn ? 1 : 0.4,
-                            transform: isCurrentTurn ? 'scale(1.15)' : 'scale(1)',
-                            transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-                            position: 'relative',
-                            filter: isCurrentTurn ? `drop-shadow(0 0 8px ${teamColor}80)` : 'none'
-                          }}>
-                            <Avatar size={28} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
-                            <span style={{ fontSize: '0.7rem', color: isCurrentTurn ? teamColor : 'var(--text-secondary)', fontWeight: isCurrentTurn ? 'bold' : 'normal', textAlign: 'center' }}>
-                              {p.nickname.substring(0, 8)}
-                              {isCurrentTurn && <div style={{ fontSize: '0.6rem', marginTop: '2px', opacity: 0.9 }}>Sıra Onda</div>}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <RelayTeams room={room} myTeam={myTeam} language={uiLanguage} />
           </>
-        ) : opponents.length > 0 && (
+        ) : opponentGroups.length > 0 ? opponentGroups.map(group => (
+          <section key={group.name} className="team-opponents" style={{ '--team': TEAM_COLORS[group.name] } as React.CSSProperties}>
+            <h3>
+              {teamLabel(group.name, uiLanguage)}
+              {group.name === myTeam && <small>{uiLanguage === 'TR' ? 'Takım arkadaşların' : 'Your teammates'}</small>}
+            </h3>
+            <div className="opponents-scroll">
+              {group.members.map((opp: Player) => (
+                <MiniBoard key={opp.id} player={opp} reaction={reactions[opp.id]} isHost={opp.isHost} showScoreAnimation={showScores} />
+              ))}
+            </div>
+          </section>
+        )) : opponents.length > 0 && (
           <>
             <h3 style={{
               borderBottom: '1px solid var(--border-color)',

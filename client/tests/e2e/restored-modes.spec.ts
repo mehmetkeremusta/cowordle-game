@@ -9,16 +9,22 @@ const MODE_LABEL_BY_ID: Record<string, string> = {
   SECRET_WORD: 'Tuzak (Gizli Kelime)',
 };
 
-async function create(page: Page, mode = 'CLASSIC', style: 'NORMAL' | 'HARD' | 'HARDCORE' = 'NORMAL', options: { isPublic?: boolean; unlimited?: boolean } = {}) {
+// The fieldset and its inner grid share an accessible name; target the grid.
+const modeGroup = (page: Page) => page.getByLabel('Oyun Modu', { exact: true });
+const openAdvanced = (page: Page) => page.getByRole('button', { name: 'Gelişmiş ayarlar', exact: true }).click();
+
+async function create(page: Page, mode = 'CLASSIC', style: 'NORMAL' | 'HARD' | 'HARDCORE' = 'NORMAL', options: { isPublic?: boolean; unlimited?: boolean; chat?: boolean } = {}) {
   await page.addInitScript(() => { localStorage.setItem('wordle_language', 'TR'); });
   await page.goto('/');
   await page.getByRole('button', { name: options.isPublic ? /Açık Oda Kur|Public Room/i : /Gizli Oda Kur|Private Room/i }).click();
   await page.getByLabel('Nickname').fill('HostPlayer');
   await page.getByRole('button', { name: /Devam Et|Continue/i }).click();
-  await page.getByRole('group', { name: 'Oyun Modu', exact: true }).getByRole('button', { name: new RegExp(MODE_LABEL_BY_ID[mode] ?? mode) }).click();
+  await modeGroup(page).getByRole('button', { name: MODE_LABEL_BY_ID[mode] ?? mode }).click();
+  if (style !== 'NORMAL' || options.unlimited || options.chat) await openAdvanced(page);
   if (style === 'HARDCORE') await page.getByRole('button', { name: /Hardcore/ }).click();
   if (style === 'HARD') await page.getByRole('button', { name: /Zor mod/ }).click();
   if (options.unlimited) await page.getByRole('button', { name: '∞', exact: true }).click();
+  if (options.chat) await page.getByRole('checkbox', { name: 'Oda sohbeti' }).check();
   await page.getByRole('button', { name: 'Odayı oluştur', exact: true }).click();
   const heading = page.getByRole('heading', { name: /Oda:?\s*WDL-/ });
   await expect(heading).toBeVisible();
@@ -121,12 +127,23 @@ test('Relay restores all team selectors and synchronizes a teammate board', asyn
     await expect(page.getByRole('heading', { name: 'Yeşil Takım' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Sarı Takım' })).toBeVisible();
     await page.getByRole('combobox', { name: 'Takım: GuestPlayer', exact: true }).selectOption('RED');
+    // Each player is listed once, and you cannot re-join the team you are already in.
+    await expect(other.page.getByText('HostPlayer', { exact: true })).toHaveCount(1);
+    await expect(other.page.getByRole('button', { name: 'Katıl', exact: true })).toHaveCount(3);
     await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
     await expect(page.locator('.board-row')).toHaveCount(6);
+    const banner = page.getByTestId('turn-banner'), otherBanner = other.page.getByTestId('turn-banner');
+    await expect(banner).toContainText('Sıra sende!');
+    await expect(otherBanner).toContainText('HostPlayer oynuyor');
+    await expect(otherBanner).toContainText('Sonraki sensin');
     await guess(page, 'KELAM');
+    await expect(otherBanner).toContainText('Sıra sende!');
+    await expect(other.page).toHaveTitle(/Sıra sende!/);
+    await expect(banner).toContainText('GuestPlayer oynuyor');
     await expect(other.page.locator('.panel-center .board-row').first()).toHaveText('KELAM');
     await guess(other.page, 'KALEM');
     await expect(page.getByRole('heading', { name: 'Tur Sonuçları' })).toBeVisible();
+    await expect(page).not.toHaveTitle(/Sıra sende!/);
     await expect(page.getByText('Kırmızı Takım', { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/^\+9[0-5]$/).first()).toBeVisible();
   } finally { await other.context.close(); }
@@ -153,7 +170,7 @@ test('Secret Word plays both selection phases and the setter never sees a guessi
 });
 
 test('Chat sends a message without typing it into the board', async ({ page, browser }) => {
-  const id = await create(page);
+  const id = await create(page, 'CLASSIC', 'NORMAL', { chat: true });
   const other = await guest(browser, id);
   try {
     await page.getByRole('button', { name: /Oyunu Başlat|Zorla Başlat/ }).click();
@@ -172,12 +189,13 @@ test('Mode center opens a mode locally, and public rooms expose every setting', 
   await page.goto('/');
   await page.getByRole('button', { name: /Tüm Oyun Modları/ }).click();
   await page.getByRole('button', { name: /1v1 Düello/ }).click();
-  await expect(page.getByRole('group', { name: 'Oyun Modu', exact: true }).getByRole('button', { name: /1v1 Düello/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(modeGroup(page).getByRole('button', { name: /1v1 Düello/ })).toHaveAttribute('aria-pressed', 'true');
   expect(new URL(page.url()).hostname).toBe('127.0.0.1');
   await page.getByRole('button', { name: 'Kapat', exact: true }).click();
   await page.goto('/');
   await page.getByRole('button', { name: /Açık Oda Kur/ }).click();
-  await expect(page.getByRole('group', { name: 'Oyun Modu', exact: true })).toBeVisible();
+  await expect(modeGroup(page)).toBeVisible();
+  await openAdvanced(page);
   await expect(page.getByRole('button', { name: /Hardcore/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '∞', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /Takımlı oyun/ })).toBeVisible();

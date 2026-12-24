@@ -3,6 +3,7 @@ import Avatar from 'boring-avatars';
 import { getAvatarColors } from '../utils/colors';
 import { TileColor, Player } from '../types';
 import { Crown } from 'lucide-react';
+import { TEAM_COLORS } from '../utils/gameModes';
 
 interface MiniBoardProps {
   player: Player;
@@ -26,9 +27,9 @@ export const MiniBoard: React.FC<MiniBoardProps> = ({ player, isHost, reaction, 
       alignItems: 'center',
       gap: '8px',
       padding: '12px',
-      backgroundColor: player.team === 'RED' ? 'rgba(239, 68, 68, 0.05)' : player.team === 'BLUE' ? 'rgba(59, 130, 246, 0.05)' : 'var(--bg-tile-empty)',
+      backgroundColor: player.team ? `${TEAM_COLORS[player.team]}14` : 'var(--bg-tile-empty)',
       borderRadius: '4px',
-      borderLeft: `4px solid ${player.team === 'RED' ? '#ef4444' : player.team === 'BLUE' ? '#3b82f6' : player.color}`,
+      borderLeft: `4px solid ${player.team ? TEAM_COLORS[player.team] : player.color}`,
       width: wrapperWidth,
       flexShrink: 0,
       position: 'relative',

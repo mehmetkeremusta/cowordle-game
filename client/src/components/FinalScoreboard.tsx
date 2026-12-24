@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Avatar from 'boring-avatars';
 import confetti from 'canvas-confetti';
 import { Check, Copy, Crown, LogOut, Medal, Play, Share2, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GameMode, Player, Room, TileColor } from '../types';
 import { playWinSound } from '../services/audio';
 import { trackShare } from '../services/analytics';
-import { getAvatarColors } from '../utils/colors';
+import { EntryAvatar } from './EntryAvatar';
 import { Language, translations } from '../utils/translations';
 import { ScoreEntry, scoreEntries, MODE_LABELS } from '../utils/gameModes';
 
@@ -182,7 +181,7 @@ export const FinalScoreboard: React.FC<FinalScoreboardProps> = ({
         {isWinner && <Crown size={28} color="#FACC15" aria-hidden="true" style={{ filter: 'drop-shadow(0 0 8px rgba(250, 204, 21, 0.8))' }} />}
         <div style={{ position: 'relative' }}>
           <div style={isWinner ? { border: '3px solid #FACC15', borderRadius: '50%', padding: '2px' } : undefined}>
-            <Avatar size={isWinner ? 54 : 44} name={podiumEntry.nickname} variant="beam" colors={getAvatarColors(podiumEntry.color)} />
+            <EntryAvatar entry={podiumEntry} size={isWinner ? 54 : 44} />
           </div>
           <div style={{ position: 'absolute', bottom: -6, right: -6, backgroundColor: medalColor, borderRadius: '50%', width: isWinner ? 26 : 22, height: isWinner ? 26 : 22, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--bg-primary)' }}>
             {isWinner ? <Sparkles size={16} color="#000" aria-hidden="true" /> : <Medal size={14} color={rank === 2 ? '#000' : '#FFF'} aria-hidden="true" />}

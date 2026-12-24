@@ -135,6 +135,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
   const guests = players.filter(p => !p.isHost && !p.isDisconnected);
   const readyGuestsCount = guests.filter(p => p.isReady).length;
   const allGuestsReady = guests.length > 0 && readyGuestsCount === guests.length;
+  const isTeamRoom = Boolean(room.isTeamPlay) || room.gameMode === 'RELAY_RACE';
   const hasUnreadyGuests = guests.length > 0 && !allGuestsReady;
 
   return (
@@ -353,11 +354,10 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
       <div style={{ backgroundColor: 'var(--bg-tile-empty)', borderRadius: '4px', padding: '16px', marginBottom: '24px' }}>
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', justifyContent: 'center' }}>
           <Users size={20} aria-hidden="true" />
-          <span>{t.opponents} ({players.length}/{room.gameMode === 'DUEL' ? 2 : 8})</span>
+          <span>{isTeamRoom ? (isTr ? 'Takımlar' : 'Teams') : t.opponents} ({players.length}/{room.gameMode === 'DUEL' ? 2 : 8})</span>
         </h3>
 
-        {(room.isTeamPlay || room.gameMode === 'RELAY_RACE') && <TeamPicker room={room} player={player} language={uiLanguage} />}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
+        {isTeamRoom ? <TeamPicker room={room} player={player} language={uiLanguage} onTransferHost={handleTransferHost} /> : <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
           {players.map((p: Player) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', backgroundColor: 'var(--bg-primary)', borderRadius: '4px', borderLeft: `4px solid ${p.color}`, flexWrap: 'wrap', minWidth: 0 }}>
               <Avatar size={34} name={p.nickname} variant="beam" colors={getAvatarColors(p.color)} />
@@ -396,7 +396,7 @@ export const RoomLobby: React.FC<RoomLobbyProps> = ({ room: initialRoom, player,
               </div>
             </div>
           ))}
-        </div>
+        </div>}
       </div>
 
       {isHost ? (

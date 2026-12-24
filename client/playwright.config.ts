@@ -8,6 +8,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'line',
   use: {
+    // Fail fast on a missing element instead of burning the whole test timeout.
+    actionTimeout: 10_000,
     baseURL: 'http://127.0.0.1:5175',
     channel: process.env.CI ? undefined : 'chrome',
     trace: 'retain-on-failure',

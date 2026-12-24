@@ -1,7 +1,6 @@
 import React from 'react';
-import Avatar from 'boring-avatars';
 import { GameMode, Player, Room } from '../types';
-import { getAvatarColors } from '../utils/colors';
+import { EntryAvatar } from './EntryAvatar';
 import { Language, translations } from '../utils/translations';
 
 import { scoreEntries } from '../utils/gameModes';
@@ -64,7 +63,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({
                 {index + 1}
               </div>
 
-              <Avatar size={36} name={player.nickname} variant="beam" colors={getAvatarColors(player.color)} />
+              <EntryAvatar entry={player} size={36} />
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
                 <span style={{ fontWeight: 'bold', fontSize: '1rem', color: player.color, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {player.nickname}

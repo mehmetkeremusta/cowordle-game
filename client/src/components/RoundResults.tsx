@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import Avatar from 'boring-avatars';
 import confetti from 'canvas-confetti';
 import { Clock } from 'lucide-react';
 import { GameMode, Player, Room } from '../types';
 import { playDingSound } from '../services/audio';
-import { getAvatarColors } from '../utils/colors';
+import { EntryAvatar } from './EntryAvatar';
 import { Language, translations } from '../utils/translations';
 
 import { scoreEntries } from '../utils/gameModes';
@@ -101,7 +100,7 @@ const RoundResults: React.FC<RoundResultsProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Avatar size={40} name={roundPlayer.nickname} variant="beam" colors={getAvatarColors(roundPlayer.color)} />
+                <EntryAvatar entry={roundPlayer} size={40} />
                 <div>
                   <div style={{ fontWeight: 'bold', fontSize: '1.1rem', color: roundPlayer.color }}>{roundPlayer.nickname}</div>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
