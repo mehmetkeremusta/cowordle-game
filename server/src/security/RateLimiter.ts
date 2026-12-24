@@ -12,6 +12,8 @@ export class RateLimiter {
     join_room: { maxRequests: 10, windowMs: 60000, minIntervalMs: 300 },
     chat: { maxRequests: 5, windowMs: 10000, minIntervalMs: 500 },
     social: { maxRequests: 8, windowMs: 5000, minIntervalMs: 250 },
+    // Separate from 'social' so a lobby change right before starting never blocks the start.
+    start_game: { maxRequests: 8, windowMs: 5000, minIntervalMs: 250 },
     notes: { maxRequests: 30, windowMs: 5000 },
     selection: { maxRequests: 10, windowMs: 5000 },
   };
@@ -35,7 +37,7 @@ export class RateLimiter {
   /**
    * İstek sınırını kontrol et
    */
-  public checkLimit(key: string, action: 'guess' | 'create_room' | 'join_room' | 'chat' | 'social' | 'notes' | 'selection'): {
+  public checkLimit(key: string, action: 'guess' | 'create_room' | 'join_room' | 'chat' | 'social' | 'start_game' | 'notes' | 'selection'): {
     allowed: boolean;
     retryAfterMs?: number;
     error?: string;

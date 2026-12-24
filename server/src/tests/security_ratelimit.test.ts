@@ -43,6 +43,12 @@ rateLimiter.reset(testSocketId);
 const req4 = rateLimiter.checkLimit(testSocketId, 'guess');
 assert(req4.allowed === false, '4th guess within 1-second window is BLOCKED');
 
+// Starting the game must not share a cooldown with lobby changes such as switching teams
+rateLimiter.reset(testSocketId);
+assert(rateLimiter.checkLimit(testSocketId, 'social').allowed === true, 'Team change is ALLOWED');
+assert(rateLimiter.checkLimit(testSocketId, 'start_game').allowed === true, 'Starting right after a team change is ALLOWED');
+assert(rateLimiter.checkLimit(testSocketId, 'start_game').allowed === false, 'Rapid repeated start is BLOCKED');
+
 // 2. InputValidator - Nickname Tests
 console.log('\n--- 2. InputValidator Nickname Tests ---');
 const nick1 = InputValidator.validateNickname('Ahmet_99');

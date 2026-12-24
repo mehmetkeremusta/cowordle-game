@@ -341,7 +341,7 @@ export const setupSockets = (io: Server, storage: IRoomStorage = createRoomStora
 
     safeOn(socket, 'start_game', async (rawRoomId?: unknown, rawCallback?: unknown) => {
       const callback = rawCallback as Ack<BasicResponse> | undefined;
-      if (!rateLimiter.checkLimit(socket.id, 'social').allowed) return respond(callback, { success: false, error: 'Çok hızlı istek gönderiyorsunuz.' });
+      if (!rateLimiter.checkLimit(socket.id, 'start_game').allowed) return respond(callback, { success: false, error: 'Çok hızlı istek gönderiyorsunuz.' });
       const roomId = InputValidator.validateRoomId(rawRoomId);
       if (!roomId.isValid) return respond(callback, { success: false, error: roomId.error });
 
