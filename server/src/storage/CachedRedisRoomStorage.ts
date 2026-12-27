@@ -8,7 +8,8 @@ const DEFAULT_DEGRADED_RETRY_MS = 10 * 60_000;
 const RECOVERY_CHECK_MS = 60_000;
 
 export type PersistenceState = 'connected' | 'degraded' | 'closed';
-export type PersistenceIssue = 'quota' | 'auth' | 'dns' | 'refused' | 'timeout' | 'tls' | 'readonly' | 'unknown';
+export type PersistenceIssue =
+  | 'quota' | 'auth' | 'dns' | 'refused' | 'reset' | 'closed' | 'timeout' | 'tls' | 'readonly' | 'unknown';
 
 /** Reduces a Redis error to a category that is safe to publish on /health. */
 export function classifyRedisError(message: string): PersistenceIssue {
@@ -16,6 +17,8 @@ export function classifyRedisError(message: string): PersistenceIssue {
   if (/WRONGPASS|NOAUTH|invalid password|unauthorized/i.test(message)) return 'auth';
   if (/ENOTFOUND|EAI_AGAIN/i.test(message)) return 'dns';
   if (/ECONNREFUSED/i.test(message)) return 'refused';
+  if (/ECONNRESET|EPIPE/i.test(message)) return 'reset';
+  if (/closed by server/i.test(message)) return 'closed';
   if (/certificate|SSL|TLS/i.test(message)) return 'tls';
   if (/READONLY|NOPERM/i.test(message)) return 'readonly';
   if (/ETIMEDOUT|timed? ?out/i.test(message)) return 'timeout';

@@ -30,8 +30,13 @@ export class RedisRoomStorage implements IRoomStorage {
     this.redis.on('ready', () => {
       this.lastConnectionError = null;
     });
+    this.redis.on('close', () => {
+      this.lastConnectionError ??= 'Connection closed by server';
+    });
     this.redis.on('error', error => {
-      this.lastConnectionError = error.message;
+      // Node reports some refused connections with a code but an empty message.
+      const code = (error as NodeJS.ErrnoException).code;
+      this.lastConnectionError = [code, error.message].filter(Boolean).join(' ') || error.name;
       console.error('[RedisRoomStorage] Connection error:', error.message);
     });
   }

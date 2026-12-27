@@ -157,6 +157,7 @@ async function run(): Promise<void> {
   assert(remoteRooms.get(room.id)?.currentRound === 7, 'Recovery persists rooms changed during the outage');
   assert(!remoteRooms.has('WDL-OLD'), 'Recovery removes rooms deleted during the outage');
   assert(classifyRedisError('getaddrinfo ENOTFOUND secret-host.upstash.io') === 'dns', 'Redis errors are published as categories without hostnames');
+  assert(classifyRedisError('ECONNREFUSED') === 'refused', 'Refused connections are recognised without an error message');
   await idleCache.close();
   await cached.close();
   await deletingCache.close();
