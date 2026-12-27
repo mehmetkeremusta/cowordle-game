@@ -40,6 +40,11 @@ jobs:
             if jq --exit-status '.redisStatus == "connected"' <<< "$health"; then exit 0; fi
             sleep 10
           done
+          # An exhausted monthly quota is a known state that clears by itself, so it must not send failure mail.
+          if jq --exit-status '.redisStatus == "degraded" and .redisIssue == "quota"' <<< "$health"; then
+            echo "::warning::Redis command quota is exhausted; active rooms will not survive a restart until it renews."
+            exit 0
+          fi
           echo "::error::Redis persistence is $(jq --raw-output '"\(.redisStatus) (reason: \(.redisIssue // "not reported"))"' <<< "$health"); active rooms will not survive a restart."
           exit 1
 
