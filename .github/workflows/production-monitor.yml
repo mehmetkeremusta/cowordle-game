@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   monitor:
-    if: github.event_name != 'schedule' || github.repository == 'ahmetfurkanyasarr/cowordle'
+    if: github.event_name != 'schedule' || github.repository == 'mehmetkeremusta/cowordle'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -26,12 +26,25 @@ jobs:
           page="$(curl --fail --silent --show-error --location --retry 3 --retry-delay 10 --max-time 60 "$FRONTEND_URL")"
           grep --fixed-strings --quiet '<title>CoWordle — Live Multiplayer Word Game</title>' <<< "$page"
 
-      - name: Check backend and Redis readiness
+      - name: Check backend
         run: |
           health="$(curl --fail --silent --show-error --retry 3 --retry-delay 10 --max-time 60 "$BACKEND_URL/health")"
           jq --exit-status '.status == "ok" and .storage == "redis"' <<< "$health"
 
+      # "storage" only reports configuration; "redisStatus" tells whether room snapshots are really persisted.
+      - name: Check Redis persistence
+        if: ${{ !cancelled() }}
+        run: |
+          for attempt in 1 2 3; do
+            health="$(curl --fail --silent --show-error --retry 3 --retry-delay 10 --max-time 60 "$BACKEND_URL/health")"
+            if jq --exit-status '.redisStatus == "connected"' <<< "$health"; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::Redis persistence is $(jq --raw-output '.redisStatus' <<< "$health"); active rooms will not survive a restart."
+          exit 1
+
       - name: Check Socket.IO handshake
+        if: ${{ !cancelled() }}
         run: |
           handshake="$(curl --fail --silent --show-error --retry 3 --retry-delay 10 --max-time 60 \
             --header 'Origin: https://play-cowordle.vercel.app' \
