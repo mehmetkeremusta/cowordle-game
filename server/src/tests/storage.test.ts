@@ -1,5 +1,5 @@
 import { Room } from '../models/types';
-import { CachedRedisRoomStorage, MemoryRoomStorage, RedisRoomStorage } from '../storage';
+import { CachedRedisRoomStorage, classifyRedisError, MemoryRoomStorage, RedisRoomStorage } from '../storage';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(`FAIL: ${message}`);
@@ -79,6 +79,12 @@ async function run(): Promise<void> {
     isReady() {
       return !failRemote;
     },
+    getLastConnectionError() {
+      return null;
+    },
+    async probe() {
+      if (failRemote) throw new Error('ERR max requests limit exceeded');
+    },
     async close() {
       // no-op
     },
@@ -135,6 +141,23 @@ async function run(): Promise<void> {
   await deletingCache.connect();
   await deletingCache.deleteRoom(room.id);
   assert(remoteDeletes === 1 && (await deletingCache.getRoom(room.id)) === null, 'CachedRedisRoomStorage deletes rooms from both memory and Redis');
+
+  // Recovery must not depend on another room save, and must write what the outage skipped.
+  const idleCache = new CachedRedisRoomStorage('redis://unused', 0, fakeRedis);
+  remoteRooms.set('WDL-OLD', { ...room, id: 'WDL-OLD' });
+  await idleCache.connect();
+  failRemote = true;
+  await idleCache.saveRoom(room.id, { ...room, currentRound: 7 });
+  await idleCache.deleteRoom('WDL-OLD');
+  await idleCache.recoverPersistence();
+  assert(idleCache.getPersistenceState() === 'degraded' && idleCache.getPersistenceIssue() === 'quota', 'A failed recovery stays degraded and reports a safe reason');
+  failRemote = false;
+  await idleCache.recoverPersistence();
+  assert(idleCache.getPersistenceState() === 'connected' && idleCache.getPersistenceIssue() === null, 'Redis persistence recovers without player activity');
+  assert(remoteRooms.get(room.id)?.currentRound === 7, 'Recovery persists rooms changed during the outage');
+  assert(!remoteRooms.has('WDL-OLD'), 'Recovery removes rooms deleted during the outage');
+  assert(classifyRedisError('getaddrinfo ENOTFOUND secret-host.upstash.io') === 'dns', 'Redis errors are published as categories without hostnames');
+  await idleCache.close();
   await cached.close();
   await deletingCache.close();
 

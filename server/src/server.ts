@@ -92,6 +92,7 @@ app.get('/health', (_request: Request, response: Response) => {
     storage: useRedis ? 'redis' : 'memory',
     redisMode: !useRedis ? 'disabled' : enableRedisAdapter ? 'distributed' : 'cached',
     redisStatus: getRedisStatus(),
+    redisIssue: roomStorage instanceof CachedRedisRoomStorage ? roomStorage.getPersistenceIssue() : null,
     uptime: process.uptime(),
   });
 });

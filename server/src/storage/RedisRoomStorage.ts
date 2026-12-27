@@ -12,6 +12,7 @@ export interface RedisRoomStorageOptions {
 export class RedisRoomStorage implements IRoomStorage {
   private redis: Redis;
   private closed = false;
+  private lastConnectionError: string | null = null;
   private readonly PREFIX = 'cowordle:room:';
   private readonly INDEX_KEY = 'cowordle:rooms';
   private readonly PUBLIC_INDEX_KEY = 'cowordle:public-lobbies';
@@ -26,7 +27,11 @@ export class RedisRoomStorage implements IRoomStorage {
       maxRetriesPerRequest: options.maxRetriesPerRequest ?? 2,
       retryStrategy: attempt => Math.min(attempt * 200, 2_000),
     });
+    this.redis.on('ready', () => {
+      this.lastConnectionError = null;
+    });
     this.redis.on('error', error => {
+      this.lastConnectionError = error.message;
       console.error('[RedisRoomStorage] Connection error:', error.message);
     });
   }
@@ -45,6 +50,15 @@ export class RedisRoomStorage implements IRoomStorage {
 
   isReady(): boolean {
     return !this.closed && this.redis.status === 'ready';
+  }
+
+  getLastConnectionError(): string | null {
+    return this.lastConnectionError;
+  }
+
+  /** Verifies that Redis accepts writes, not just that the socket is open. */
+  async probe(): Promise<void> {
+    await this.redis.set('cowordle:health', '1', 'EX', 3_600);
   }
 
   async close(): Promise<void> {
