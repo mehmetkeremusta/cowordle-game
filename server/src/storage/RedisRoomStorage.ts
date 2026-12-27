@@ -36,7 +36,6 @@ export class RedisRoomStorage implements IRoomStorage {
     });
     this.redis.on('ready', () => {
       this.readyAt = Date.now();
-      this.lastConnectionError = null;
     });
     this.redis.on('close', () => {
       this.lastConnectionError ??= 'Connection closed by server';
@@ -84,6 +83,7 @@ export class RedisRoomStorage implements IRoomStorage {
   /** Verifies that Redis accepts writes, not just that the socket is open. */
   async probe(): Promise<void> {
     await this.redis.set('cowordle:health', '1', 'EX', 3_600);
+    this.lastConnectionError = null;
   }
 
   async close(): Promise<void> {
