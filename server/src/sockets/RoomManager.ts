@@ -166,9 +166,14 @@ export class RoomManager {
       const room = await this.storage.getRoom(roomId);
       if (!room) return { room: null, player: null, error: 'Oda bulunamadı.' };
 
-      const reconnectingEntry = Array.from(room.players.entries()).find(([, candidate]) =>
-        Boolean(sessionToken) && candidate.sessionToken === sessionToken,
-      );
+      // A socket that is already seated always gets its own seat back. Creating a new player here
+      // would wipe its board mid-round (unlimited guesses) and could leave the room without a host.
+      const seatedPlayer = room.players.get(socketId);
+      const reconnectingEntry: [string, Player] | undefined = seatedPlayer
+        ? [socketId, seatedPlayer]
+        : Array.from(room.players.entries()).find(([, candidate]) =>
+          Boolean(sessionToken) && candidate.sessionToken === sessionToken,
+        );
 
       if (reconnectingEntry) {
         const [oldSocketId, player] = reconnectingEntry;
@@ -212,7 +217,9 @@ export class RoomManager {
 
       const color = room.availableColors.shift() ?? PLAYER_COLORS[room.players.size % PLAYER_COLORS.length];
       const player = this.createPlayer(socketId, nickname, false, color, room.maxGuesses);
-      player.isSpectator = false;
+      // Classic players share one word per round, so a newcomer (or someone who left and came back
+      // knowing the word) watches until the next round. beginRound seats them again.
+      player.isSpectator = room.gameMode === 'CLASSIC' && room.status === 'PLAYING' && !room.isDaily;
       if (room.gameMode === 'WORD_RUSH' && room.status === 'PLAYING') {
         player.currentWordIndex = 0;
         player.wordRushScore = 0;
@@ -223,7 +230,7 @@ export class RoomManager {
         const counts = TEAM_NAMES.map(team => [...room.players.values()].filter(p => p.team === team).length);
         player.team = TEAM_NAMES[counts.indexOf(Math.min(...counts))];
         const teamState = room.teams?.[player.team];
-        if (teamState && !teamState.players.includes(socketId)) {
+        if (teamState && !player.isSpectator && !teamState.players.includes(socketId)) {
           teamState.players.push(socketId);
           if (room.gameMode === 'RELAY_RACE' && room.status === 'PLAYING'
             && !teamState.currentTurnPlayerId && !teamState.hasSolved && teamState.attemptsCount < room.maxGuesses) {

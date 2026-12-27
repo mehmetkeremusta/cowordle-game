@@ -458,6 +458,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
   const isTeamMatch = Boolean(room.isTeamPlay) || room.gameMode === 'RELAY_RACE';
   const myTeam = isTeamMatch ? currentPlayer?.team : undefined;
   const relayFinished = Boolean(activeRelayTeam && (activeRelayTeam.hasSolved || activeRelayTeam.attemptsCount >= (room.maxGuesses || 6)));
+  const joinsNextRound = room.gameMode === 'CLASSIC' && room.currentRound < (room.totalRounds ?? 5);
   const isWaitingForTurn = Boolean(activeRelayTeam) && (relayFinished || activeRelayTeam?.currentTurnPlayerId !== player.id);
   const opponentGroups = room.isTeamPlay
     ? TEAM_NAMES.map(name => ({ name, members: opponents.filter((p: Player) => p.team === name) }))
@@ -733,7 +734,7 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
                   evaluateGuess={evaluateGuessForBoard}
                   maxGuesses={room.maxGuesses || 6}
                   wordLength={WORD_LENGTH}
-                  activeTileIndex={isWaitingForTurn ? undefined : activeTileIndex}
+                  activeTileIndex={isWaitingForTurn || currentPlayer?.isSpectator ? undefined : activeTileIndex}
                   onTileClick={setActiveTileIndex}
                   isHardcore={room.difficulty === 'HARDCORE'}
                   hardcoreCounts={guessesCounts}
@@ -790,8 +791,12 @@ export const MultiplayerGame: React.FC<MultiplayerGameProps> = ({ room: initialR
 
               {currentPlayer?.isSpectator ? (
                 <div style={{ textAlign: 'center', padding: '24px', backgroundColor: 'var(--bg-card)', borderRadius: '4px', border: '1px solid var(--border-color)' }}>
-                  <h3 style={{ margin: 0, color: 'var(--color-primary)' }}>İzleyici Modu</h3>
-                  <p style={{ margin: '8px 0 0 0', color: 'var(--text-muted)' }}>Mevcut maç bitene kadar diğer oyuncuları izliyorsunuz. Yeni maç başladığında oyuna katılacaksınız.</p>
+                  <h3 style={{ margin: 0, color: 'var(--color-primary)' }}>{uiLanguage === 'TR' ? 'İzleyici Modu' : 'Spectator Mode'}</h3>
+                  <p style={{ margin: '8px 0 0 0', color: 'var(--text-muted)' }}>
+                    {joinsNextRound
+                      ? (uiLanguage === 'TR' ? 'Bu tur sürerken katıldınız. Sonraki turda oyuna gireceksiniz.' : 'You joined mid-round. You will play from the next round.')
+                      : (uiLanguage === 'TR' ? 'Mevcut maç bitene kadar diğer oyuncuları izliyorsunuz. Yeni maç başladığında oyuna katılacaksınız.' : 'You are watching until this match ends. You will join when a new match starts.')}
+                  </p>
                 </div>
               ) : currentPlayer?.isEliminated ? (
                 <div style={{ textAlign: 'center', padding: '24px', backgroundColor: 'var(--bg-card)', borderRadius: '4px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>

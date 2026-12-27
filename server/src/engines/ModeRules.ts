@@ -86,6 +86,7 @@ export class ModeRules {
       : this.dictionary.getRandomTargetWord(room.language);
     room.players.forEach(p => {
       this.resetPlayer(p, room.maxGuesses);
+      if (room.gameMode === 'CLASSIC' && !p.isDisconnected) p.isSpectator = false;
       if (endlessWords) {
         p.currentWordIndex = 0;
         p.wordRushScore = 0;
@@ -289,7 +290,9 @@ export class ModeRules {
     const player = room.players.get(playerId);
     if (room.status !== 'PLAYING') return { success: false, error: 'Tur şu an aktif değil.' };
     if (!player) return { success: false, error: 'Oturum bağlantısı yenileniyor, lütfen tekrar deneyin.' };
-    if (player.isSpectator) return { success: false, error: 'İzleyici modundasınız; yeni maçta katılabilirsiniz.' };
+    if (player.isSpectator) return { success: false, error: room.gameMode === 'CLASSIC'
+      ? 'İzleyici modundasınız; sonraki turda katılacaksınız.'
+      : 'İzleyici modundasınız; yeni maçta katılabilirsiniz.' };
     if (player.isEliminated) return { success: false, error: 'Bu turda elendiniz.' };
     if (room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === playerId) return { success: false, error: 'Kendi kelimenizi tahmin edemezsiniz.' };
     const relay = room.gameMode === 'RELAY_RACE' && player.team ? room.teams?.[player.team] : undefined;
@@ -380,6 +383,8 @@ export class ModeRules {
       return teams.length > 0 && teams.every(t => t.hasSolved || t.attemptsCount >= room.maxGuesses);
     }
     if (room.gameMode === 'DUEL') return !room.duelState?.turnExpiresAt || (room.duelState?.guessedWords.length ?? 0) >= room.maxGuesses;
+    // Everyone who was playing has left: end the round so waiting spectators are not stuck.
+    if (room.gameMode === 'CLASSIC' && room.players.size > 0 && [...room.players.values()].every(p => p.isSpectator)) return true;
     const players = [...room.players.values()].filter(p => !p.isSpectator && !p.isDisconnected
       && !(room.gameMode === 'SECRET_WORD' && room.roundOwners?.[room.currentRound] === p.id));
     return players.length > 0 && players.every(p => p.hasSolved || p.attemptsCount >= room.maxGuesses);

@@ -237,3 +237,28 @@ test('Five real rounds accumulate performance scores and a replay resets the mat
   await expect(page.locator('.panel-center .board-row')).toHaveCount(6);
   await expect(page.locator('.panel-left').getByText('0 Puan', { exact: true })).toBeVisible();
 });
+
+test('Mid-round Classic joiner spectates and plays from the next round', async ({ page, browser }) => {
+  const id = await create(page, 'CLASSIC', 'NORMAL', { unlimited: true });
+  await page.getByRole('button', { name: /Oyunu Başlat/ }).click();
+  await expect(page.locator('.panel-center .board-row')).toHaveCount(6);
+  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5175' });
+  try {
+    await context.addInitScript(() => { localStorage.setItem('wordle_language', 'TR'); });
+    const late = await context.newPage();
+    await late.goto('/?room=' + id);
+    await late.getByLabel('Nickname').fill('LatePlayer');
+    await late.getByRole('button', { name: /Devam Et|Continue/i }).click();
+    await expect(late.getByRole('heading', { name: 'İzleyici Modu' })).toBeVisible();
+    await expect(late.getByText('Sonraki turda oyuna gireceksiniz.', { exact: false })).toBeVisible();
+    await guess(page, 'KALEM');
+    await expect(late.getByRole('heading', { name: 'Tur Sonuçları' })).toBeVisible();
+    await expect(late.locator('.panel-center .board-row')).toHaveCount(6, { timeout: 15_000 });
+    await expect(late.getByRole('heading', { name: 'İzleyici Modu' })).toBeHidden();
+    await guess(late, 'KALEM');
+    await guess(page, 'KALEM');
+    // Points are awarded when the round ends: one round for the newcomer, two for the host.
+    await expect(late.locator('.panel-left').getByText('70 Puan', { exact: true })).toBeVisible();
+    await expect(late.locator('.panel-left').getByText('140 Puan', { exact: true })).toBeVisible();
+  } finally { await context.close(); }
+});

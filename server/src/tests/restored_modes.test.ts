@@ -53,6 +53,18 @@ async function testRules() {
   });
   check(updated.room?.language === 'EN' && updated.room.roundDuration === 120 && updated.room.maxGuesses === 7 && updated.room.isHardMode && updated.room.isTeamPlay && updated.room.chatEnabled, 'Host updates room settings in lobby');
   check(!InputValidator.validateNickname('<   >').isValid, 'Nickname validator rejects whitespace-only HTML-stripped names');
+  const rejoin = await fixture('CLASSIC', 2);
+  await start(rejoin.roomId, rejoin.ids[0]);
+  await target(rejoin.roomId);
+  check((await manager.processGuess(rejoin.roomId, rejoin.ids[1], 'KELAM', 0)).success, 'Guest guesses before rejoining');
+  const sameSocketGuest = await manager.joinRoom(rejoin.roomId, 'renamed-guest', rejoin.ids[1]);
+  check(sameSocketGuest.player?.attemptsCount === 1 && sameSocketGuest.player.guessedWords[0] === 'KELAM' && sameSocketGuest.player.nickname === rejoin.ids[1],
+    'Rejoining on the same socket under a new nickname keeps the used guesses');
+  const rejoinedHost = await manager.joinRoom(rejoin.roomId, 'renamed-host', rejoin.ids[0]);
+  check(rejoinedHost.player?.isHost === true && rejoinedHost.room?.players.size === 2, 'Host rejoining on the same socket stays host');
+  const hostToken = (await snapshot(rejoin.roomId)).players.get(rejoin.ids[0])!.sessionToken;
+  const crossed = await manager.joinRoom(rejoin.roomId, 'crossed', rejoin.ids[1], hostToken);
+  check(crossed.player?.attemptsCount === 1 && crossed.room?.players.size === 2, 'A seated socket cannot replace another seat with its token');
   const rushLobby = await fixture('WORD_RUSH', 1);
   const switchedFromRush = await manager.updateRoomSettings(rushLobby.roomId, rushLobby.ids[0], { gameMode: 'CLASSIC', roundDuration: 180 });
   check(switchedFromRush.room?.roundDuration === 90, 'Switching away from WORD_RUSH sanitizes 180s duration back to 90s');
@@ -268,8 +280,38 @@ async function testRules() {
   await start(liveClassic.roomId, liveClassic.ids[0]); await target(liveClassic.roomId);
   check((await manager.getPublicRooms()).some(r => r.id === liveClassic.roomId && r.status === 'PLAYING'), 'Started public CLASSIC room remains visible in public rooms');
   const lateClassic = await manager.joinRoom(liveClassic.roomId, 'LateClassic', 'late-classic');
-  check(Boolean(lateClassic.player) && lateClassic.player!.score === 0 && !lateClassic.player!.isSpectator, 'Late joiner enters active CLASSIC room with 0 points as an active player');
-  check((await manager.processGuess(liveClassic.roomId, 'late-classic', 'KALEM', 0)).success, 'Late CLASSIC joiner can immediately submit guesses in the active round');
+  check(Boolean(lateClassic.player) && lateClassic.player!.score === 0 && lateClassic.player!.isSpectator, 'Late joiner enters active CLASSIC room with 0 points as a spectator');
+  check(!(await manager.processGuess(liveClassic.roomId, 'late-classic', 'KALEM', 0)).success, 'Late CLASSIC joiner cannot guess in the active round');
+  await manager.processGuess(liveClassic.roomId, liveClassic.ids[1], 'KELAM', 0);
+  await manager.leaveRoom(liveClassic.roomId, liveClassic.ids[1]);
+  const returned = await manager.joinRoom(liveClassic.roomId, liveClassic.ids[1], liveClassic.ids[1]);
+  check(returned.player?.isSpectator, 'Leaving and rejoining mid-round does not grant a fresh board');
+  check(!(await manager.processGuess(liveClassic.roomId, liveClassic.ids[1], 'KALEM', 0)).success, 'Returning CLASSIC player cannot guess the known word');
+  await manager.processGuess(liveClassic.roomId, liveClassic.ids[0], 'KALEM', 0);
+  const lateRoundEnd = await snapshot(liveClassic.roomId);
+  check(lateRoundEnd.status === 'ROUND_END' && lateRoundEnd.players.get('late-classic')!.score === 0, 'Spectators neither block the round end nor score');
+  const betweenRounds = await manager.joinRoom(liveClassic.roomId, 'BetweenRounds', 'between-rounds');
+  check(!betweenRounds.player?.isSpectator, 'Joining between rounds is not spectating');
+  const nextClassic = (await manager.startRound(liveClassic.roomId, undefined, 1)).room!;
+  check(nextClassic.currentRound === 2 && [...nextClassic.players.values()].every(p => !p.isSpectator), 'Spectators become players in the next CLASSIC round');
+  await target(liveClassic.roomId);
+  check((await manager.processGuess(liveClassic.roomId, 'late-classic', 'KALEM', 0)).success, 'Late CLASSIC joiner can guess in the next round');
+
+  const lateTeam = await fixture('CLASSIC', 2, { isTeamPlay: true });
+  await start(lateTeam.roomId, lateTeam.ids[0]);
+  const teamGuest = await manager.joinRoom(lateTeam.roomId, 'LateTeam', 'late-team');
+  const guestTeam = teamGuest.player!.team!;
+  check(teamGuest.player!.isSpectator && !teamGuest.room!.teams![guestTeam].players.includes('late-team'), 'Late team joiner spectates outside the active roster');
+  for (const id of lateTeam.ids) await manager.processGuess(lateTeam.roomId, id, (await snapshot(lateTeam.roomId)).targetWord, 0);
+  const nextTeam = (await manager.startRound(lateTeam.roomId, undefined, 1)).room!;
+  check(nextTeam.teams![guestTeam].players.includes('late-team'), 'Late team joiner is on the roster in the next round');
+
+  const abandoned = await fixture('CLASSIC', 1, { roundDuration: 86_400 });
+  await start(abandoned.roomId, abandoned.ids[0]);
+  await manager.joinRoom(abandoned.roomId, 'Waiting', 'waiting-spectator');
+  await manager.leaveRoom(abandoned.roomId, abandoned.ids[0]);
+  const abandonedRoom = await snapshot(abandoned.roomId);
+  check(abandonedRoom.status === 'ROUND_END' && abandonedRoom.players.get('waiting-spectator')!.isHost, 'Untimed round ends when only spectators remain');
 
   const liveRush = await fixture('WORD_RUSH', 1);
   const liveRushStart = await start(liveRush.roomId, liveRush.ids[0]);
