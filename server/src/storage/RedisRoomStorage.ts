@@ -7,12 +7,17 @@ import { decodeRoom, encodeRoom } from './RoomCodec';
 export interface RedisRoomStorageOptions {
   enableReadyCheck?: boolean;
   maxRetriesPerRequest?: number;
+  maxReconnectDelayMs?: number;
 }
+
+const STABLE_CONNECTION_MS = 60_000;
 
 export class RedisRoomStorage implements IRoomStorage {
   private redis: Redis;
   private closed = false;
   private lastConnectionError: string | null = null;
+  private reconnectFailures = 0;
+  private readyAt = 0;
   private readonly PREFIX = 'cowordle:room:';
   private readonly INDEX_KEY = 'cowordle:rooms';
   private readonly PUBLIC_INDEX_KEY = 'cowordle:public-lobbies';
@@ -25,9 +30,12 @@ export class RedisRoomStorage implements IRoomStorage {
       enableReadyCheck: options.enableReadyCheck ?? true,
       connectTimeout: 10_000,
       maxRetriesPerRequest: options.maxRetriesPerRequest ?? 2,
-      retryStrategy: attempt => Math.min(attempt * 200, 2_000),
+      // CLIENT SETINFO spends commands on every reconnect without any benefit here.
+      disableClientInfo: true,
+      retryStrategy: () => this.nextReconnectDelay(options.maxReconnectDelayMs ?? 2_000),
     });
     this.redis.on('ready', () => {
+      this.readyAt = Date.now();
       this.lastConnectionError = null;
     });
     this.redis.on('close', () => {
@@ -55,6 +63,18 @@ export class RedisRoomStorage implements IRoomStorage {
 
   isReady(): boolean {
     return !this.closed && this.redis.status === 'ready';
+  }
+
+  /**
+   * ioredis resets its own attempt counter on every handshake, so a server that accepts
+   * and then drops connections (quota exhausted) would be retried several times a second.
+   */
+  private nextReconnectDelay(maxDelayMs: number): number {
+    if (this.readyAt && Date.now() - this.readyAt >= STABLE_CONNECTION_MS) this.reconnectFailures = 0;
+    this.readyAt = 0;
+    const delay = Math.min(200 * 2 ** Math.min(this.reconnectFailures, 20), maxDelayMs);
+    this.reconnectFailures += 1;
+    return delay;
   }
 
   getLastConnectionError(): string | null {

@@ -53,6 +53,7 @@ export class CachedRedisRoomStorage implements IRoomStorage {
     this.redis = backingRedis ?? new RedisRoomStorage(redisUrl, {
       enableReadyCheck: false,
       maxRetriesPerRequest: 1,
+      maxReconnectDelayMs: 5 * 60_000,
     });
   }
 
