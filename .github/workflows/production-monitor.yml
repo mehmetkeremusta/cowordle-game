@@ -16,7 +16,7 @@ jobs:
   monitor:
     if: github.event_name != 'schedule' || github.repository == 'mehmetkeremusta/cowordle'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     env:
       FRONTEND_URL: https://play-cowordle.vercel.app/
       BACKEND_URL: https://cowordle-legacy.onrender.com
@@ -25,6 +25,23 @@ jobs:
         run: |
           page="$(curl --fail --silent --show-error --location --retry 3 --retry-delay 10 --max-time 60 "$FRONTEND_URL")"
           grep --fixed-strings --quiet '<title>CoWordle — Live Multiplayer Word Game</title>' <<< "$page"
+
+      # Render's free tier can answer 429/5xx for a while when the service sleeps or restarts.
+      # Only an outage that outlasts this wait should fail the run and send mail.
+      - name: Wait for backend
+        if: ${{ !cancelled() }}
+        run: |
+          deadline=$((SECONDS + 300))
+          while true; do
+            code="$(curl --silent --output /dev/null --dump-header headers.txt --write-out '%{http_code}' --max-time 60 "$BACKEND_URL/health" || true)"
+            if [[ "$code" == 200 ]]; then exit 0; fi
+            echo "Backend answered $code after ${SECONDS}s"
+            grep --ignore-case --extended-regexp '^(x-render-routing|retry-after|server):' headers.txt || true
+            if (( SECONDS >= deadline )); then break; fi
+            sleep 20
+          done
+          echo "::error::Backend stayed unavailable for 5 minutes (last HTTP status $code)."
+          exit 1
 
       - name: Check backend
         run: |
