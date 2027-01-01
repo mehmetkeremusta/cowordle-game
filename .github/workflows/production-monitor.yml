@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   monitor:
-    if: github.event_name != 'schedule' || github.repository == 'mehmetkeremusta/cowordle'
+    if: github.event_name != 'schedule' || github.repository == 'mehmetkeremusta/cowordle-game'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:

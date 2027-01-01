@@ -6,7 +6,7 @@
 
 ## 📌 Proje Özeti ve Mevcut Durum
 * **Proje Adı:** Canlı Çok Oyunculu Wordle (Co-op & Versus) — **cowordle**
-* **GitHub Reposu:** [https://github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle)
+* **GitHub Reposu:** [https://github.com/mehmetkeremusta/cowordle-game](https://github.com/mehmetkeremusta/cowordle-game)
 * **Temel Hedef:** Sıfır sürtünmeyle (üyeliksiz, takma adla) arkadaş gruplarının ve çevrim içi oyuncuların 8 kişiye kadar 5 turluk canlı kelime düelloları yapabildiği modern bir web platformu.
 * **Mevcut Durum (2026-08-28):** Kullanıcının açık isteğiyle özellik azaltma ve modları Legacy'ye yönlendirme kararı iptal edildi. Ana çalışma ağacında altı mod (Klasik, Word Rush, Survival, Bayrak Yarışı, Düello, Tuzak), Hard/Hardcore, dört takım, açık/özel oda ayarları, süresiz oyun, günlük ortak oda ve sohbet geri getirildi. Yeni Redis/oda kilidi/reconnect/gizlilik motoru ile önceki performans puanı, beyaz sarı-kutu harfleri ve sonuç görünürlüğü düzeltmeleri korundu. Envanter ve doğrulama kapsamı: `FEATURE_RESTORATION.md`. **Bu çalışma yereldir; push veya production dağıtımı yapılmadı. Canlı site bu tur yeniden doğrulanmadı.** `cowordle-legacy` değiştirilmedi. Gerçek Redis çok-instance failover, production kota ve yük testi ayrı yayın kontrolüdür.
 
@@ -51,6 +51,8 @@
 
 ## 📅 Yol Günlüğü (Chronological Action Log)
 
+* **2027-01-01 — Yeni repoya geçiş:** Proje `mehmetkeremusta/cowordle-game` reposuna taşındı. Commit e-postaları gizlendiği için commit kimlikleri değişti; bu dosyadaki daha eski commit kimlikleri eski repolara aittir. Audit raporu, `audit-*.png`, `tmp/` ve `output/` kaldırıldı, repo adresleri güncellendi, README yenilendi.
+
 * **2026-08-28 — Tüm özelliklerin ana ürüne geri alınması:** Kullanıcı mod ve ayar sadeleştirmesini iptal etti. `7446889` geçmişi ve Legacy envanteri kullanılarak altı oyun modu, Hard/Hardcore, dört takım, açık/özel oda seçenekleri, günlük ortak oda, sohbet ve tüm tepkiler ana motora taşındı. `ModeRules` kuralları `RoomManager` storage kilidi içinde çalışır; kişiye özel snapshot'lar gizli kelimeleri ve Hardcore'un gerçek renklerini saklar. Reconnect takım/hamle/kelime sahipliğini taşır; elle renk notları gerçek puan matrisinden ayrıdır. Bayrak Yarışı puan birikimi, Düello uzatması, Tuzak seçim timeout/oyuncu ayrılışı, sonuç görünürlüğü ve oda kodunun açık oda sayfasında kesilmesi düzeltildi. Testler: 183 mod kontrolü, 56/56 çok oyunculu simülasyon ve diğer sunucu paketleri; 38/38 Playwright masaüstü/mobil senaryosu; beş gerçek turda 350 puan ve yeniden maçta sıfırlama doğrulandı. Lint, production/PWA build ve `git diff --check` başarılı. Görsel sonuçlar incelendi. Legacy temiz; kullanıcının `server/fix*.js` ve `server/refactor.js` dosyaları değiştirilmedi. **Bu işlemde commit/push/production dağıtımı yoktur.** Kapsam, sınırlar ve tekrar çalıştırma: `FEATURE_RESTORATION.md`.
 
 * **2026-08-06 22:50** — Proje başlangıcı. Standart 6 başlıklı [INTENT.md](INTENT.md) oluşturuldu.
@@ -62,7 +64,7 @@
 * **2026-08-06 23:43** — Ses efektleri (Web Audio), 6 haneli oda kodları (`WDL-842`) ve Port (3001/5173) yapılandırması onaylandı.
 * **2026-08-06 23:46** — 7 fazlı [ROADMAP.md](ROADMAP.md) oluşturuldu.
 * **2026-08-06 23:59** — **Faz 1 Başarıyla Tamamlandı:** Monorepo (`server/` + `client/`) kuruldu, Express & Socket.io (Port 3001) ve Vite React TS (Port 5173) eşzamanlı ayağa kaldırıldı. Canlı WebSocket ping-pong (<10ms) ve sıfır hatalı production derlemesi (`npm run build`) test edildi.
-* **2026-08-07 00:08** — Tüm proje [github.com/ahmetfurkanyasarr/cowordle](https://github.com/ahmetfurkanyasarr/cowordle) reposuna başarıyla push edildi.
+* **2026-08-07 00:08** — Tüm proje `ahmetfurkanyasarr/cowordle` (eski repo) reposuna başarıyla push edildi.
 * **2026-08-07 11:50** — **[Kerem & Aurelia] Faz 3 (Client Tahtası & Günün Kelimesi)** kodlamasına başlandı.
 * **2026-08-07 11:55** — **[Kerem & Aurelia] Faz 3 Tamamlandı:** 6x5 reaktif ızgara, Türkçe ve Q klavye, animasyonlar (pop, shake, flipIn) ve Web Audio API ile harici dosyasız ses efektleri entegre edildi. Günün kelimesi (mock verisiyle) oynanabilir durumda ve state'i LocalStorage'da tutuluyor.
 * **2026-08-07 13:30** — **[Kerem & Antigravity] Faz 5 ve Faz 6 (Oyun Sonu & Liderlik)** tamamlandı:
@@ -140,7 +142,7 @@
   - Canlı Vercel frontend, Render backend health/Socket.IO bağlantısı, masaüstü ve 390px mobil görünüm, kaynak kod, PWA, SEO, erişilebilirlik, güvenlik, performans ve ölçek mimarisi denetlendi.
   - 390–600px mobil yatay kesilme; tüm arayüzü kilitleyen bağlantı overlay'i; reconnect recovery eksikliği; 1×1 PWA ikonları; eksik robots/sitemap/canonical/social meta; erişilebilirlik ve WebSocket yetkilendirme açıkları en yüksek öncelikli bulgular olarak kaydedildi.
   - Ürünün küresel lansman hazırlığı uzman puanlamasında 39/100 olarak değerlendirildi; özellik eklemek yerine çekirdek mobil akış, quick match, güvenilirlik, özgün marka/domain, ölçüm ve ölçek altyapısına odaklanan 0–90 günlük yol haritası hazırlandı.
-  - Ayrıntılı rapor: [`COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md`](COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md).
+  - Ayrıntılı rapor: `COWORDLE-DETAYLI-WEBSITE-AUDIT-RAPORU.md` (2027-01-01 temizliğinde kaldırıldı; Git geçmişinde durur).
 
 * **2026-08-21** — **[Küresel Lansman Hazırlığı Uygulama ve Doğrulama Turu]**:
   - Çok oyunculu motor Classic kurallarına göre sadeleştirildi: 5 tur, 90 saniye, 6 tahmin, en fazla 8 oyuncu ve yalnızca host başlatma. Hedef kelime aktif tur boyunca serialize edilen istemci durumundan ve WebSocket yayınlarından çıkarıldı; yalnızca tur bittikten sonra açılıyor.
@@ -150,7 +152,7 @@
   - SEO/PWA üretim dosyaları düzeltildi: canonical/hreflang/Open Graph/Twitter etiketleri, robots, sitemap, gerçek PNG PWA ikonları, manifest, service worker, güvenlik/CSP başlıkları ve sosyal paylaşım görseli. Günün Kelimesi ile büyük sözlükler lazy chunk'a ayrıldı; ilk JS paketi yaklaşık 351 KB / 103 KB gzip seviyesine indi.
   - Bağımlılıklar Node 22.18+ ve güncel Vite hattına taşındı; `npm audit` 0 bilinen açık verdi. Exact-origin CORS, istek boyutu sınırı, güvenlik başlıkları, rate limit ve hata sınırı güçlendirildi.
   - Doğrulama: birleşik `npm run check` başarılı; güvenlik doğrulamalarında 25/25, çok oyunculu simülasyonda 56/56, Playwright masaüstü+mobil akışlarında 10/10 test geçti. Son koşuda 8 eşzamanlı tahmin 27 ms içinde işlendi. Yerel Artillery smoke koşusunda 10/10 sanal kullanıcı, 0 hata ve 9.9 ms p95 görüldü; sonraki tekrar denemesi koddan bağımsız Windows `uv_os_get_passwd/ENOMEM` ortam hatasına takıldı.
-  - Ürün commit'i `fe7e3fa`, CI commit'i `d0fd078` ve preview doğrulama kaydı `cc66ba4` önce `codex/global-launch-readiness` branch'ine, ardından hem `mehmetkeremusta/cowordle` hem `ahmetfurkanyasarr/cowordle` reposunun `main` branch'ine pushlandı. İki repodaki GitHub Actions CI koşusu aynı SHA için başarıyla tamamlandı.
+  - Ürün commit'i `fe7e3fa`, CI commit'i `d0fd078` ve preview doğrulama kaydı `cc66ba4` önce `codex/global-launch-readiness` branch'ine, ardından hem `mehmetkeremusta/cowordle` hem `ahmetfurkanyasarr/cowordle` reposunun (ikisi de eski repo) `main` branch'ine pushlandı. İki repodaki GitHub Actions CI koşusu aynı SHA için başarıyla tamamlandı.
   - Vercel Preview deployment `dpl_2hPkNwiaM2wsHNMA8SyL7QxQ2K2U` başarıyla `READY` oldu. `VITE_SOCKET_URL` değerinin hem Production hem Preview kapsamında zaten bulunduğu doğrulandı; yeni değişken eklenmedi. İlk production yükseltmesinde yeni frontend'in henüz güncellenmemiş backend ile protokol uyumsuzluğu gerçek tarayıcı testinde yakalandı; kullanıcı etkisini önlemek için production frontend geçici olarak önceki sürüme geri alındı.
   - Render otomatik deployment'ı `cc66ba4` commit'ini `dep-da44tnrl550s73e15f3g` kimliğiyle canlıya aldı. Production origin'inden gerçek WebSocket bağlantısı ve `quick_match` callback'i başarıyla doğrulandı. Ardından yeni frontend `dpl_EpM6jn1pcQNbM4qhAMqXiCLccuQG` kimliğiyle tekrar production'a yükseltildi.
   - `https://cowordle-client.vercel.app` üzerinde gerçek Chrome ile masaüstü ve Pixel 5 profillerinde toplam 10 production E2E testi 10/10 geçti: lobi, Quick Match, davet deep-link'i, çevrimdışı kalıp session-token ile yeniden katılma ve 320px yatay taşma senaryoları doğrulandı. CSP, HSTS, frame, MIME ve izin başlıkları aktiftir. Gerçek production Redis üzerinde failover, çok-instance ve tam staging yük testi henüz doğrulanmadı.
