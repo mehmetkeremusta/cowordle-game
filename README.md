@@ -1,10 +1,22 @@
 # CoWordle
 
+[![CI](https://github.com/mehmetkeremusta/cowordle-game/actions/workflows/ci.yml/badge.svg)](https://github.com/mehmetkeremusta/cowordle-game/actions/workflows/ci.yml)
+
 A real-time multiplayer five-letter word game for up to eight players. No sign-up: pick a nickname, share a room link and play, in English or Turkish.
 
 **Play it live: [play-cowordle.vercel.app](https://play-cowordle.vercel.app/)**
 
+![A four-player Classic match with the leaderboard, the player's board and live opponent boards](docs/screenshots/game.png)
+
+Opponents' boards update live, but you only see their colors, never their letters.
+
 The backend runs on a free tier, so the first connection after a quiet period can take about a minute.
+
+## Screenshots
+
+| Choose a mode | Round results | On your phone |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/modes.png" alt="Room setup with six game modes and the word language" width="360"> | <img src="docs/screenshots/results.png" alt="Round results with the target word and each player's points" width="360"> | <img src="docs/screenshots/mobile.png" alt="The same match on a phone with the on-screen keyboard" width="170"> |
 
 ## Game modes
 
